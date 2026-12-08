@@ -186,11 +186,13 @@ public struct SimpleCommand: Equatable, Sendable {
     public var pipeline: Int
     public var pipelineIndex: Int
     public var pipelineCount: Int
+    /// Line of the source (from 1) where the command starts; a substitution gets the line of its container.
+    public var line: Int
 
     /// Creates a command, alone in its own pipeline.
     public init(assignments: [ShellWord] = [], words: [ShellWord] = [], redirections: [ShellRedirection] = [],
                 isBackground: Bool = false, isSubstitution: Bool = false,
-                pipeline: Int = 0, pipelineIndex: Int = 0, pipelineCount: Int = 1) {
+                pipeline: Int = 0, pipelineIndex: Int = 0, pipelineCount: Int = 1, line: Int = 1) {
         self.assignments = assignments
         self.words = words
         self.redirections = redirections
@@ -199,6 +201,7 @@ public struct SimpleCommand: Equatable, Sendable {
         self.pipeline = pipeline
         self.pipelineIndex = pipelineIndex
         self.pipelineCount = pipelineCount
+        self.line = line
     }
 
     /// True when the command reads the output of the previous one through `|`.

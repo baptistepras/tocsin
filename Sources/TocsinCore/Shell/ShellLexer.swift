@@ -14,6 +14,8 @@ struct ShellLexer {
     private let s: [Unicode.Scalar]
     private var i: Int = 0
     private var tokens: [ShellToken] = []
+    /// Scalar index where each token starts.
+    private var offsets: [Int] = []
     private var issues: [String] = []
     private var pending: [PendingHeredoc] = []
     private var awaitingDelimiter: (token: Int, strip: Bool)?
@@ -75,10 +77,12 @@ struct ShellLexer {
         s = Array(source.unicodeScalars)
     }
 
-    /// Tokenizes the whole source and returns the tokens with any issues found.
-    mutating func tokenize() -> (tokens: [ShellToken], issues: [String]) {
+    /// Tokenizes the whole source and returns the tokens, the line (from 1) where each starts, and any issues found.
+    mutating func tokenize() -> (tokens: [ShellToken], lines: [Int], issues: [String]) {
         while i < s.count {
             let c: Unicode.Scalar = s[i]
+            let start: Int = i
+            defer { while offsets.count < tokens.count { offsets.append(start) } }
             switch c {
             case " ", "\t", "\r":
                 i += 1
@@ -125,7 +129,23 @@ struct ShellLexer {
             for heredoc in pending { setHeredoc(heredoc, body: "") }
             pending.removeAll()
         }
-        return (tokens, issues)
+        return (tokens, lineNumbers(), issues)
+    }
+
+    /// The line of each token's start, counting newlines once through the source.
+    private func lineNumbers() -> [Int] {
+        var lines: [Int] = []
+        lines.reserveCapacity(offsets.count)
+        var line: Int = 1
+        var index: Int = 0
+        for offset in offsets {
+            while index < offset && index < s.count {
+                if s[index] == "\n" { line += 1 }
+                index += 1
+            }
+            lines.append(line)
+        }
+        return lines
     }
 
     /// Finds the commands run by `$(…)`, backticks and `${…}` in text that the shell expands, such as an unquoted heredoc body.

@@ -79,6 +79,8 @@ struct ParserEngine {
     private(set) var commands: [SimpleCommand] = []
     private(set) var issues: [String]
     private(set) var nextPipeline: Int = 0
+    /// Line where each token starts.
+    private let tokenLines: [Int]
 
     private static let maxSubstitutionDepth: Int = 12
     private static let maxNesting: Int = 32  // keeps recursion well within a 512 KB thread stack
@@ -87,8 +89,9 @@ struct ParserEngine {
     /// Lexes the source; `depth` counts how many substitutions deep it sits, `nesting` how many recursion levels are already in use.
     init(source: String, depth: Int, nesting: Int) {
         var lexer: ShellLexer = ShellLexer(source)
-        let result: (tokens: [ShellToken], issues: [String]) = lexer.tokenize()
+        let result: (tokens: [ShellToken], lines: [Int], issues: [String]) = lexer.tokenize()
         tokens = result.tokens
+        tokenLines = result.lines
         issues = result.issues
         self.depth = depth
         self.nesting = nesting
@@ -247,19 +250,21 @@ struct ParserEngine {
 
     /// Parses `for name [in words]; do … done` (or select). The header becomes a command so its substitutions are seen.
     private mutating func parseFor() {
+        let start: Int = pos
         var header: [ShellWord] = []
         while case .word(let word)? = peek {
             if !header.isEmpty && keyword(peek) == "do" { break }
             header.append(word)
             pos += 1
         }
-        makeCommand(words: header)
+        makeCommand(words: header, start: start)
         skipSeparators()
         parseDoBlock()
     }
 
     /// Parses `case word in pattern) … ;; esac`.
     private mutating func parseCase() {
+        let start: Int = pos
         var header: [ShellWord] = []
         if case .word(let word)? = peek {
             header.append(word)
@@ -269,7 +274,7 @@ struct ParserEngine {
             header.append(subject)
             pos += 1
         }
-        makeCommand(words: header)
+        makeCommand(words: header, start: start)
         skipNewlines()
         expectKeyword("in")
 
@@ -315,6 +320,7 @@ struct ParserEngine {
 
     /// Parses `[[ … ]]` as one command; its operators (`<`, `&&`, …) belong to the test, not to the shell.
     private mutating func parseDoubleBracket() {
+        let start: Int = pos
         var words: [ShellWord] = []
         var closed: Bool = false
         scan: while let token: ShellToken = peek {
@@ -333,12 +339,13 @@ struct ParserEngine {
             }
         }
         if !closed { issues.append("unterminated [[") }
-        makeCommand(words: words)
+        makeCommand(words: words, start: start)
         parseTrailingRedirections()
     }
 
     /// Parses assignments, words and redirections up to the next operator.
     private mutating func parseSimpleCommand() {
+        let start: Int = pos
         var assignments: [ShellWord] = []
         var words: [ShellWord] = []
         var redirections: [ShellRedirection] = []
@@ -357,7 +364,7 @@ struct ParserEngine {
                 break scan
             }
         }
-        makeCommand(assignments: assignments, words: words, redirections: redirections)
+        makeCommand(assignments: assignments, words: words, redirections: redirections, start: start)
     }
 
     /// Parses one redirection and its target word.
@@ -378,17 +385,19 @@ struct ParserEngine {
 
     /// Records redirections that follow a group or loop as a command without words, such as `done > log`.
     private mutating func parseTrailingRedirections() {
+        let start: Int = pos
         var redirections: [ShellRedirection] = []
         while case .redirection? = peek {
             redirections.append(parseRedirection())
         }
-        makeCommand(redirections: redirections)
+        makeCommand(redirections: redirections, start: start)
     }
 
     /// Adds a command, after the commands its substitutions run.
     private mutating func makeCommand(assignments: [ShellWord] = [], words: [ShellWord] = [],
-                                      redirections: [ShellRedirection] = []) {
+                                      redirections: [ShellRedirection] = [], start: Int) {
         guard !(assignments.isEmpty && words.isEmpty && redirections.isEmpty) else { return }
+        let line: Int = start < tokenLines.count ? tokenLines[start] : (tokenLines.last ?? 1)
         var sources: [String] = []
         for word in assignments + words { sources += word.substitutions }
         for redirection in redirections {
@@ -398,13 +407,13 @@ struct ParserEngine {
                 sources += target.substitutions
             }
         }
-        for source in sources { parseNested(source) }
+        for source in sources { parseNested(source, line: line) }
         commands.append(SimpleCommand(assignments: assignments, words: words, redirections: redirections,
-                                      pipeline: newPipeline()))
+                                      pipeline: newPipeline(), line: line))
     }
 
     /// Parses the source of a substitution and adds its commands.
-    private mutating func parseNested(_ source: String) {
+    private mutating func parseNested(_ source: String, line: Int) {
         guard depth < ParserEngine.maxSubstitutionDepth else {
             issues.append("substitutions nested too deep")
             return
@@ -415,6 +424,7 @@ struct ParserEngine {
         for var command in inner.commands {
             command.isSubstitution = true
             command.pipeline += base
+            command.line = line
             commands.append(command)
         }
         nextPipeline += inner.nextPipeline
