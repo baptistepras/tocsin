@@ -71,6 +71,19 @@ Script inspection is static analysis. It does not see:
 - files above 1 MB, and compiled binaries;
 - in makefiles, the result of make functions other than `$(shell …)`, and which branch of a conditional applies.
 
+## Performance
+
+SPEC 5.11 asks for under 10 ms on typical scripts. `make bench` builds the `tocsin-bench` tool in release mode and runs `scripts/bench_inspect.py`, which writes a small project with one script of each kind (Python, shell, JavaScript and Ruby files of about 300 lines, a Makefile, a package.json, a notebook and a justfile), classifies the command that runs each one on the real disk, and fails when a median goes over the budget. On the development Mac, typical scripts take 1 to 7 ms, the shell script being the slowest. The `first` column is what the hook pays, since it is a new process for every call: it includes loading the script patterns, about 3 ms.
+
+The same run times files just under the 1 MB cap: a file full of unclosed calls, one of 20,000 calls, a shell script of 18,000 lines and a file in an unknown language. They have no 10 ms target, but must stay under 2 s, which catches any cost that grows faster than the file. They take between 0.2 and 1.3 s, depending on the load of the machine.
+
+What keeps the cost down:
+
+- one classification asks the disk the same questions many times (each path and its parents); the answers are cached for the length of that classification only, so the cache never serves a stale answer;
+- interpreters, runners and task runners are indexed by command name, like the simple rules, so a command is only compared with the entries that can match it;
+- the call extractor matches every bracket once, in one pass, so unclosed calls cost linear time;
+- paths, globs and command names are compared as UTF-8 bytes where the text allows it.
+
 ## The patterns file
 
 `Data/script-patterns.json` is compiled into the app and the hook (run `make embed` after editing it). The tests load it in full check mode, where unknown keys and invalid values are errors with their location, so typos do not go unnoticed.
