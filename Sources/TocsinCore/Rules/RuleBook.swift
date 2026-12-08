@@ -1,0 +1,153 @@
+import Foundation
+
+/// A validated rule set, compiled for matching. Build one with `init(_:)`, `init(json:)` or `loadDefaults()`.
+public struct RuleBook: Sendable {
+    public let ruleSet: RuleSet
+    public let safePaths: [PathPattern]
+    public let secretPaths: [PathPattern]
+    public let secretExceptions: [PathPattern]
+    public let personalConfigPaths: [PathPattern]
+    public let protectedPaths: [PathPattern]
+    /// Smart-rule parameters that hold patterns, compiled, by rule id then parameter name.
+    public let smartPatterns: [String: [String: [CommandPattern]]]
+    let simpleRules: [CompiledSimpleRule]
+    /// Indices into `simpleRules` by literal command name, and the rules whose name has a wildcard or a slash.
+    let rulesByName: [String: [Int]]
+    let otherRules: [Int]
+    let optionsWithValue: [String: Set<String>]
+    let infoArguments: Set<String>
+
+    /// Validates and compiles a rule set; throws every problem found at once.
+    public init(_ ruleSet: RuleSet, check: RuleCheck = .full) throws(RuleSetError) {
+        var compiler: RuleCompiler = RuleCompiler(check: check)
+        let simpleRules: [CompiledSimpleRule] = compiler.compileSimpleRules(ruleSet.simpleRules)
+        let smartPatterns: [String: [String: [CommandPattern]]] = compiler.compileSmartRules(ruleSet.smartRules)
+        compiler.checkUniqueIDs(ruleSet)
+        let safePaths: [PathPattern] = compiler.compilePaths(ruleSet.safePaths, key: "safe_paths")
+        let secretPaths: [PathPattern] = compiler.compilePaths(ruleSet.secretPaths, key: "secret_paths")
+        let secretExceptions: [PathPattern] = compiler.compilePaths(ruleSet.secretExceptions, key: "secret_exceptions")
+        let personalConfigPaths: [PathPattern] = compiler.compilePaths(ruleSet.personalConfigPaths, key: "personal_config_paths")
+        let protectedPaths: [PathPattern] = compiler.compilePaths(ruleSet.protectedPaths, key: "protected_paths")
+        compiler.checkTopLevel(ruleSet)
+        guard compiler.issues.isEmpty else { throw RuleSetError(issues: compiler.issues) }
+
+        self.ruleSet = ruleSet
+        self.simpleRules = simpleRules
+        var rulesByName: [String: [Int]] = [:]
+        var otherRules: [Int] = []
+        for (index, compiled) in simpleRules.enumerated() {
+            if let names = compiled.pattern.literalNames {
+                for name in Set(names) { rulesByName[name, default: []].append(index) }
+            } else {
+                otherRules.append(index)
+            }
+        }
+        self.rulesByName = rulesByName
+        self.otherRules = otherRules
+        self.smartPatterns = smartPatterns
+        self.safePaths = safePaths
+        self.secretPaths = secretPaths
+        self.secretExceptions = secretExceptions
+        self.personalConfigPaths = personalConfigPaths
+        self.protectedPaths = protectedPaths
+        self.optionsWithValue = ruleSet.commands.mapValues { Set($0.optionsWithValue ?? []) }
+        self.infoArguments = Set(ruleSet.infoArguments)
+    }
+
+    /// Decodes, validates and compiles a rules file; decoding errors (and, in full mode, unknown keys) are issues.
+    public init(json: Data, check: RuleCheck = .full) throws(RuleSetError) {
+        let ruleSet: RuleSet = try RuleFileDecoder.decode(json, check: check)
+        try self.init(ruleSet, check: check)
+    }
+
+    /// The rules compiled into Tocsin (from `Data/rules.json`, which the tests check in full).
+    public static func loadDefaults(check: RuleCheck = .fast) throws(RuleSetError) -> RuleBook {
+        try RuleBook(json: Data(EmbeddedData.rulesJSON.utf8), check: check)
+    }
+
+    /// The smart rule with this id, if the rule set has it.
+    public func smartRule(_ id: String) -> SmartRule? {
+        ruleSet.smartRules.first { $0.id == id }
+    }
+
+    /// Simple rules matching one command, given as its words (name first, already expanded by the caller).
+    /// When a normal rule matches, it wins: only the normal matches are returned.
+    public func matchSimpleRules(_ words: [String]) -> [SimpleRuleMatch] {
+        guard let name = words.first else { return [] }
+        let arguments: [String] = Array(words.dropFirst())
+        let base: String = CommandPattern.baseName(name)
+        let candidates: [Int] = ((rulesByName[base] ?? []) + otherRules).sorted()
+        let parsed: CommandArguments = CommandArguments(arguments, optionsWithValue: optionsWithValue[base] ?? [])
+        let infoOnly: Bool = !arguments.isEmpty && arguments.allSatisfy(infoArguments.contains)
+        var matches: [SimpleRuleMatch] = []
+        for compiled in candidates.map({ simpleRules[$0] }) where compiled.pattern.matchesName(name) {
+            if infoOnly, compiled.rule.skipInfoOnly == true { continue }
+            guard let indices = compiled.match(parsed) else { continue }
+            let wordIndices: [Int] = [0] + indices.map { $0 + 1 }.sorted()
+            let culprit: String = wordIndices.map { words[$0] }.joined(separator: " ")
+            matches.append(SimpleRuleMatch(rule: compiled.rule, culprit: culprit, wordIndices: wordIndices))
+        }
+        let normal: [SimpleRuleMatch] = matches.filter { $0.rule.level == .normal }
+        return normal.isEmpty ? matches : normal
+    }
+}
+
+/// How thoroughly a rules file is checked when loaded.
+public enum RuleCheck: Sendable {
+    /// Everything, including unknown keys and regular expression syntax: for files a person edits.
+    case full
+    /// Skips the checks that only catch hand-editing mistakes, to keep the hook fast.
+    /// An invalid regular expression then simply matches nothing.
+    case fast
+}
+
+/// One simple rule that matched, with the words responsible.
+public struct SimpleRuleMatch: Sendable, Equatable {
+    public let rule: SimpleRule
+    /// The matched words joined by spaces, for example `git push` or `git branch -D`.
+    public let culprit: String
+    /// Indices of the matched words in the command's words (0 is the command name).
+    public let wordIndices: [Int]
+}
+
+/// Every problem found in a rules file.
+public struct RuleSetError: Error, Sendable, Equatable, CustomStringConvertible {
+    public let issues: [RuleIssue]
+
+    public var description: String {
+        issues.map(\.description).joined(separator: "\n")
+    }
+}
+
+/// One problem, with where it is (for example `simple_rules[3] (git.push).pattern`).
+public struct RuleIssue: Sendable, Equatable, CustomStringConvertible {
+    public let location: String
+    public let message: String
+
+    public var description: String { "\(location): \(message)" }
+}
+
+/// A simple rule with its pattern and argument conditions compiled.
+struct CompiledSimpleRule: Sendable {
+    let rule: SimpleRule
+    let pattern: CommandPattern
+    let anyArgument: [ArgumentMatcher]
+    let everyArgument: [ArgumentMatcher]
+
+    /// Indices of the arguments responsible for the match, or nil when the rule does not match.
+    func match(_ arguments: CommandArguments) -> [Int]? {
+        guard var indices = pattern.match(arguments) else { return nil }
+        if rule.exact == true, arguments.positionals.count != pattern.positionalCount { return nil }
+        if !anyArgument.isEmpty {
+            let found = arguments.positionals.first { entry in anyArgument.contains { $0.matches(entry.word) } }
+            guard let found else { return nil }
+            indices.append(found.index)
+        }
+        if !everyArgument.isEmpty {
+            guard !arguments.all.isEmpty else { return nil }
+            let allMatch: Bool = arguments.all.allSatisfy { word in everyArgument.contains { $0.matches(word) } }
+            guard allMatch else { return nil }
+        }
+        return Array(Set(indices))
+    }
+}

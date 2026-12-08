@@ -12,15 +12,19 @@ TEST_FLAGS := -Xswiftc -F -Xswiftc "$(CLT_FRAMEWORKS)" \
               -Xlinker -rpath -Xlinker "$(CLT_FRAMEWORKS)"
 endif
 
-.PHONY: build test clean
+.PHONY: build test embed clean
 
 # Compile every target (CONFIG=release for an optimized build).
-build:
+build: embed
 	$(SWIFT) build --configuration $(CONFIG)
 
 # Unit tests (Swift Testing).
-test:
+test: embed
 	$(SWIFT) test $(TEST_FLAGS)
+
+# Regenerate the Swift copy of Data/*.json compiled into TocsinCore.
+embed:
+	@scripts/embed-data.sh
 
 # Remove build products.
 clean:
