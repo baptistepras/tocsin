@@ -85,6 +85,7 @@ Relancez ensuite `make install` quand vous êtes prêt.
 
 - L'inspection des scripts est une **analyse statique uniquement**. Tocsin voit les commandes écrites en clair dans le code. Les commandes construites à l'exécution, le code obscurci, les binaires compilés et le code situé à plus d'un import ne peuvent pas être analysés complètement : ils sont signalés en jaune avec une note.
 - Les chemins stockés dans des variables ou calculés à l'exécution peuvent ne pas être résolus.
+- Une commande qui lit explicitement un secret (`cat .env`, `head ~/.ssh/id_rsa`) est rouge. Une recherche récursive dans un dossier qui contient des secrets (`grep -r token .`, `rg x ~`) n'est que jaune, avec la note « peut lire des secrets ». À noter : `rg` ignore par défaut les fichiers cachés et ceux listés dans `.gitignore`.
 - Les règles sont des heuristiques. Prévoyez de les ajuster les premiers jours, avec le champ « Tester une commande » et l'éditeur de règles.
 - Tocsin ne voit que les appels d'outils de Claude Code, pas les commandes que vous tapez vous-même.
 

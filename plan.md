@@ -112,6 +112,8 @@ scripts/                   Python helper scripts (icon, benchmarks)
 
 ### 2.1 Shell tokenizer and splitter
 
+**Status:** done. Compound commands (groups, `if`, loops, `case`, functions) are flattened into simple commands, each with its pipeline position, background flag and substitution flag. Nesting is capped (12 substitution levels, 32 recursion levels shared across them) so parsing stays within a 512 KB thread stack. Prefixes such as `sudo` are left to the classifier (2.3), which calls `ShellParser.embeddedScript(in:)` after stripping them.
+
 - **Goal:** turn a command string into simple commands, with words, redirections and structure.
 - **Scope:** quotes, escapes, `$'…'`, heredocs (with `<<-` and quoted delimiters), redirections (`>`, `>>`, `>|`, `&>`, `2>`, `<`), splitting on `&&`, `||`, `;`, `|`, `&` and newlines, `$(…)`, backticks, `<(…)`, subshells, braces, the inner script of `bash -c`, `sh -c` and `zsh -c`. When parsing fails, a best-effort token scan with a `lowConfidence` flag.
 - **Files:** `Sources/TocsinCore/Shell/*.swift`, `Tests/TocsinCoreTests/ShellParserTests.swift`.
@@ -121,7 +123,7 @@ scripts/                   Python helper scripts (icon, benchmarks)
 ### 2.2 Rules format and default rules
 
 - **Goal:** all of SPEC 5.1 to 5.8 as data.
-- **Content:** simple rules (command, subcommand, flag patterns, level, read-only overrides that win over the red rule of the same command), smart rules (background, outside project, overwrite, pipe to shell, secrets, localhost exception, tool protection locked to red, native file operations disabled by default), safe paths (with `*` components), secret paths and protected paths. Stable ids such as `git.push` and `smart.overwrite`.
+- **Content:** simple rules (command, subcommand, flag patterns, level, read-only overrides that win over the red rule of the same command), smart rules (background, outside project, overwrite, pipe to shell, secret read (red), secret search (yellow, "may read secrets"), localhost exception, tool protection locked to red, native file operations disabled by default), safe paths (with `*` components), secret paths and protected paths. Stable ids such as `git.push` and `smart.overwrite`.
 - **Files:** `Data/rules.json`, `Sources/TocsinCore/Rules/*.swift`, `docs/rules-format.md`, the embed build step.
 - **Done:** the rules load and validate (unique ids, known levels, no locked rule set lower than red), and the format is documented.
 - **Verify:** `make test`, then skim `docs/rules-format.md`.
@@ -129,7 +131,7 @@ scripts/                   Python helper scripts (icon, benchmarks)
 ### 2.3 Classifier
 
 - **Goal:** command plus context in, level and matches (rule id, culprit token, note) out.
-- **Scope:** transparent prefixes (`sudo` recorded, `env`, `time`, `nice`, `nohup`, `command`, `exec`, `xargs`), background detection (red if what runs in the background is red, `caffeinate` always red), project root detection, path resolution (`~`, `$HOME`, relative paths, `..`), outside-project writes, safe paths, overwrite detection through an injectable file-system probe, secrets, the localhost exception, tool protection, file events for `Write`/`Edit`/`NotebookEdit`/`Read`/`Grep`/`Glob`, web events for `WebFetch` (`url`) and `WebSearch` (`query`), which are normal and go to the files and web journal, and level precedence.
+- **Scope:** transparent prefixes (`sudo` recorded, `env`, `time`, `nice`, `nohup`, `command`, `exec`, `xargs`), background detection (red if what runs in the background is red, `caffeinate` always red), project root detection, path resolution (`~`, `$HOME`, `$TMPDIR`, relative paths, `..`, then **symlinks resolved on both sides** of every comparison, through the deepest existing parent for paths that do not exist yet, see SPEC 5.6), outside-project writes, safe paths, overwrite detection through an injectable file-system probe, secrets (red for an explicit secret target, yellow "may read secrets" for a recursive search or listing whose root contains one, SPEC 5.7), the localhost exception, tool protection, file events for `Write`/`Edit`/`NotebookEdit` (which uses `notebook_path`)/`Read`/`Grep`/`Glob`, web events for `WebFetch` (`url`) and `WebSearch` (`query`), which are normal and go to the files and web journal, and level precedence.
 - **Files:** `Sources/TocsinCore/Classifier/*.swift`, `Sources/TocsinCore/Project.swift`.
 - **Done:** every example in SPEC 4 and 5.1 to 5.8 gives the expected result in unit tests.
 - **Verify:** `make test`.
@@ -144,9 +146,9 @@ scripts/                   Python helper scripts (icon, benchmarks)
 ### 2.5 Language-agnostic test corpus
 
 - **Goal:** the large JSON corpus of SPEC 14, and a Swift runner for it.
-- **Format:** `{ "id", "command" | "tool", "cwd", "project_root", "fs": {existing files}, "allowlist": […], "expected_level", "expected_rules": […] }`, with the file-system state described in data so that another port can replay it.
+- **Format:** `{ "id", "command" | "tool", "cwd", "project_root", "fs": {existing files}, "symlinks": {link: target}, "env": {"HOME", "TMPDIR"}, "allowlist": […], "expected_level", "expected_rules": […] }`, with the file-system state described in data so that another port can replay it.
 - **Files:** `Tests/corpus/*.json`, `Tests/corpus/README.md`, `Tests/TocsinCoreTests/CorpusTests.swift`.
-- **Done:** a few hundred cases covering every rule, compound commands, prefixes, quoting, heredocs, redirections, overwrite of new and existing targets, `~`, `..` and relative paths, safe paths (memory and plans included), secrets, background cases, localhost, read-only variants, always-allow scopes and locked tool protection. All pass.
+- **Done:** a few hundred cases covering every rule, compound commands, prefixes, quoting, heredocs, redirections, overwrite of new and existing targets, `~`, `..` and relative paths, safe paths (memory and plans included), both spellings of resolved paths (`/tmp` and `/private/tmp`, `/var/folders` and `/private/var/folders` for `$TMPDIR`, on the payload side and on the list side), `NotebookEdit` through `notebook_path`, secrets (explicit targets in red, such as `cat .env`, `grep x ~/.ssh/config`, `rg token ~/.aws`, `head id_rsa` and the `Read` tool; recursive searches and listings in yellow, such as `grep -r x .`, `rg x ~` and `find ~ -name …`; and the same searches in roots that hold no secret, which stay normal), background cases, localhost, read-only variants, always-allow scopes and locked tool protection. All pass.
 - **Verify:** `make test` prints the number of corpus cases.
 
 ## Phase 3: script content inspection (SPEC 5.9 to 5.11)

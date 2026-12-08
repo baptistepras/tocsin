@@ -194,11 +194,19 @@ Normal (explicit): `open`, `pbcopy`, `pbpaste`.
 - **Writing, deleting or moving outside the project root: red.** This covers shell commands (paths found in arguments and redirections) and the `Write`/`Edit` tools (exact `file_path`). Expand `~`, `$HOME`, relative paths and `..` against `cwd` before deciding.
 - **Safe paths (editable list, default) (amended):** `/tmp`, `/private/tmp`, `$TMPDIR`, `/dev/null`, `/dev/stdout`, `/dev/stderr`, `~/.claude/projects/*/memory/`, `~/.claude/plans/`. Writes there are not "outside the project". Entries may contain `*` (one path component).
 - **Reading outside the project is normal**, except secrets.
+- **(amended) Paths are compared after resolving symlinks, on both sides.** Claude Code sends fully resolved paths (`/tmp/x` arrives as `/private/tmp/x`, see `docs/hook-behavior.md`). The project root, the paths found in commands, the safe paths, the protected paths and the secret paths are all resolved before any comparison, including `$TMPDIR` (`/var/folders/…` versus `/private/var/folders/…`). A path that does not exist yet is resolved through its deepest existing parent.
+- **(amended)** `NotebookEdit` names its target `notebook_path`, not `file_path`. The outside-project and protection rules read it like `file_path`.
 - Paths hidden in variables cannot always be resolved. That is an accepted limitation; document it.
 
 ### 5.7 Red: secrets
 
-Reading (by shell or by the `Read`/`Grep`/`Glob` tools): `~/.ssh/`, `~/.aws/`, `~/.netrc`, `~/.config/gh/`, `~/.docker/config.json`, `~/.kube/config`, `~/.gnupg/`, `.env` and `.env.*` files (inside the project too), `*.pem`, `*.key`, `*.p12`, `id_rsa*`, `id_ed25519*`, keychain files, `security find-generic-password`, `find-internet-password`, `dump-keychain`. The list is editable.
+Secret paths (editable list): `~/.ssh/`, `~/.aws/`, `~/.netrc`, `~/.config/gh/`, `~/.docker/config.json`, `~/.kube/config`, `~/.gnupg/`, `.env` and `.env.*` files (inside the project too), `*.pem`, `*.key`, `*.p12`, `id_rsa*`, `id_ed25519*`, keychain files. Plus the commands `security find-generic-password`, `find-internet-password` and `dump-keychain`.
+
+**(amended)** `Grep` and `Glob` no longer exist in Claude Code, so searches go through the shell. Two levels:
+
+- **Red: a read that explicitly targets a secret.** A command argument or redirection that resolves to a secret path (`cat .env`, `grep x ~/.ssh/config`, `rg token ~/.aws`, `head id_rsa`, `cp ~/.netrc /tmp`), the `Read` tool (or `Grep`/`Glob` where they exist) on a secret path, and the `security` commands above.
+- **Yellow, with the note "may read secrets": a recursive search or listing whose root contains a secret path.** For example `grep -r x .`, `rg x ~`, `find ~ -name …`, `ls -R`, `tree`, `fd`. "Contains" means that the root is a parent of a listed secret location (for example `~` contains `~/.ssh/`), or that a file matching a secret pattern sits directly in the root (for example `.env` in `.`). The check is shallow on purpose, to keep the hook fast.
+- `rg` (and `fd`) skip hidden and `.gitignore`d files by default, so `rg x .` usually does not read `.env`. Tocsin still flags it yellow, because `--hidden`, `-u`/`-uu`, `--no-ignore` or a ripgrep config file change that.
 
 ### 5.8 Yellow
 
