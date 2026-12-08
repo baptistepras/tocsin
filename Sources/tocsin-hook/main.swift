@@ -6,7 +6,12 @@ import TocsinCore
 
 let arguments: [String] = Array(CommandLine.arguments.dropFirst())
 
-if arguments.first == "--version" {
+switch arguments.first {
+case "--version":
     print("tocsin-hook \(Tocsin.version)")
+case "--capture" where arguments.count >= 2:
+    Capture.run(directory: arguments[1])
+default:
+    break
 }
 exit(0)
