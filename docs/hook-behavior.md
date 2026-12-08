@@ -83,6 +83,8 @@ Every event carried: `session_id`, `transcript_path`, `cwd`, `scratchpad_dir`, `
 - **The tool call is already in the transcript when PreToolUse runs.** The `tool_use` line for `echo PROBE_DENY` was written at 12:28:40.081 UTC, and the hook started at 12:28:40.095 UTC.
 - `timestamp` values are UTC (`…Z`).
 - **Consequence for Tocsin:** read backwards from the end, find the `tool_use` block with the hook's `tool_use_id`, then the nearest earlier `assistant` line with a `text` block. Skip other line types without parsing them, and cap the bytes read, because single lines can be very large.
+- User lines that are not tool results are typed prompts (`promptSource: "typed"` or `"queued"`), compaction summaries (`isCompactSummary`) and interruptions (`[Request interrupted by user for tool use]`). Each starts a new turn, so the search for Claude's text stops there.
+- Implemented by `TranscriptReader` (`Sources/TocsinCore/Transcript.swift`).
 
 ## Timing
 

@@ -229,6 +229,8 @@ scripts/                   helper scripts (data embedding, hook probe, unhook, i
 - **Done:** tests with a large file show bounded reads, and the result is correct when the last entries are tool calls.
 - **Verify:** `make test`.
 
+**Status:** done. `TranscriptReader` reads the transcript backwards in 64 KB chunks, within 16 MB from the end, and skips lines over 4 MB without keeping them. Only lines that can matter are decoded: a byte search for the `tool_use_id`, `"assistant"` or `"user"` comes first. `lastAssistantText(before:)` finds the call, then the nearest earlier assistant text (blocks joined by a blank line, text in the call's own line included); a user prompt or interruption ends the search, so text from an earlier turn is never shown as the reason. `outcome(of:)` reads the call's `tool_result`: succeeded, failed, rejected in the terminal, blocked by a hook, no result yet, or not found; the hook uses it in phase 5 to resolve terminal fallbacks (SPEC 3.2.8). Both report the bytes read and whether the budget cut the search short. The fixture `Tests/fixtures/transcripts/session.jsonl` is anonymized and keeps the line shapes of real transcripts. Tests cover every chunk size down to 1 byte, a 20 MB file (a recent call costs one 64 KB read; an early one stops at the budget), a 5 MB line, a last line cut short, and blank text blocks.
+
 ## Phase 5: the hook, end to end
 
 ### 5.1 tocsin-hook
