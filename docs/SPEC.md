@@ -137,7 +137,7 @@ Read-only variants explicitly listed as normal must win over the red rule for th
 ### 5.1 Red: deletion and overwrite
 
 - `rm`, `rmdir`, `unlink`, `shred`, `srm`, `truncate`, `find … -delete`, `find … -exec rm`, `xargs rm`, `rsync --delete`, `git clean`.
-- **Overwrite of an existing file by the shell**: `>` (not `>>`) to a file that already exists, `tee` without `-a` on an existing file, `mv` or `cp` whose destination exists, `dd`. The hook runs before execution, so it can check whether the target exists. Writing to a new file is not an overwrite.
+- **Overwrite of an existing file by the shell**: `>` (not `>>`) to a file that already exists, `tee` without `-a` on an existing file, `mv` or `cp` whose destination exists, `dd`. The hook runs before execution, so it can check whether the target exists. Writing to a new file is not an overwrite. **(amended)** Overwrites inside safe paths (5.6: `/tmp`, `$TMPDIR`, memory and plans) are not flagged, because Claude rewrites its scratch files there all the time.
 - This rule targets **shell commands only**. Claude's `Edit`/`Write` tools inside the project stay normal (logged in the files journal), so normal code fixes are never blocked.
 
 ### 5.2 Red: git
@@ -408,7 +408,7 @@ Prepare everything for a **public** repository, then give me the commands to run
 ## 17. Known limitations to document
 
 - Tocsin sees the command text, not what a script does internally (`python script.py` that deletes files is only yellow).
-- Paths built in variables or computed at runtime may not be resolved.
+- Paths built in variables or computed at runtime may not be resolved. **(amended)** `cd` is followed through a command line (`cd /tmp && rm x` reads `/tmp/x`), but it is not scoped to subshells, and after `cd "$DIR"` relative paths are unknown. A symlink created earlier in the same command line is not seen.
 - Rules are heuristics and will need tuning over the first days; the "Test a command" field and the editable rules exist for that.
 - Only Claude Code's tool calls are seen, not commands I type in my own terminals.
 - Script inspection (5.9 to 5.11) is static analysis only. It sees literal commands; commands built at runtime, obfuscated code, code reached through more than one level of imports, files above 1 MB, compiled binaries and native file operations (unless their rule is enabled) are not fully analyzed.

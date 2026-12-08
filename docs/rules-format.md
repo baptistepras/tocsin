@@ -108,7 +108,7 @@ Smart rules are conditions implemented in code. The file sets their level, turns
 | `smart.overwrite` | red | none |
 | `smart.personal-config` | red | none; uses `personal_config_paths` |
 | `smart.pipe-to-shell` | red | `downloaders`, `interpreters` (command names) |
-| `smart.secret-read` | red | none; uses `secret_paths` and `secret_exceptions` |
+| `smart.secret-read` | red | `ignored_commands` (command names whose arguments are not reads: `cd`, `echo`, `test`, …); uses `secret_paths` and `secret_exceptions` |
 | `smart.secret-search` | yellow | `search_commands` (patterns, as for simple rules) |
 | `smart.localhost` | normal | `commands` (command names), `hosts` (host names) |
 | `smart.background` | yellow | `launchers` (patterns) |
@@ -144,14 +144,60 @@ Paths are compared after resolving symlinks on both sides (SPEC 5.6). `/tmp` the
 
 ## Commands
 
-`commands` describes how some commands read their arguments, so that patterns find the right positional arguments:
+`commands` describes how commands read their arguments and what they do with them. Patterns use it to find the right positional arguments, and smart rules use it to find the files a command writes or searches. Entries are keyed by command name. Every field is optional.
 
 ```json
-"git": { "options_with_value": ["-C", "-c", "--git-dir", "--work-tree", …] }
+"git": { "options_with_value": ["-C", "-c", "--git-dir", "--work-tree", …] },
+"cp": { "options_with_value": ["-t", "--target-directory"], "writes": ["last_positional", "option:-t"],
+        "overwrites": ["last_positional"], "overwrite_unless": ["-n", "--no-clobber", "-i"], "into_directory": true },
+"sudo": { "options_with_value": ["-u", "-g", …], "prefix": { "marks": ["sudo"] } }
 ```
 
-`options_with_value` lists the options that take the next word as their value. A value attached with `=` (`--prefix=web`) needs no entry. Only options placed before the subcommand matter for patterns, so the lists are short.
+| Field | Meaning |
+|---|---|
+| `options_with_value` | Options that take the next word as their value. A value attached with `=` (`--prefix=web`) needs no entry. A listed short option also takes a value at the end of a group (`-xzf archive`). |
+| `prefix` | The command runs the command written after its own options (see below). |
+| `writes` | The arguments the command writes, moves or deletes. They are checked against `protected_paths`, `personal_config_paths` and the project root. |
+| `writes_with` | The command only writes when one of these options is present (`sed -i`). Single letters also match inside groups (`perl -pi`). |
+| `script_options` | Options that carry the script. Without one of them, the first positional argument is the script, not a file (`sed '/x/d' file`). |
+| `overwrites` | The arguments that replace an existing file (`smart.overwrite`). |
+| `overwrite_unless` | Options that prevent the overwrite (`cp -n`, `tee -a`). |
+| `into_directory` | When the overwrite target is a folder, each source lands inside it under its own name, and that file is checked (`cp a.txt out/`). |
+| `exec_options` | Options that start a command running until `;` or `+` (`find -exec rm {} \;`). That command is classified too. |
+| `search` | For search and listing commands: where they start (see below). |
+| `module_option` | Option naming a module run as a command: `python -m pip install x` is also classified as `pip install x`. |
+
+**Argument specs** for `writes` and `overwrites`:
+
+| Spec | Designates |
+|---|---|
+| `positionals` | every positional argument |
+| `last_positional` | the last one, when there are at least two (`cp a b`) |
+| `positionals_after_first` | all but the first (`chmod 644 file`) |
+| `files_after_script` | all, except the first when it is the script (`sed`, `perl`) |
+| `option:-o` | the value of an option, given as the next word or after `=` for long options |
+| `assignment:of` | the value of a `key=value` argument (`dd of=file`) |
+
+**`prefix`** makes the command transparent. The rules match the prefix itself (`caffeinate` is red), then the command after it:
+
+| Field | Meaning |
+|---|---|
+| `marks` | `sudo` (recorded in the log) or `background` (`nohup`, `setsid`). |
+| `skip_positionals` | Positional arguments to skip before the command (`timeout 10 cmd`). |
+| `skips_assignments` | `NAME=value` words before the command are skipped (`env A=1 cmd`). |
+| `inert_options` | With one of these options nothing runs (`command -v rm` only prints a path). |
+| `runs_string` | The rest is one shell command line (`watch 'git status'`). |
+
+**`search`** tells `smart.secret-search` where a search starts. When no root is given, the search starts in the working directory.
+
+| `roots` | Roots |
+|---|---|
+| `positionals` | every positional argument (`ls -R dir`, `tree dir`) |
+| `after_pattern` | all but the first, which is the pattern (`grep -r x dir`); with an option from `pattern_options` (`grep -e x dir`, `rg --files dir`), all of them |
+| `before_expression` | the positional arguments before the first `-…`, `(` or `!` (`find dir -name x`) |
+
+The pattern of a search is never taken for a path: `grep id_rsa notes.txt` does not read `id_rsa`.
 
 ## Load modes
 
-The app checks rules files in full before saving them. The hook loads them in a faster mode that skips two checks that only catch hand-editing mistakes: unknown keys, and the syntax of regular expressions. In that mode an invalid regular expression matches nothing. Loading the defaults takes about 3 ms in a release build, and matching a command takes about 20 µs.
+The app checks rules files in full before saving them. The hook loads them in a faster mode that skips two checks that only catch hand-editing mistakes: unknown keys, and the syntax of regular expressions. In that mode an invalid regular expression matches nothing. In a release build, loading the defaults takes about 3 ms, matching a command against the simple rules about 20 µs, and a full classification on the real disk (paths resolved, folders listed for searches) about 1 to 4 ms.

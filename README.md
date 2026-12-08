@@ -84,7 +84,7 @@ Then run `make install` again when you are ready.
 ## Limitations
 
 - Script inspection is **static analysis only**. Tocsin sees literal commands in the code. Commands built at runtime, obfuscated code, compiled binaries and code more than one import away cannot be fully analyzed; they are flagged yellow with a note.
-- Paths stored in variables or computed at runtime may not be resolved.
+- Paths stored in variables or computed at runtime may not be resolved. `cd` is followed through a command line, but after `cd "$DIR"` relative paths are unknown.
 - A command that reads a secret explicitly (`cat .env`, `head ~/.ssh/id_rsa`) is red. A recursive search over a folder that contains secrets (`grep -r token .`, `rg x ~`) is only yellow, flagged "may read secrets". Note that `rg` skips hidden and `.gitignore`d files by default.
 - The rules are heuristics. Expect to tune them during the first days, with the "Test a command" field and the rules editor.
 - Tocsin sees Claude Code's tool calls only, not the commands you type yourself.
