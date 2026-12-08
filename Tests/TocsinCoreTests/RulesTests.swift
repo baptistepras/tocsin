@@ -253,6 +253,23 @@ struct PatternTests {
         #expect(Glob("ls").isLiteral)
     }
 
+    @Test("Globs match non-ASCII text by character")
+    func unicodeGlobs() {
+        #expect(Glob("caf?").matches("café"))
+        #expect(Glob("*é*").matches("résumé.txt"))
+        #expect(Glob("données*").matches("données-2026.csv"))
+        #expect(!Glob("a?").matches("aéé"))
+    }
+
+    @Test("Commands are tested only against entries that can match their name, in order")
+    func nameIndex() {
+        let index: NameIndex = NameIndex([[Glob("npm")], [Glob("python3.*")], [Glob("yarn"), Glob("npm")], [Glob("*")]])
+        #expect(index.candidates("npm") == [0, 1, 2, 3])
+        #expect(index.candidates("yarn") == [1, 2, 3])
+        #expect(index.candidates("ls") == [1, 3])
+        #expect(NameIndex([[Glob("make")]]).candidates("just").isEmpty)
+    }
+
     @Test("Regular expressions match the whole argument")
     func regex() throws {
         let matcher: ArgumentMatcher = try ArgumentMatcher.parse("re:ab+")

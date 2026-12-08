@@ -48,7 +48,7 @@ public struct CommandPattern: Sendable {
 
     /// Whether a word is an option rather than a positional argument (`-` alone means stdin).
     static func isOption(_ word: String) -> Bool {
-        word.hasPrefix("-") && word != "-"
+        word.utf8.first == UInt8(ascii: "-") && word.utf8.count > 1
     }
 
     /// Number of positional arguments the pattern names after the command.
@@ -58,14 +58,16 @@ public struct CommandPattern: Sendable {
     func matchesName(_ word: String) -> Bool {
         let base: String = CommandPattern.baseName(word)
         return names.contains { glob in
-            glob.pattern.contains("/") ? glob.matches(word) : glob.matches(base)
+            glob.pattern.utf8.contains(UInt8(ascii: "/")) ? glob.matches(word) : glob.matches(base)
         }
     }
 
     /// The last path component of a command word (`/bin/rm` gives `rm`).
     static func baseName(_ word: String) -> String {
-        guard let slash = word.lastIndex(of: "/"), word.index(after: slash) < word.endIndex else { return word }
-        return String(word[word.index(after: slash)...])
+        // Byte search: a slash is ASCII, so the index after it is a valid character boundary.
+        guard let slash = word.utf8.lastIndex(of: UInt8(ascii: "/")) else { return word }
+        let start: String.Index = word.utf8.index(after: slash)
+        return start < word.endIndex ? String(word[start...]) : word
     }
 
     /// The command names this pattern can only match by exact base name, or nil when it has a wildcard or a slash.

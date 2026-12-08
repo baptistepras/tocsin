@@ -20,7 +20,7 @@ extension ShellAnalyzer {
             return nil
         }.first
         let snapshot: ShellAnalyzer = self
-        let paths: [String?] = items.map { snapshot.expand($0, dropping: nil, cwd: cwd) }
+        let paths: WordPaths = WordPaths(items) { snapshot.expand($0, dropping: nil, cwd: cwd) }
         let isFile: (Int) -> Bool = { index in
             paths[index].map { snapshot.environment.fileSystem.kind(of: $0) == .file } ?? false
         }
@@ -53,9 +53,9 @@ extension ShellAnalyzer {
 
     /// For commands a `script_rules` rule matches (`torchrun train.py`), inspects a file argument: the first one in a
     /// known language, else the first one with the generic reader.
-    private mutating func inspectScriptRuleFile(_ texts: [String], paths: [String?], isFile: (Int) -> Bool, catalog: ScriptCatalog,
+    private mutating func inspectScriptRuleFile(_ texts: [String], paths: WordPaths, isFile: (Int) -> Bool, catalog: ScriptCatalog,
                                                 cwd: String?, depth: Int) {
-        guard !catalog.scriptRules.isEmpty, texts.count > 1,
+        guard !catalog.scriptRules.isEmpty, texts.count > 1, rules.mayMatch(texts[0], ruleIDs: catalog.scriptRules),
               rules.matchSimpleRules(texts).contains(where: { match in catalog.scriptRules.contains { $0.matches(match.rule.id) } })
         else { return }
         let files: [Int] = (1..<texts.count).filter { !texts[$0].hasPrefix("-") && isFile($0) }
@@ -154,5 +154,24 @@ extension ShellAnalyzer {
             inspectFile(path, display: environment.display(path), language: index, executedDirectly: false, catalog: catalog,
                         cwd: cwd, depth: depth)
         }
+    }
+}
+
+/// The absolute path each word of a command names, worked out only when asked for.
+final class WordPaths {
+    private let words: [ShellWord]
+    private let expand: (ShellWord) -> String?
+    private var known: [Int: String?] = [:]
+
+    init(_ words: [ShellWord], expand: @escaping (ShellWord) -> String?) {
+        self.words = words
+        self.expand = expand
+    }
+
+    subscript(index: Int) -> String? {
+        if let path = known[index] { return path }
+        let path: String? = expand(words[index])
+        known[index] = path
+        return path
     }
 }

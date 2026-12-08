@@ -7,16 +7,41 @@ struct PathSet {
     struct Location {
         let prefix: String
         let globs: [Glob]
+        /// `prefix` with a trailing slash, and its number of components.
+        private let boundary: String
+        private let depth: Int
+
+        init(prefix: String, globs: [Glob]) {
+            self.prefix = prefix
+            self.globs = globs
+            boundary = prefix == "/" ? "/" : prefix + "/"
+            depth = PathTools.components(prefix).count
+        }
+
+        /// Whether the path is the prefix or lies below it, comparing bytes (both are normalized).
+        func isAbove(_ path: String) -> Bool {
+            path.utf8.starts(with: boundary.utf8) || path == prefix
+        }
+
+        /// Whether the components below the prefix match the globs.
+        func globsMatch(_ components: [String]) -> Bool {
+            let rest: ArraySlice<String> = components.dropFirst(depth)
+            guard rest.count >= globs.count else { return false }
+            return zip(globs, rest).allSatisfy { $0.matches($1) }
+        }
     }
 
     private(set) var locations: [Location] = []
     private(set) var names: [[Glob]] = []
+    /// The most components a name entry has.
+    private var deepestName: Int = 0
 
     /// Expands and resolves the entries; `$TMPDIR` entries are skipped when the variable is unknown.
     init(_ patterns: [PathPattern], home: String, temporary: String?, fileSystem: some FileSystemProbe) {
         for pattern in patterns {
             guard let anchor = pattern.anchor else {
                 names.append(pattern.components)
+                deepestName = max(deepestName, pattern.components.count)
                 continue
             }
             let base: String
@@ -39,18 +64,20 @@ struct PathSet {
 
     /// The location covering the path (the path is the location or lies below it), if any.
     func location(covering path: String) -> Location? {
-        locations.first { location in
-            guard PathTools.isInside(path, location.prefix) else { return false }
+        var components: [String]? = nil
+        return locations.first { location in
+            guard location.isAbove(path) else { return false }
             if location.globs.isEmpty { return true }
-            let rest: [String] = Array(PathTools.components(path).dropFirst(PathTools.components(location.prefix).count))
-            guard rest.count >= location.globs.count else { return false }
-            return zip(location.globs, rest).allSatisfy { $0.matches($1) }
+            let parts: [String] = components ?? PathTools.components(path)
+            components = parts
+            return location.globsMatch(parts)
         }
     }
 
     /// Whether the path ends with the components of a name entry (`.env`, `.claude/settings*.json`).
     func matchesName(_ path: String) -> Bool {
-        let parts: [String] = PathTools.components(path)
+        guard deepestName > 0 else { return false }
+        let parts: [String] = PathTools.lastComponents(path, count: deepestName)
         return names.contains { name in
             guard parts.count >= name.count else { return false }
             return zip(name, parts.suffix(name.count)).allSatisfy { $0.matches($1) }

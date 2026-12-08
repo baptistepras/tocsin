@@ -16,6 +16,8 @@ public struct RuleBook: Sendable {
     let otherRules: [Int]
     let optionsWithValue: [String: Set<String>]
     let infoArguments: Set<String>
+    /// Positions in `ruleSet.smartRules`, by id.
+    private let smartRuleIndices: [String: Int]
 
     /// Validates and compiles a rule set; throws every problem found at once.
     public init(_ ruleSet: RuleSet, check: RuleCheck = .full) throws(RuleSetError) {
@@ -52,6 +54,7 @@ public struct RuleBook: Sendable {
         self.protectedPaths = protectedPaths
         self.optionsWithValue = ruleSet.commands.mapValues { Set($0.optionsWithValue ?? []) }
         self.infoArguments = Set(ruleSet.infoArguments)
+        self.smartRuleIndices = Dictionary(ruleSet.smartRules.enumerated().map { ($1.id, $0) }) { first, _ in first }
     }
 
     /// Decodes, validates and compiles a rules file; decoding errors (and, in full mode, unknown keys) are issues.
@@ -67,7 +70,7 @@ public struct RuleBook: Sendable {
 
     /// The smart rule with this id, if the rule set has it.
     public func smartRule(_ id: String) -> SmartRule? {
-        ruleSet.smartRules.first { $0.id == id }
+        smartRuleIndices[id].map { ruleSet.smartRules[$0] }
     }
 
     /// The smart rule with this id when it is present and enabled.
@@ -95,6 +98,16 @@ public struct RuleBook: Sendable {
         guard let name = words.first, pattern.matchesName(name) else { return nil }
         let parsed: CommandArguments = arguments(of: CommandPattern.baseName(name), Array(words.dropFirst()))
         return pattern.match(parsed) == nil ? nil : parsed
+    }
+
+    /// Whether a simple rule whose id matches one of the globs can match a command with this name; a quick filter
+    /// before `matchSimpleRules`.
+    func mayMatch(_ name: String, ruleIDs: [Glob]) -> Bool {
+        let candidates: [Int] = (rulesByName[CommandPattern.baseName(name)] ?? []) + otherRules
+        return candidates.contains { index in
+            let compiled: CompiledSimpleRule = simpleRules[index]
+            return ruleIDs.contains { $0.matches(compiled.rule.id) } && compiled.pattern.matchesName(name)
+        }
     }
 
     /// Simple rules matching one command, given as its words (name first, already expanded by the caller).

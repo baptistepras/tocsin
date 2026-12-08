@@ -72,7 +72,8 @@ struct Findings {
 /// Everything prepared once per classification: project, expanded path lists and helpers on paths.
 struct ClassifierEnvironment {
     let rules: RuleBook
-    let fileSystem: any FileSystemProbe
+    /// The classifier's file system, behind a cache that lives as long as this environment.
+    let fileSystem: CachedFileSystem
     let cwd: String
     let home: String
     let temporary: String?
@@ -88,6 +89,7 @@ struct ClassifierEnvironment {
 
     init(rules: RuleBook, fileSystem: any FileSystemProbe, context: ClassificationContext, scripts: ScriptCatalog? = nil) {
         self.rules = rules
+        let fileSystem: CachedFileSystem = CachedFileSystem(fileSystem)
         self.fileSystem = fileSystem
         scriptsOverride = scripts
         let home: String = PathTools.normalize(context.home)
@@ -97,7 +99,7 @@ struct ClassifierEnvironment {
         self.temporary = context.temporaryDirectory.map(PathTools.normalize)
         temporaryVariable = context.temporaryDirectory
         if let root = context.projectRoot {
-            project = Project(root: PathTools.resolve(PathTools.normalize(root), in: fileSystem))
+            project = Project(root: fileSystem.resolve(PathTools.normalize(root)))
         } else {
             project = Project.detect(cwd: cwd, fileSystem: fileSystem)
         }
@@ -127,7 +129,7 @@ struct ClassifierEnvironment {
 
     /// The path with symlinks resolved (through its deepest existing parent).
     func resolved(_ path: String) -> String {
-        PathTools.resolve(path, in: fileSystem)
+        fileSystem.resolve(path)
     }
 
     /// Adds a match for a smart rule when it is enabled, at the level the rules give it.
@@ -168,13 +170,13 @@ struct ClassifierEnvironment {
     /// With `mustExist`, only paths that exist count (a command cannot read a missing secret).
     func isSecret(_ path: String, mustExist: Bool) -> Bool {
         let real: String = resolved(path)
-        if secretExceptions.matchesName(path) || secretExceptions.matchesName(real) { return false }
-        let kind: FileKind? = mustExist ? fileSystem.kind(of: real) : nil
         if secretPaths.location(covering: path) != nil || secretPaths.location(covering: real) != nil {
-            return !mustExist || kind != nil
+            if secretExceptions.matchesName(path) || secretExceptions.matchesName(real) { return false }
+            return !mustExist || fileSystem.kind(of: real) != nil
         }
         if secretPaths.matchesName(path) || secretPaths.matchesName(real) {
-            return !mustExist || kind == .file
+            if secretExceptions.matchesName(path) || secretExceptions.matchesName(real) { return false }
+            return !mustExist || fileSystem.kind(of: real) == .file
         }
         return false
     }

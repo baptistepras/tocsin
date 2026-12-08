@@ -33,6 +33,9 @@ struct CallExtractor {
 
     private let language: CompiledLanguage
     private let t: [CodeToken]
+    /// For each opening bracket, the index of the bracket that closes it; computed once, so that files full of
+    /// unclosed calls stay linear.
+    private let closes: [Int: Int]
 
     /// The value of an argument.
     private indirect enum Value {
@@ -52,6 +55,14 @@ struct CallExtractor {
     init(tokens: [CodeToken], language: CompiledLanguage) {
         self.language = language
         t = tokens
+        var closes: [Int: Int] = [:]
+        var open: [Int] = []
+        for (index, token) in tokens.enumerated() {
+            guard case .symbol(let c) = token.kind else { continue }
+            if c == "(" || c == "[" || c == "{" { open.append(index) }
+            if c == ")" || c == "]" || c == "}", let start = open.popLast() { closes[start] = index }
+        }
+        self.closes = closes
     }
 
     /// Every command-running call, executing string and import, in source order.
@@ -159,20 +170,8 @@ struct CallExtractor {
 
     /// Index of the bracket closing the one at `open`, counting all bracket kinds.
     private func matchingClose(_ open: Int, limit: Int? = nil) -> Int? {
-        var depth: Int = 0
-        var j: Int = open
-        let end: Int = limit ?? t.count
-        while j < end {
-            if case .symbol(let c) = t[j].kind {
-                if c == "(" || c == "[" || c == "{" { depth += 1 }
-                if c == ")" || c == "]" || c == "}" {
-                    depth -= 1
-                    if depth == 0 { return j }
-                }
-            }
-            j += 1
-        }
-        return nil
+        guard let close = closes[open] else { return nil }
+        return close < (limit ?? t.count) ? close : nil
     }
 
     /// Splits tokens on commas outside brackets.

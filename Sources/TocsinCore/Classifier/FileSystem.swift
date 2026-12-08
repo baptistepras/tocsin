@@ -132,3 +132,51 @@ public struct VirtualFileSystem: FileSystemProbe {
         return data.count > limit ? .tooLarge(data.count) : .contents(data)
     }
 }
+
+/// Remembers the answers of another file system for the length of one classification, where the same
+/// paths and their parents are looked up many times. Reads are not remembered.
+final class CachedFileSystem: FileSystemProbe, @unchecked Sendable {
+    private let base: any FileSystemProbe
+    private let lock: NSLock = NSLock()
+    private var kinds: [String: FileKind?] = [:]
+    private var links: [String: String?] = [:]
+    private var listings: [String: [String]] = [:]
+    private var resolutions: [String: String] = [:]
+
+    init(_ base: any FileSystemProbe) {
+        self.base = base
+    }
+
+    func kind(of path: String) -> FileKind? {
+        if let known = lock.withLock({ kinds[path] }) { return known }
+        let kind: FileKind? = base.kind(of: path)
+        lock.withLock { kinds[path] = kind }
+        return kind
+    }
+
+    func symlinkTarget(of path: String) -> String? {
+        if let known = lock.withLock({ links[path] }) { return known }
+        let target: String? = base.symlinkTarget(of: path)
+        lock.withLock { links[path] = target }
+        return target
+    }
+
+    func entries(of directory: String) -> [String] {
+        if let known = lock.withLock({ listings[directory] }) { return known }
+        let names: [String] = base.entries(of: directory)
+        lock.withLock { listings[directory] = names }
+        return names
+    }
+
+    func read(_ path: String, limit: Int) -> FileRead {
+        base.read(path, limit: limit)
+    }
+
+    /// `PathTools.resolve` on this file system, remembered.
+    func resolve(_ path: String) -> String {
+        if let known = lock.withLock({ resolutions[path] }) { return known }
+        let resolved: String = PathTools.resolve(path, in: self)
+        lock.withLock { resolutions[path] = resolved }
+        return resolved
+    }
+}

@@ -322,6 +322,28 @@ struct ScriptScannerTests {
         }
     }
 
+    @Test("Brackets are matched once: unclosed calls and nested ones stay linear and correct")
+    func unclosedCalls() throws {
+        let catalog: ScriptCatalog = try ScriptCatalog.loadDefaults()
+        let python: CompiledLanguage = try #require(catalog.language(id: "python").map { catalog.languages[$0] })
+        // Four times the lines must cost about four times as much (sixteen when quadratic); best of three runs.
+        let time: (Int) -> Duration = { lines in
+            let source: String = String(repeating: "os.system(subprocess.run([f'x{y}', \n", count: lines)
+            return (0..<3).map { _ in
+                ContinuousClock().measure {
+                    var scanner: CodeScanner = CodeScanner(Substring(source), language: python)
+                    _ = CallExtractor(tokens: scanner.scan(), language: python).extract()
+                }
+            }.min() ?? .zero
+        }
+        let small: Duration = time(500)
+        let large: Duration = time(2_000)
+        #expect(large < small * 9, "\(small) for 500 lines, \(large) for 2000")
+        var nested: CodeScanner = CodeScanner("os.system((\"git \" + (\"push\")))\nos.system(\"rm -rf x\")\n", language: python)
+        let calls: [String?] = CallExtractor(tokens: nested.scan(), language: python).extract().commands.map(\.text)
+        #expect(calls.contains("rm -rf x"), "\(calls)")
+    }
+
     @Test("Shell line numbers follow the source")
     func lines() {
         let parsed: ParsedCommandLine = ShellParser.parse("a\nb && c\n\nif x; then\n  d\nfi\necho $(e)\ncat <<EOF\nbody\nEOF\nf")

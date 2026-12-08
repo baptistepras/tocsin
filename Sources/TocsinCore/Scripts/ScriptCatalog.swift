@@ -8,6 +8,9 @@ public struct ScriptCatalog: Sendable {
     let runners: [CompiledInterpreter]
     let taskRunners: [CompiledTaskRunner]
     let scriptRules: [Glob]
+    private let interpreterNames: NameIndex
+    private let runnerNames: NameIndex
+    private let taskRunnerNames: NameIndex
 
     /// The compiled-in defaults, loaded on first use; nil only if they are broken (a test guards against that).
     public static let defaults: ScriptCatalog? = try? loadDefaults()
@@ -52,6 +55,9 @@ public struct ScriptCatalog: Sendable {
         runners = set.runners.map { CompiledInterpreter($0, language: nil) }
         taskRunners = (set.taskRunners ?? []).map(CompiledTaskRunner.init)
         scriptRules = (set.scriptRules ?? []).map(Glob.init)
+        interpreterNames = NameIndex(interpreters.map(\.names))
+        runnerNames = NameIndex(runners.map(\.names))
+        taskRunnerNames = NameIndex(taskRunners.map(\.names))
     }
 
     /// The language reading files of unknown languages, if the patterns define one.
@@ -61,7 +67,9 @@ public struct ScriptCatalog: Sendable {
 
     /// The first task runner the command is, with what it asks for.
     func taskRunner(for texts: [String]) -> (CompiledTaskRunner, CompiledTaskRunner.Match)? {
-        for runner in taskRunners {
+        guard let first = texts.first else { return nil }
+        for index in taskRunnerNames.candidates(CommandPattern.baseName(first)) {
+            let runner: CompiledTaskRunner = taskRunners[index]
             let match: CompiledTaskRunner.Match = runner.match(texts)
             if case .none = match { continue }
             return (runner, match)
@@ -82,7 +90,8 @@ public struct ScriptCatalog: Sendable {
 
     private func target(for texts: [String], start: Int, isFile: (Int) -> Bool, hasStandardInput: Bool) -> ScriptTarget? {
         guard start < texts.count else { return nil }
-        for interpreter in interpreters where interpreter.matches(texts, at: start) {
+        let name: String = CommandPattern.baseName(texts[start])
+        for interpreter in interpreterNames.candidates(name).map({ interpreters[$0] }) where interpreter.matches(texts, at: start) {
             switch interpreter.scan(texts, at: start, isFile: isFile) {
             case .stop:
                 return nil
@@ -93,12 +102,12 @@ public struct ScriptCatalog: Sendable {
                 return .standardInput(language: language, origin: CommandPattern.baseName(texts[start]))
             }
         }
-        for runner in runners where runner.matches(texts, at: start) {
+        for runner in runnerNames.candidates(name).map({ runners[$0] }) where runner.matches(texts, at: start) {
             guard let position = runner.firstPositional(texts, at: start) else { continue }
             if isFile(position) { return .file(wordIndex: position, language: nil) }
             return target(for: texts, start: position, isFile: isFile, hasStandardInput: hasStandardInput)
         }
-        if texts[start].contains("/"), isFile(start) { return .file(wordIndex: start, language: nil) }
+        if texts[start].utf8.contains(UInt8(ascii: "/")), isFile(start) { return .file(wordIndex: start, language: nil) }
         return nil
     }
 
@@ -253,7 +262,7 @@ struct CompiledInterpreter: Sendable {
 /// A task runner, ready to read its command line.
 struct CompiledTaskRunner: Sendable {
     let syntax: TaskRunnerSyntax
-    private let names: [Glob]
+    let names: [Glob]
     /// Alternatives for each subcommand word (`run` in `npm run`).
     private let subcommands: [[String]]
     private let withValue: Set<String>
@@ -477,5 +486,34 @@ enum ScriptPatternValidation {
         if words.isEmpty || words.contains(where: { $0.split(separator: "|", omittingEmptySubsequences: false).contains("") }) {
             add(location, "command \(interpreter.command.debugDescription) needs a name and non-empty alternatives")
         }
+    }
+}
+
+/// Entries by literal command name, plus those whose name has a wildcard, so that a command is only tested
+/// against the entries that can match it. Candidates keep the entries' order, since the first match wins.
+struct NameIndex: Sendable {
+    private let byName: [String: [Int]]
+    private let wildcards: [Int]
+
+    init(_ names: [[Glob]]) {
+        var byName: [String: [Int]] = [:]
+        var wildcards: [Int] = []
+        for (index, globs) in names.enumerated() {
+            if globs.allSatisfy(\.isLiteral) {
+                for glob in Set(globs) { byName[glob.pattern, default: []].append(index) }
+            } else {
+                wildcards.append(index)
+            }
+        }
+        self.byName = byName
+        self.wildcards = wildcards
+    }
+
+    /// The entries that may match this command name, in order.
+    func candidates(_ name: String) -> [Int] {
+        let literal: [Int] = byName[name] ?? []
+        if wildcards.isEmpty { return literal }
+        if literal.isEmpty { return wildcards }
+        return (literal + wildcards).sorted()
     }
 }

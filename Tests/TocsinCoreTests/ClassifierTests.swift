@@ -428,6 +428,35 @@ struct ProjectTests {
         #expect(PathTools.normalize("/a/./b/../c") == "/a/c")
     }
 
+    @Test("Path arithmetic: components, normalized paths and last components")
+    func pathArithmetic() {
+        #expect(PathTools.components("//a/b//c/") == ["a", "b", "c"])
+        for path in ["/", "/a", "/a/.env", "/a/...", "/a/b.c/d"] {
+            #expect(PathTools.normalize(path) == path)
+        }
+        #expect(PathTools.normalize("/a//b/") == "/a/b")
+        #expect(PathTools.normalize("/a/.") == "/a")
+        #expect(PathTools.normalize("/a/b/..") == "/a")
+        #expect(PathTools.normalize("a/b") == "/a/b")
+        #expect(PathTools.normalize("/..") == "/")
+        #expect(PathTools.lastComponents("/a/b/c", count: 2) == ["b", "c"])
+        #expect(PathTools.lastComponents("/a/b/c/", count: 2) == ["b", "c"])
+        #expect(PathTools.lastComponents("/a", count: 3) == ["a"])
+        #expect(PathTools.lastComponents("/", count: 1).isEmpty)
+        #expect(PathTools.lastComponents("/été/fichier.txt", count: 2) == ["été", "fichier.txt"])
+    }
+
+    @Test("The per-classification cache answers like the disk it wraps")
+    func cachedDisk() {
+        let cached: CachedFileSystem = CachedFileSystem(disk)
+        for path in ["/tmp/new/file", "/Users/user/proj/zshrc-link", "/Users/user/proj/link-out/../x", "/Users/user/proj/missing"] {
+            #expect(cached.resolve(path) == PathTools.resolve(path, in: disk))
+            #expect(cached.resolve(path) == PathTools.resolve(path, in: disk))
+            #expect(cached.kind(of: path) == disk.kind(of: path))
+        }
+        #expect(cached.entries(of: "/Users/user/proj").sorted() == disk.entries(of: "/Users/user/proj").sorted())
+    }
+
     @Test("Hosts are read from URLs")
     func hosts() {
         #expect(ShellAnalyzer.host(of: "http://user:pw@LocalHost:3000/x") == "localhost")

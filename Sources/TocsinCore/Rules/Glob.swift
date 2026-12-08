@@ -6,40 +6,54 @@ public struct Glob: Sendable, Hashable {
     /// Whether the pattern has no wildcard at all.
     public let isLiteral: Bool
     private let scalars: [Unicode.Scalar]
+    /// The pattern's bytes when it is ASCII, for matching ASCII text without decoding it.
+    private let bytes: [UInt8]?
 
     public init(_ pattern: String) {
         self.pattern = pattern
         self.scalars = Array(pattern.unicodeScalars)
         self.isLiteral = !scalars.contains("*") && !scalars.contains("?")
+        self.bytes = scalars.allSatisfy(\.isASCII) ? Array(pattern.utf8) : nil
     }
 
     /// Whether the whole text matches the pattern.
     public func matches(_ text: String) -> Bool {
         if isLiteral { return text == pattern }
-        let text: [Unicode.Scalar] = Array(text.unicodeScalars)
-        var p: Int = 0
-        var t: Int = 0
-        var star: Int = -1
+        if let bytes, let result = text.utf8.withContiguousStorageIfAvailable({ text -> Bool? in
+            text.allSatisfy { $0 < 0x80 } ? Glob.match(bytes, text, star: UInt8(ascii: "*"), any: UInt8(ascii: "?")) : nil
+        }) ?? nil {
+            return result
+        }
+        return Glob.match(scalars, Array(text.unicodeScalars), star: "*", any: "?")
+    }
+
+    /// Wildcard matching with a single backtracking point, over bytes or scalars.
+    private static func match<P: RandomAccessCollection, T: RandomAccessCollection>(_ pattern: P, _ text: T, star: P.Element,
+                                                                                    any: P.Element) -> Bool
+    where P.Element: Equatable, T.Element == P.Element, P.Index == Int, T.Index == Int {
+        var p: Int = pattern.startIndex
+        var t: Int = text.startIndex
+        var starAt: Int = -1
         var starText: Int = 0
-        while t < text.count {
-            if p < scalars.count, scalars[p] == "?" || (scalars[p] != "*" && scalars[p] == text[t]) {
+        while t < text.endIndex {
+            if p < pattern.endIndex, pattern[p] == any || (pattern[p] != star && pattern[p] == text[t]) {
                 p += 1
                 t += 1
-            } else if p < scalars.count, scalars[p] == "*" {
-                star = p
+            } else if p < pattern.endIndex, pattern[p] == star {
+                starAt = p
                 starText = t
                 p += 1
-            } else if star >= 0 {
+            } else if starAt >= 0 {
                 // Let the last star absorb one more character and retry.
-                p = star + 1
+                p = starAt + 1
                 starText += 1
                 t = starText
             } else {
                 return false
             }
         }
-        while p < scalars.count, scalars[p] == "*" { p += 1 }
-        return p == scalars.count
+        while p < pattern.endIndex, pattern[p] == star { p += 1 }
+        return p == pattern.endIndex
     }
 }
 
