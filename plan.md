@@ -196,6 +196,8 @@ scripts/                   helper scripts (data embedding, hook probe, unhook, i
 
 ### 4.1 Paths, settings, atomic files
 
+**Status:** done. `docs/storage.md` describes the folder, the read and write rules and every `settings.json` key. The default settings are `Data/settings.json`, embedded like the rules. `StorageLayout` gives every path (`logs/2026-12`, the socket, `bin/`); `AtomicFile` writes through a temporary file, `fsync` and `rename`, folders `0700` and files `0600`; `TocsinFiles` loads settings, allowlist and rules for the hook and saves them for the app. Reading never fails: missing or damaged files give the defaults (an empty allowlist, so allowed commands turn red again rather than the reverse), with an issue to report, and the damaged file is kept. Settings are read key by key: a bad value keeps its default, numbers are clamped, the rest of the file applies. A rules file is checked in full before it is written. Not done here: which process creates the folder (the app at launch, `make install`), and showing load issues, both for phases 5 to 7.
+
 - **Goal:** the Application Support layout (SPEC 11), the `settings.json` model with defaults, and atomic writes (temp file, then rename).
 - **Files:** `Sources/TocsinCore/Storage/*.swift`.
 - **Done:** missing or corrupt files fall back to defaults without crashing, and tests cover it.
