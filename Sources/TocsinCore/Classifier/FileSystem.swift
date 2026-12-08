@@ -8,6 +8,15 @@ public enum FileKind: Sendable, Equatable {
     case other
 }
 
+/// The result of reading a file.
+public enum FileRead: Sendable, Equatable {
+    /// Nothing readable there (missing, a folder, or no permission).
+    case missing
+    /// Larger than the limit asked for; the size is given.
+    case tooLarge(Int)
+    case contents(Data)
+}
+
 /// The few file system questions the classifier asks. Injectable, so tests and the corpus can
 /// describe a file system in data instead of touching the disk.
 public protocol FileSystemProbe: Sendable {
@@ -17,6 +26,8 @@ public protocol FileSystemProbe: Sendable {
     func symlinkTarget(of path: String) -> String?
     /// Names directly inside a directory, or an empty list.
     func entries(of directory: String) -> [String]
+    /// The contents of a regular file (following symlinks), unless it is larger than `limit` bytes.
+    func read(_ path: String, limit: Int) -> FileRead
 }
 
 /// The real disk.
@@ -46,6 +57,16 @@ public struct LocalFileSystem: FileSystemProbe {
     public func entries(of directory: String) -> [String] {
         (try? FileManager.default.contentsOfDirectory(atPath: directory)) ?? []
     }
+
+    /// Checks the size with `stat` before reading anything.
+    public func read(_ path: String, limit: Int) -> FileRead {
+        var info: stat = stat()
+        guard stat(path, &info) == 0, info.st_mode & S_IFMT == S_IFREG else { return .missing }
+        let size: Int = Int(info.st_size)
+        if size > limit { return .tooLarge(size) }
+        guard let data = FileManager.default.contents(atPath: path) else { return .missing }
+        return data.count > limit ? .tooLarge(data.count) : .contents(data)
+    }
 }
 
 /// A file system described in data: files, directories and symlinks, all absolute paths.
@@ -54,10 +75,12 @@ public struct VirtualFileSystem: FileSystemProbe {
     public private(set) var files: Set<String>
     public private(set) var directories: Set<String>
     public private(set) var symlinks: [String: String]
+    /// Text of the files that have some; other files read as empty.
+    public private(set) var contents: [String: String]
 
-    /// Creates the file system; a path ending in `/` in `files` is a directory.
-    public init(files: [String] = [], symlinks: [String: String] = [:]) {
-        var fileSet: Set<String> = []
+    /// Creates the file system; a path ending in `/` in `files` is a directory, and every key of `contents` is a file.
+    public init(files: [String] = [], symlinks: [String: String] = [:], contents: [String: String] = [:]) {
+        var fileSet: Set<String> = Set(contents.keys)
         var directorySet: Set<String> = ["/"]
         for entry in files {
             if entry.hasSuffix("/") && entry.count > 1 {
@@ -77,6 +100,7 @@ public struct VirtualFileSystem: FileSystemProbe {
         self.files = fileSet
         self.directories = directorySet
         self.symlinks = symlinks
+        self.contents = contents
     }
 
     /// Follows symlinks through the shared resolver, then looks the path up.
@@ -98,5 +122,13 @@ public struct VirtualFileSystem: FileSystemProbe {
         let resolved: String = PathTools.resolve(directory, in: self)
         let all: [String] = Array(files) + Array(directories) + Array(symlinks.keys)
         return all.filter { $0 != "/" && PathTools.parent(of: $0) == resolved }.map(PathTools.lastComponent)
+    }
+
+    /// The declared text of a file, after following symlinks.
+    public func read(_ path: String, limit: Int) -> FileRead {
+        let resolved: String = PathTools.resolve(path, in: self)
+        guard files.contains(resolved) else { return .missing }
+        let data: Data = Data((contents[resolved] ?? "").utf8)
+        return data.count > limit ? .tooLarge(data.count) : .contents(data)
     }
 }

@@ -5,12 +5,14 @@ import Foundation
 struct ShellAnalyzer {
     let environment: ClassifierEnvironment
     var findings: Findings
+    /// How many scripts deep the analysis is: 1 inside a script, 2 inside what that script loads or runs.
+    var scriptLevel: Int = 0
 
     /// Inline scripts (`bash -c` inside `bash -c` …) are followed this deep.
     static let maxDepth: Int = 4
     static let shells: Set<String> = ["sh", "bash", "zsh", "dash", "ksh"]
 
-    private var rules: RuleBook { environment.rules }
+    var rules: RuleBook { environment.rules }
 
     /// The command that actually runs once prefixes such as `sudo` are skipped.
     struct Effective {
@@ -21,15 +23,18 @@ struct ShellAnalyzer {
     }
 
     /// Classifies a command line; `cwd` is nil once a `cd` to an unknown folder has run.
-    mutating func analyze(source: String, cwd: String?, depth: Int, background: String?) {
+    /// With a `label` (a script file), culprits start with the label and the line of each command.
+    mutating func analyze(source: String, cwd: String?, depth: Int, background: String?, label: String? = nil) {
         let parsed: ParsedCommandLine = ShellParser.parse(source)
         if parsed.isLowConfidence {
-            environment.addSmart(SmartRuleCatalog.unparsed, culprit: String(source.prefix(80)),
-                                 note: "could not be parsed reliably", into: &findings)
-            // Lean towards the higher level: any token naming a red command counts
-            for token in Set(ShellParser.scanTokens(source)) {
-                for match in rules.matchSimpleRules([token]) where match.rule.level == .red {
-                    findings.add(RuleMatch(ruleID: match.rule.id, level: .red, culprit: token, note: "found in an unparsed command"))
+            labeled(label, line: nil) { analyzer in
+                analyzer.environment.addSmart(SmartRuleCatalog.unparsed, culprit: label == nil ? String(source.prefix(80)) : "",
+                                              note: "could not be parsed reliably", into: &analyzer.findings)
+                // Lean towards the higher level: any token naming a red command counts
+                for token in Set(ShellParser.scanTokens(source)) {
+                    for match in analyzer.rules.matchSimpleRules([token]) where match.rule.level == .red {
+                        analyzer.findings.add(RuleMatch(ruleID: match.rule.id, level: .red, culprit: token, note: "found in an unparsed command"))
+                    }
                 }
             }
         }
@@ -37,15 +42,35 @@ struct ShellAnalyzer {
         var effectives: [Effective] = []
         for command in parsed.commands {
             let marker: String? = background ?? (command.isBackground ? "&" : nil)
-            let effective: Effective = analyzeCommand(command, cwd: currentDirectory, depth: depth, background: marker)
+            let effective: Effective = labeled(label, line: command.line) { analyzer in
+                analyzer.analyzeCommand(command, cwd: currentDirectory, depth: depth, background: marker)
+            }
             effectives.append(effective)
             if case .to(let next) = directoryChange(effective, cwd: currentDirectory) { currentDirectory = next }
         }
-        checkPipesToShell(effectives)
+        checkPipesToShell(effectives, label: label)
+    }
+
+    /// Runs `body` and, with a label, prefixes the culprits it adds with `label:line`.
+    mutating func labeled<Result>(_ label: String?, line: Int?, _ body: (inout ShellAnalyzer) -> Result) -> Result {
+        guard let label else { return body(&self) }
+        let saved: Findings = findings
+        findings = Findings()
+        let result: Result = body(&self)
+        let produced: Findings = findings
+        findings = saved
+        let prefix: String = line.map { "\(label):\($0)" } ?? label
+        for match in produced.matches {
+            let culprit: String = match.culprit.isEmpty ? prefix : prefix + " " + match.culprit
+            findings.add(RuleMatch(ruleID: match.ruleID, level: match.level, culprit: culprit, note: match.note, isLocked: match.isLocked))
+        }
+        if produced.usesSudo { findings.usesSudo = true }
+        if produced.runsInBackground { findings.runsInBackground = true }
+        return result
     }
 
     /// Classifies one simple command and returns what it effectively runs.
-    private mutating func analyzeCommand(_ command: SimpleCommand, cwd: String?, depth: Int, background: String?) -> Effective {
+    mutating func analyzeCommand(_ command: SimpleCommand, cwd: String?, depth: Int, background: String?) -> Effective {
         if let background { markBackground(culprit: background) }
         for redirection in command.redirections {
             checkRedirection(redirection, cwd: cwd)
@@ -64,7 +89,7 @@ struct ShellAnalyzer {
             let texts: [String] = words.map(\.text)
             addSimpleMatches(texts, name: name)
             guard let prefix = rules.syntax(name)?.prefix else {
-                analyzeArguments(words, name: name, cwd: cwd, depth: depth)
+                analyzeArguments(words, name: name, redirections: command.redirections, cwd: cwd, depth: depth)
                 return Effective(command: command, words: words, name: name)
             }
             for mark in prefix.marks ?? [] {
@@ -200,7 +225,7 @@ struct ShellAnalyzer {
     }
 
     /// Everything decided from the arguments of the effective command.
-    private mutating func analyzeArguments(_ words: ArraySlice<ShellWord>, name: String, cwd: String?, depth: Int) {
+    private mutating func analyzeArguments(_ words: ArraySlice<ShellWord>, name: String, redirections: [ShellRedirection], cwd: String?, depth: Int) {
         let texts: [String] = words.map(\.text)
         let argumentWords: [ShellWord] = Array(words.dropFirst())
         let syntax: CommandSyntax? = rules.syntax(name)
@@ -225,6 +250,7 @@ struct ShellAnalyzer {
         checkSecretReads(name: name, arguments: arguments, words: argumentWords, excluded: excluded, cwd: cwd)
         checkSecretSearch(texts, name: name, rootIndices: searchRoots, words: argumentWords, cwd: cwd)
         checkLaunchers(words, cwd: cwd, depth: depth)
+        inspectScripts(words, redirections: redirections, cwd: cwd, depth: depth)
     }
 
     /// Write and overwrite targets from the command's syntax entry; returns the indices of script arguments.
@@ -397,7 +423,8 @@ struct ShellAnalyzer {
     }
 
     /// `curl … | sh`, `bash <(curl …)`, `eval "$(curl …)"`: downloaded code run by an interpreter.
-    private mutating func checkPipesToShell(_ effectives: [Effective]) {
+    private mutating func checkPipesToShell(_ effectives: [Effective], label: String?) {
+        func culprit(_ text: String, line: Int) -> String { label.map { "\($0):\(line) \(text)" } ?? text }
         guard rules.enabledSmartRule(SmartRuleCatalog.pipeToShell) != nil else { return }
         let downloaders: Set<String> = Set(rules.parameter("downloaders", of: SmartRuleCatalog.pipeToShell))
         let interpreters: Set<String> = Set(rules.parameter("interpreters", of: SmartRuleCatalog.pipeToShell))
@@ -408,14 +435,14 @@ struct ShellAnalyzer {
             for member in ordered where member.command.pipelineIndex > download.command.pipelineIndex {
                 guard let name = member.name, interpreters.contains(name), let words = member.words,
                       readsCodeFromStdin(words.map(\.text), name: name) else { continue }
-                environment.addSmart(SmartRuleCatalog.pipeToShell, culprit: "\(download.name ?? "") | \(name)", into: &findings)
+                environment.addSmart(SmartRuleCatalog.pipeToShell, culprit: culprit("\(download.name ?? "") | \(name)", line: member.command.line), into: &findings)
             }
         }
         for effective in effectives {
             guard let name = effective.name, interpreters.contains(name), let words = effective.words else { continue }
             let candidates: [ShellWord] = Array(words.dropFirst()) + effective.command.redirections.compactMap(\.target)
             for word in candidates where runsDownload(word, downloaders: downloaders) {
-                environment.addSmart(SmartRuleCatalog.pipeToShell, culprit: "\(name) \(word.text)", into: &findings)
+                environment.addSmart(SmartRuleCatalog.pipeToShell, culprit: culprit("\(name) \(word.text)", line: effective.command.line), into: &findings)
             }
         }
     }
@@ -463,7 +490,7 @@ struct ShellAnalyzer {
     }
 
     /// A word as an absolute path: `~`, `$HOME`, `$TMPDIR` and `$PWD` expanded; nil when it holds anything dynamic.
-    private func expand(_ word: ShellWord, dropping prefix: String?, cwd: String?, keepRelative: Bool = false) -> String? {
+    func expand(_ word: ShellWord, dropping prefix: String?, cwd: String?, keepRelative: Bool = false) -> String? {
         var text: String = ""
         // An unquoted ~ right after a dropped `name=` prefix: bash expands it (of=~/x), zsh does not; take the cautious reading.
         var tildeAfterPrefix: Bool = false

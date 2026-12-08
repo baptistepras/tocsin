@@ -158,7 +158,7 @@ enum EmbeddedData {
     { "id": "docker.system-prune", "level": "red", "pattern": "docker system prune", "description": "Deletes unused containers, images and caches" },
     { "id": "docker.volume-prune", "level": "red", "pattern": "docker volume prune", "description": "Deletes unused volumes and their data" },
 
-    { "id": "script.python", "level": "yellow", "pattern": "python|python3|python3.*|py", "skip_info_only": true, "description": "Runs Python code" },
+    { "id": "script.python", "level": "yellow", "pattern": "python|python2|python3|python3.*|py|pypy|pypy3", "skip_info_only": true, "description": "Runs Python code" },
     { "id": "script.ipython", "level": "yellow", "pattern": "ipython", "skip_info_only": true, "description": "Runs Python code" },
     { "id": "script.jupyter-nbconvert", "level": "yellow", "pattern": "jupyter nbconvert --execute", "description": "Runs a notebook" },
     { "id": "script.jupyter-execute", "level": "yellow", "pattern": "jupyter execute", "description": "Runs a notebook" },
@@ -171,7 +171,7 @@ enum EmbeddedData {
     { "id": "script.shell", "level": "yellow", "pattern": "bash|sh|zsh|dash|ksh|fish", "skip_info_only": true, "description": "Runs a shell script" },
     { "id": "script.source", "level": "yellow", "pattern": "source|.", "description": "Runs a script in the current shell" },
     { "id": "script.local", "level": "yellow", "pattern": "./*|../*", "description": "Runs a local program or script" },
-    { "id": "script.node", "level": "yellow", "pattern": "node", "skip_info_only": true, "description": "Runs JavaScript" },
+    { "id": "script.node", "level": "yellow", "pattern": "node|nodejs", "skip_info_only": true, "description": "Runs JavaScript" },
     { "id": "script.deno", "level": "yellow", "pattern": "deno", "skip_info_only": true, "description": "Runs JavaScript or TypeScript" },
     { "id": "script.bun-run", "level": "yellow", "pattern": "bun run", "description": "Runs JavaScript or TypeScript" },
     { "id": "script.tsx", "level": "yellow", "pattern": "tsx|ts-node", "skip_info_only": true, "description": "Runs TypeScript" },
@@ -180,10 +180,14 @@ enum EmbeddedData {
     { "id": "script.ruby", "level": "yellow", "pattern": "ruby", "skip_info_only": true, "description": "Runs Ruby code" },
     { "id": "script.perl", "level": "yellow", "pattern": "perl", "skip_info_only": true, "description": "Runs Perl code" },
     { "id": "script.php", "level": "yellow", "pattern": "php", "skip_info_only": true, "description": "Runs PHP code" },
-    { "id": "script.lua", "level": "yellow", "pattern": "lua|luajit", "skip_info_only": true, "description": "Runs Lua code" },
+    { "id": "script.lua", "level": "yellow", "pattern": "lua|luajit|lua5.*", "skip_info_only": true, "description": "Runs Lua code" },
     { "id": "script.swift-file", "level": "yellow", "pattern": "swift", "any_argument": ["*.swift"], "description": "Runs a Swift file" },
-    { "id": "script.java", "level": "yellow", "pattern": "java", "skip_info_only": true, "description": "Runs Java code" },
-    { "id": "script.pwsh", "level": "yellow", "pattern": "pwsh", "skip_info_only": true, "description": "Runs PowerShell code" },
+    { "id": "script.java", "level": "yellow", "pattern": "java|jshell", "skip_info_only": true, "description": "Runs Java code" },
+    { "id": "script.pwsh", "level": "yellow", "pattern": "pwsh|powershell", "skip_info_only": true, "description": "Runs PowerShell code" },
+    { "id": "script.kotlin", "level": "yellow", "pattern": "kotlin|kscript", "skip_info_only": true, "description": "Runs Kotlin code" },
+    { "id": "script.kotlinc-script", "level": "yellow", "pattern": "kotlinc -script", "description": "Runs a Kotlin script" },
+    { "id": "script.rust-script", "level": "yellow", "pattern": "rust-script", "skip_info_only": true, "description": "Runs a Rust script" },
+    { "id": "script.tcc-run", "level": "yellow", "pattern": "tcc -run", "description": "Compiles and runs a C file" },
     { "id": "run.go", "level": "yellow", "pattern": "go run|test|generate", "description": "Builds and runs Go code" },
     { "id": "run.cargo", "level": "yellow", "pattern": "cargo run|test|bench", "description": "Builds and runs Rust code" },
     { "id": "run.swift", "level": "yellow", "pattern": "swift run|test", "description": "Builds and runs Swift code" },
@@ -227,6 +231,8 @@ enum EmbeddedData {
       "description": "A command that could not be parsed reliably" },
     { "id": "smart.dynamic-command", "level": "yellow",
       "description": "A command built at runtime, in a script or in bash -c, that cannot be analyzed" },
+    { "id": "smart.script-not-analyzed", "level": "yellow",
+      "description": "A script Tocsin could not inspect: too large (over 1 MB) or binary" },
     { "id": "smart.possible-command", "level": "yellow",
       "description": "A string in a script of an unknown language that looks like a risky command" },
     { "id": "smart.native-file-operations", "level": "yellow", "enabled": false,
@@ -333,6 +339,441 @@ enum EmbeddedData {
     "ls": { "options_with_value": ["-I", "--ignore", "-w", "--width"], "search": { "roots": "positionals" } },
     "tree": { "options_with_value": ["-L", "-P", "-I", "-o", "--filelimit", "--charset"], "search": { "roots": "positionals" } }
   }
+}
+"""#
+
+    /// Data/script-patterns.json
+    static let scriptPatternsJSON: String = #"""
+{
+  "version": 1,
+  "max_file_bytes": 1048576,
+  "runners": [
+    { "command": "uv run", "options_with_value": ["--with", "--with-requirements", "--python", "-p", "--directory", "--project", "--group", "--extra", "--env-file", "--package", "--index", "--index-url"] },
+    { "command": "poetry|pipenv|pdm|hatch run", "options_with_value": ["-C", "--directory", "--project", "-e", "--env"] },
+    { "command": "conda|mamba|micromamba run", "options_with_value": ["-n", "--name", "-p", "--prefix", "--cwd"] },
+    { "command": "bundle exec", "options_with_value": ["--gemfile"] }
+  ],
+  "languages": [
+    {
+      "id": "shell",
+      "name": "Shell",
+      "kind": "shell",
+      "extensions": [".sh", ".bash", ".zsh", ".ksh", ".command"],
+      "shebangs": ["sh", "bash", "zsh", "dash", "ksh"],
+      "interpreters": [
+        { "command": "sh|bash|zsh|dash|ksh", "options_with_value": ["-o", "+o", "-O", "+O", "--rcfile", "--init-file"] },
+        { "command": "source|." }
+      ]
+    },
+    {
+      "id": "python",
+      "name": "Python",
+      "extensions": [".py", ".pyw"],
+      "shebangs": ["python", "python2", "python3", "python3.*", "pypy", "pypy3"],
+      "interpreters": [
+        { "command": "python|python2|python3|python3.*|pypy|pypy3", "options_with_value": ["-W", "-X", "-Q"], "inline_options": ["-c"], "stop_options": ["-m"] },
+        { "command": "ipython|ipython3", "inline_options": ["-c"], "stop_options": ["-m"] }
+      ],
+      "line_comments": ["#"],
+      "strings": [
+        { "open": "\"\"\"", "escape": "\\", "multiline": true, "prefixes": ["", "r", "u", "b", "br", "rb", "f", "fr", "rf"], "interpolation": ["{"], "interpolating_prefixes": ["f", "fr", "rf"] },
+        { "open": "'''", "escape": "\\", "multiline": true, "prefixes": ["", "r", "u", "b", "br", "rb", "f", "fr", "rf"], "interpolation": ["{"], "interpolating_prefixes": ["f", "fr", "rf"] },
+        { "open": "\"", "escape": "\\", "prefixes": ["", "r", "u", "b", "br", "rb", "f", "fr", "rf"], "interpolation": ["{"], "interpolating_prefixes": ["f", "fr", "rf"] },
+        { "open": "'", "escape": "\\", "prefixes": ["", "r", "u", "b", "br", "rb", "f", "fr", "rf"], "interpolation": ["{"], "interpolating_prefixes": ["f", "fr", "rf"] }
+      ],
+      "lists": [["[", "]"], ["(", ")"]],
+      "wrappers": ["str", "Path", "pathlib.Path", "shlex.split"],
+      "null_values": ["None"],
+      "calls": [
+        { "names": ["os.system", "os.popen", "subprocess.getoutput", "subprocess.getstatusoutput", "getoutput", "getstatusoutput", "commands.getoutput", "commands.getstatusoutput", "asyncio.create_subprocess_shell", "create_subprocess_shell"], "shape": "command" },
+        { "names": ["subprocess.run", "subprocess.call", "subprocess.check_call", "subprocess.check_output", "subprocess.Popen", "Popen", "check_call", "check_output"], "shape": "argv" },
+        { "names": ["asyncio.create_subprocess_exec", "create_subprocess_exec"], "shape": "program_args" },
+        { "names": ["os.execl", "os.execle", "os.execlp", "os.execlpe", "os.execv", "os.execve", "os.execvp", "os.execvpe", "os.posix_spawn", "os.posix_spawnp"], "shape": "program_args", "argument": 1 },
+        { "names": ["os.spawnl", "os.spawnle", "os.spawnlp", "os.spawnlpe", "os.spawnv", "os.spawnve", "os.spawnvp", "os.spawnvpe"], "shape": "program_args", "argument": 2 }
+      ],
+      "imports": [
+        { "keyword": "from", "kind": "module", "separator": ".", "candidates": ["{}.py", "{}/__init__.py"] },
+        { "keyword": "import", "kind": "module", "separator": ".", "candidates": ["{}.py", "{}/__init__.py"] }
+      ],
+      "native_file_operations": ["shutil.rmtree", "shutil.move", "os.remove", "os.unlink", "os.rmdir", "os.removedirs", "os.rename", "os.replace", "os.truncate"]
+    },
+    {
+      "id": "javascript",
+      "name": "JavaScript and TypeScript",
+      "extensions": [".js", ".mjs", ".cjs", ".jsx", ".ts", ".mts", ".cts", ".tsx"],
+      "shebangs": ["node", "nodejs", "deno", "bun", "tsx", "ts-node"],
+      "interpreters": [
+        { "command": "node|nodejs", "options_with_value": ["-r", "--require", "--import", "--loader", "--experimental-loader", "--input-type", "--env-file", "-C", "--conditions", "--stack-size"], "inline_options": ["-e", "--eval", "-p", "--print"] },
+        { "command": "deno run", "options_with_value": ["--config", "-c", "--import-map", "--location", "--seed", "--v8-flags", "--env-file", "--lock"] },
+        { "command": "deno eval", "inline_positional": true },
+        { "command": "bun run", "options_with_value": ["--cwd", "--env-file", "-r", "--preload", "--config", "-c"] },
+        { "command": "bun", "options_with_value": ["--cwd", "--env-file", "-r", "--preload", "--config", "-c"], "inline_options": ["-e", "--eval", "-p", "--print"] },
+        { "command": "tsx|ts-node|ts-node-esm", "options_with_value": ["-r", "--require", "--tsconfig", "-P", "--project"], "inline_options": ["-e", "--eval", "-p", "--print"] }
+      ],
+      "line_comments": ["//"],
+      "block_comments": [["/*", "*/"]],
+      "strings": [
+        { "open": "`", "prefixes": ["$"], "escape": "\\", "multiline": true, "interpolation": ["${"], "executes": true },
+        { "open": "`", "escape": "\\", "multiline": true, "interpolation": ["${"] },
+        { "open": "\"", "escape": "\\" },
+        { "open": "'", "escape": "\\" }
+      ],
+      "lists": [["[", "]"]],
+      "null_values": ["null", "undefined"],
+      "calls": [
+        { "names": ["exec", "execSync", "execaCommand", "execaCommandSync"], "any_receiver": true, "shape": "command" },
+        { "names": ["spawn", "spawnSync", "execFile", "execFileSync", "execa", "execaSync"], "any_receiver": true, "shape": "program_args" },
+        { "names": ["Bun.spawn", "Bun.spawnSync"], "shape": "argv" },
+        { "names": ["Deno.Command", "Deno.run"], "shape": "program_args" }
+      ],
+      "imports": [
+        { "keyword": "require", "kind": "path", "candidates": ["{}", "{}.js", "{}.cjs", "{}.mjs", "{}.ts", "{}/index.js", "{}/index.ts"] },
+        { "keyword": "from", "kind": "path", "candidates": ["{}", "{}.js", "{}.mjs", "{}.ts", "{}.tsx", "{}/index.js", "{}/index.ts"] },
+        { "keyword": "import", "kind": "path", "candidates": ["{}", "{}.js", "{}.mjs", "{}.ts", "{}/index.js", "{}/index.ts"] }
+      ],
+      "native_file_operations": ["fs.rm", "fs.rmSync", "fs.rmdir", "fs.rmdirSync", "fs.unlink", "fs.unlinkSync", "fs.rename", "fs.renameSync", "fs.truncate", "fs.truncateSync"]
+    },
+    {
+      "id": "ruby",
+      "name": "Ruby",
+      "extensions": [".rb"],
+      "shebangs": ["ruby"],
+      "interpreters": [
+        { "command": "ruby", "options_with_value": ["-I", "-r", "-C", "-E"], "inline_options": ["-e"] }
+      ],
+      "calls_without_parentheses": true,
+      "line_comments": ["#"],
+      "block_comments": [["=begin", "=end"]],
+      "strings": [
+        { "open": "(", "close": ")", "prefixes": ["%x"], "multiline": true, "interpolation": ["#{"], "executes": true },
+        { "open": "{", "close": "}", "prefixes": ["%x"], "multiline": true, "interpolation": ["#{"], "executes": true },
+        { "open": "[", "close": "]", "prefixes": ["%x"], "multiline": true, "interpolation": ["#{"], "executes": true },
+        { "open": "`", "escape": "\\", "multiline": true, "interpolation": ["#{"], "executes": true },
+        { "open": "\"", "escape": "\\", "multiline": true, "interpolation": ["#{"] },
+        { "open": "'", "escape": "\\", "multiline": true }
+      ],
+      "lists": [["[", "]"]],
+      "null_values": ["nil"],
+      "calls": [
+        { "names": ["system", "exec", "spawn", "Kernel.system", "Kernel.exec", "Kernel.spawn", "Process.spawn", "IO.popen", "Open3.capture2", "Open3.capture2e", "Open3.capture3", "Open3.popen2", "Open3.popen2e", "Open3.popen3"], "shape": "argv" }
+      ],
+      "imports": [
+        { "keyword": "require_relative", "kind": "path", "candidates": ["{}.rb", "{}"] },
+        { "keyword": "load", "kind": "path", "candidates": ["{}"] }
+      ],
+      "native_file_operations": ["FileUtils.rm", "FileUtils.rm_r", "FileUtils.rm_rf", "FileUtils.rm_f", "FileUtils.mv", "File.delete", "File.unlink", "File.rename", "Dir.rmdir"]
+    },
+    {
+      "id": "perl",
+      "name": "Perl",
+      "extensions": [".pl", ".pm"],
+      "shebangs": ["perl"],
+      "interpreters": [
+        { "command": "perl", "options_with_value": ["-I", "-M", "-m", "-x"], "inline_options": ["-e", "-E"] }
+      ],
+      "calls_without_parentheses": true,
+      "line_comments": ["#"],
+      "strings": [
+        { "open": "(", "close": ")", "prefixes": ["qx"], "multiline": true, "interpolation": ["${", "$", "@"], "executes": true },
+        { "open": "{", "close": "}", "prefixes": ["qx"], "multiline": true, "interpolation": ["${", "$", "@"], "executes": true },
+        { "open": "(", "close": ")", "prefixes": ["qq"], "multiline": true, "interpolation": ["${", "$", "@"] },
+        { "open": "(", "close": ")", "prefixes": ["q"], "multiline": true },
+        { "open": "`", "escape": "\\", "multiline": true, "interpolation": ["${", "$", "@"], "executes": true },
+        { "open": "\"", "escape": "\\", "multiline": true, "interpolation": ["${", "$", "@"] },
+        { "open": "'", "escape": "\\", "multiline": true }
+      ],
+      "lists": [["(", ")"], ["[", "]"]],
+      "null_values": ["undef"],
+      "calls": [
+        { "names": ["system", "exec"], "shape": "argv" }
+      ],
+      "imports": [
+        { "keyword": "require", "kind": "path", "candidates": ["{}"] },
+        { "keyword": "do", "kind": "path", "candidates": ["{}"] }
+      ],
+      "native_file_operations": ["unlink", "rmdir", "rename", "File.Path.remove_tree", "File.Path.rmtree", "remove_tree", "rmtree"]
+    },
+    {
+      "id": "php",
+      "name": "PHP",
+      "extensions": [".php"],
+      "shebangs": ["php"],
+      "interpreters": [
+        { "command": "php", "options_with_value": ["-c", "-d", "-z"], "inline_options": ["-r"], "script_options": ["-f"] }
+      ],
+      "line_comments": ["#", "//"],
+      "block_comments": [["/*", "*/"]],
+      "strings": [
+        { "open": "`", "escape": "\\", "multiline": true, "interpolation": ["{$", "${", "$"], "executes": true },
+        { "open": "\"", "escape": "\\", "multiline": true, "interpolation": ["{$", "${", "$"] },
+        { "open": "'", "escape": "\\", "multiline": true }
+      ],
+      "lists": [["[", "]"], ["array(", ")"]],
+      "null_values": ["null", "NULL"],
+      "calls": [
+        { "names": ["shell_exec", "exec", "system", "passthru", "popen"], "shape": "command" },
+        { "names": ["proc_open"], "shape": "argv" }
+      ],
+      "imports": [
+        { "keyword": "require", "kind": "path", "candidates": ["{}"] },
+        { "keyword": "require_once", "kind": "path", "candidates": ["{}"] },
+        { "keyword": "include", "kind": "path", "candidates": ["{}"] },
+        { "keyword": "include_once", "kind": "path", "candidates": ["{}"] }
+      ],
+      "native_file_operations": ["unlink", "rmdir", "rename"]
+    },
+    {
+      "id": "lua",
+      "name": "Lua",
+      "extensions": [".lua"],
+      "shebangs": ["lua", "luajit", "lua5.*"],
+      "interpreters": [
+        { "command": "lua|luajit|lua5.*", "options_with_value": ["-l"], "inline_options": ["-e"] }
+      ],
+      "calls_without_parentheses": true,
+      "block_comments": [["--[[", "]]"]],
+      "line_comments": ["--"],
+      "strings": [
+        { "open": "[[", "close": "]]", "multiline": true },
+        { "open": "\"", "escape": "\\" },
+        { "open": "'", "escape": "\\" }
+      ],
+      "lists": [["{", "}"]],
+      "null_values": ["nil"],
+      "calls": [
+        { "names": ["os.execute", "io.popen"], "shape": "command" }
+      ],
+      "imports": [
+        { "keyword": "require", "kind": "module", "separator": ".", "candidates": ["{}.lua", "{}/init.lua"] },
+        { "keyword": "dofile", "kind": "path", "candidates": ["{}"] }
+      ],
+      "native_file_operations": ["os.remove", "os.rename"]
+    },
+    {
+      "id": "r",
+      "name": "R",
+      "extensions": [".R", ".r"],
+      "shebangs": ["Rscript", "R"],
+      "interpreters": [
+        { "command": "Rscript", "inline_options": ["-e"] },
+        { "command": "R", "script_options": ["-f", "--file"], "inline_options": ["-e"] }
+      ],
+      "line_comments": ["#"],
+      "strings": [
+        { "open": "\"", "escape": "\\", "multiline": true },
+        { "open": "'", "escape": "\\", "multiline": true }
+      ],
+      "lists": [["c(", ")"], ["list(", ")"]],
+      "null_values": ["NULL"],
+      "calls": [
+        { "names": ["system", "shell"], "shape": "command" },
+        { "names": ["system2", "processx.run", "processx.process.new"], "shape": "program_args", "labels": ["command", "args"] }
+      ],
+      "imports": [
+        { "keyword": "source", "kind": "path", "candidates": ["{}"] },
+        { "keyword": "sys.source", "kind": "path", "candidates": ["{}"] }
+      ],
+      "native_file_operations": ["unlink", "file.remove", "file.rename", "fs.file_delete", "fs.dir_delete"]
+    },
+    {
+      "id": "julia",
+      "name": "Julia",
+      "extensions": [".jl"],
+      "shebangs": ["julia"],
+      "interpreters": [
+        { "command": "julia", "options_with_value": ["-p", "-L", "--load", "-t", "--threads", "-J", "--sysimage"], "inline_options": ["-e", "-E"] }
+      ],
+      "block_comments": [["#=", "=#"]],
+      "line_comments": ["#"],
+      "strings": [
+        { "open": "\"\"\"", "escape": "\\", "multiline": true, "interpolation": ["$(", "$"] },
+        { "open": "\"", "escape": "\\", "multiline": true, "interpolation": ["$(", "$"] },
+        { "open": "`", "escape": "\\", "interpolation": ["$(", "$"], "executes": true }
+      ],
+      "lists": [["[", "]"]],
+      "null_values": ["nothing"],
+      "calls": [
+        { "names": ["Cmd"], "shape": "argv" }
+      ],
+      "imports": [
+        { "keyword": "include", "kind": "path", "candidates": ["{}"] }
+      ],
+      "native_file_operations": ["rm", "mv", "Base.rm", "Base.mv"]
+    },
+    {
+      "id": "swift",
+      "name": "Swift",
+      "extensions": [".swift"],
+      "shebangs": ["swift"],
+      "interpreters": [
+        { "command": "swift", "options_with_value": ["-I", "-L", "-F", "-module-name", "-sdk", "-target", "-Xcc", "-Xlinker"] }
+      ],
+      "line_comments": ["//"],
+      "block_comments": [["/*", "*/"]],
+      "strings": [
+        { "open": "\"\"\"", "escape": "\\", "multiline": true, "interpolation": ["\\("] },
+        { "open": "#\"", "close": "\"#" },
+        { "open": "\"", "escape": "\\", "interpolation": ["\\("] }
+      ],
+      "lists": [["[", "]"]],
+      "wrappers": ["URL", "URL.init", "String"],
+      "null_values": ["nil"],
+      "calls": [
+        { "names": ["system", "popen"], "shape": "command" },
+        { "names": ["Process.launchedProcess", "Process.run"], "shape": "program_args", "labels": ["launchPath", "arguments"] },
+        { "names": ["executableURL", "launchPath"], "any_receiver": true, "assignment": true, "shape": "program" },
+        { "names": ["arguments"], "any_receiver": true, "assignment": true, "shape": "shell_arguments" }
+      ],
+      "native_file_operations": ["FileManager.default.removeItem", "removeItem", "moveItem", "trashItem"]
+    },
+    {
+      "id": "go",
+      "name": "Go",
+      "extensions": [".go"],
+      "shebangs": [],
+      "interpreters": [
+        { "command": "go run", "options_with_value": ["-C", "-exec", "-tags", "-ldflags", "-gcflags", "-o", "-mod", "-modfile", "-overlay", "-pgo", "-p"] }
+      ],
+      "line_comments": ["//"],
+      "block_comments": [["/*", "*/"]],
+      "strings": [
+        { "open": "`", "multiline": true },
+        { "open": "\"", "escape": "\\" },
+        { "open": "'", "escape": "\\" }
+      ],
+      "lists": [["[]string{", "}"]],
+      "null_values": ["nil"],
+      "calls": [
+        { "names": ["exec.Command"], "shape": "program_args" },
+        { "names": ["exec.CommandContext"], "shape": "program_args", "argument": 1 },
+        { "names": ["syscall.Exec"], "shape": "program_args", "argument": 1 }
+      ],
+      "native_file_operations": ["os.Remove", "os.RemoveAll", "os.Rename", "os.Truncate"]
+    },
+    {
+      "id": "rust",
+      "name": "Rust",
+      "extensions": [".rs"],
+      "shebangs": ["rust-script"],
+      "interpreters": [
+        { "command": "rust-script", "inline_options": ["-e", "--expr"] }
+      ],
+      "line_comments": ["//"],
+      "block_comments": [["/*", "*/"]],
+      "strings": [
+        { "open": "#\"", "close": "\"#", "prefixes": ["r", "br"], "multiline": true },
+        { "open": "\"", "escape": "\\", "multiline": true, "prefixes": ["", "b"] },
+        { "open": "\"", "multiline": true, "prefixes": ["r", "br"] }
+      ],
+      "lists": [["vec![", "]"], ["&[", "]"], ["[", "]"]],
+      "null_values": ["None"],
+      "calls": [
+        { "names": ["Command.new", "process.Command.new", "std.process.Command.new"], "shape": "program_args", "chained": ["arg", "args"] }
+      ],
+      "native_file_operations": ["fs.remove_file", "fs.remove_dir", "fs.remove_dir_all", "fs.rename", "std.fs.remove_file", "std.fs.remove_dir_all"]
+    },
+    {
+      "id": "java",
+      "name": "Java",
+      "extensions": [".java"],
+      "shebangs": ["java"],
+      "interpreters": [
+        { "command": "java", "options_with_value": ["-cp", "-classpath", "--class-path", "-p", "--module-path", "--add-modules", "--source", "-D"], "script_options": ["-jar"], "stop_options": ["-m", "--module"] },
+        { "command": "jshell", "options_with_value": ["--class-path", "--module-path", "--add-modules", "-R", "-J"] }
+      ],
+      "line_comments": ["//"],
+      "block_comments": [["/*", "*/"]],
+      "strings": [
+        { "open": "\"\"\"", "escape": "\\", "multiline": true },
+        { "open": "\"", "escape": "\\" },
+        { "open": "'", "escape": "\\" }
+      ],
+      "lists": [["Arrays.asList(", ")"], ["List.of(", ")"], ["new String[] {", "}"], ["new String[]{", "}"]],
+      "null_values": ["null"],
+      "calls": [
+        { "names": ["Runtime.getRuntime().exec", "getRuntime().exec"], "shape": "argv" },
+        { "names": ["ProcessBuilder"], "shape": "program_args", "chained": ["command"] }
+      ],
+      "native_file_operations": ["Files.delete", "Files.deleteIfExists", "Files.move", "FileUtils.deleteDirectory", "FileUtils.forceDelete"]
+    },
+    {
+      "id": "kotlin",
+      "name": "Kotlin",
+      "extensions": [".kt", ".kts"],
+      "shebangs": ["kotlin", "kscript"],
+      "interpreters": [
+        { "command": "kotlin|kscript", "options_with_value": ["-cp", "-classpath"] },
+        { "command": "kotlinc", "script_options": ["-script"] }
+      ],
+      "line_comments": ["//"],
+      "block_comments": [["/*", "*/"]],
+      "strings": [
+        { "open": "\"\"\"", "multiline": true, "interpolation": ["${", "$"] },
+        { "open": "\"", "escape": "\\", "interpolation": ["${", "$"] },
+        { "open": "'", "escape": "\\" }
+      ],
+      "lists": [["listOf(", ")"], ["arrayOf(", ")"], ["mutableListOf(", ")"]],
+      "wrappers": ["File"],
+      "null_values": ["null"],
+      "calls": [
+        { "names": ["Runtime.getRuntime().exec", "getRuntime().exec"], "shape": "argv" },
+        { "names": ["ProcessBuilder"], "shape": "program_args", "chained": ["command"] }
+      ],
+      "native_file_operations": ["delete", "deleteRecursively", "renameTo", "Files.delete", "Files.move"]
+    },
+    {
+      "id": "c",
+      "name": "C and C++",
+      "extensions": [".c", ".h", ".cc", ".cpp", ".cxx", ".hpp", ".hh", ".m", ".mm"],
+      "shebangs": ["tcc"],
+      "interpreters": [
+        { "command": "tcc", "options_with_value": ["-I", "-L", "-l", "-D", "-o"], "script_options": ["-run"] }
+      ],
+      "line_comments": ["//"],
+      "block_comments": [["/*", "*/"]],
+      "strings": [
+        { "open": "\"(", "close": ")\"", "prefixes": ["R", "u8R", "LR"], "multiline": true },
+        { "open": "\"", "escape": "\\", "prefixes": ["", "L", "u8", "u", "U", "@"] },
+        { "open": "'", "escape": "\\" }
+      ],
+      "lists": [],
+      "null_values": ["NULL", "nullptr", "nil"],
+      "calls": [
+        { "names": ["system", "popen", "std.system"], "shape": "command" },
+        { "names": ["execl", "execlp", "execle"], "shape": "program_args", "argument": 1 },
+        { "names": ["execv", "execvp", "execve"], "shape": "program" },
+        { "names": ["posix_spawn", "posix_spawnp"], "shape": "program", "argument": 1 }
+      ],
+      "native_file_operations": ["remove", "unlink", "rmdir", "rename", "std.filesystem.remove", "std.filesystem.remove_all"]
+    },
+    {
+      "id": "powershell",
+      "name": "PowerShell",
+      "extensions": [".ps1", ".psm1"],
+      "shebangs": ["pwsh", "powershell"],
+      "interpreters": [
+        { "command": "pwsh|powershell", "options_with_value": ["-ExecutionPolicy", "-WorkingDirectory", "-wd", "-ConfigurationName", "-OutputFormat", "-InputFormat", "-WindowStyle", "-Version"], "inline_options": ["-Command", "-command", "-c"], "script_options": ["-File", "-file", "-f"] }
+      ],
+      "calls_without_parentheses": true,
+      "bare_words_are_strings": true,
+      "identifier_characters": "-",
+      "block_comments": [["<#", "#>"]],
+      "line_comments": ["#"],
+      "strings": [
+        { "open": "\"", "close": "\"@", "prefixes": ["@"], "escape": "`", "multiline": true, "interpolation": ["$(", "${", "$"] },
+        { "open": "'", "close": "'@", "prefixes": ["@"], "multiline": true },
+        { "open": "\"", "escape": "`", "multiline": true, "interpolation": ["$(", "${", "$"] },
+        { "open": "'", "multiline": true }
+      ],
+      "lists": [["@(", ")"]],
+      "null_values": ["$null"],
+      "calls": [
+        { "names": ["Invoke-Expression", "iex"], "shape": "command" },
+        { "names": ["Start-Process", "saps"], "shape": "program" }
+      ],
+      "native_file_operations": ["Remove-Item", "rm", "del", "Move-Item", "Rename-Item"]
+    }
+  ]
 }
 """#
 }

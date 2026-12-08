@@ -4,15 +4,19 @@ import Foundation
 public struct Classifier: Sendable {
     public let rules: RuleBook
     public let fileSystem: any FileSystemProbe
+    /// Script patterns; nil means the compiled-in defaults, loaded only when a command may run a script.
+    public let scripts: ScriptCatalog?
 
-    public init(rules: RuleBook, fileSystem: any FileSystemProbe = LocalFileSystem()) {
+    public init(rules: RuleBook, fileSystem: any FileSystemProbe = LocalFileSystem(), scripts: ScriptCatalog? = nil) {
         self.rules = rules
         self.fileSystem = fileSystem
+        self.scripts = scripts
     }
 
     /// Classifies one tool call.
     public func classify(_ call: ToolCall, context: ClassificationContext) -> Classification {
-        let environment: ClassifierEnvironment = ClassifierEnvironment(rules: rules, fileSystem: fileSystem, context: context)
+        let environment: ClassifierEnvironment = ClassifierEnvironment(rules: rules, fileSystem: fileSystem, context: context,
+                                                                       scripts: scripts)
         var findings: Findings = Findings()
         var journal: Journal = .none
         switch call {
@@ -80,10 +84,12 @@ struct ClassifierEnvironment {
     let secretExceptions: PathSet
     let personalConfigPaths: PathSet
     let protectedPaths: PathSet
+    private let scriptsOverride: ScriptCatalog?
 
-    init(rules: RuleBook, fileSystem: any FileSystemProbe, context: ClassificationContext) {
+    init(rules: RuleBook, fileSystem: any FileSystemProbe, context: ClassificationContext, scripts: ScriptCatalog? = nil) {
         self.rules = rules
         self.fileSystem = fileSystem
+        scriptsOverride = scripts
         let home: String = PathTools.normalize(context.home)
         let cwd: String = PathTools.normalize(PathTools.absolute(context.cwd, from: home))
         self.cwd = cwd
@@ -100,6 +106,16 @@ struct ClassifierEnvironment {
         secretExceptions = PathSet(rules.secretExceptions, home: home, temporary: temporary, fileSystem: fileSystem)
         personalConfigPaths = PathSet(rules.personalConfigPaths, home: home, temporary: temporary, fileSystem: fileSystem)
         protectedPaths = PathSet(rules.protectedPaths, home: home, temporary: temporary, fileSystem: fileSystem)
+    }
+
+    /// The script patterns in use.
+    var scripts: ScriptCatalog? { scriptsOverride ?? ScriptCatalog.defaults }
+
+    /// A path as shown in culprits: relative inside the working directory, `~/…` inside the home folder.
+    func display(_ path: String) -> String {
+        if PathTools.isInside(path, cwd), path != cwd { return String(path.dropFirst(cwd == "/" ? 1 : cwd.count + 1)) }
+        if PathTools.isInside(path, home), path != home { return "~/" + path.dropFirst(home.count + 1) }
+        return path
     }
 
     /// An absolute, normalized path: `~` expanded, relative paths taken from `cwd`.

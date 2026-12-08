@@ -114,6 +114,7 @@ Smart rules are conditions implemented in code. The file sets their level, turns
 | `smart.background` | yellow | `launchers` (patterns) |
 | `smart.unparsed` | yellow | none |
 | `smart.dynamic-command` | yellow | none |
+| `smart.script-not-analyzed` | yellow | none |
 | `smart.possible-command` | yellow | none |
 | `smart.native-file-operations` | yellow, **off** | none |
 

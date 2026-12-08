@@ -29,6 +29,7 @@ public enum SmartRuleCatalog {
     public static let background: String = "smart.background"
     public static let unparsed: String = "smart.unparsed"
     public static let dynamicCommand: String = "smart.dynamic-command"
+    public static let scriptNotAnalyzed: String = "smart.script-not-analyzed"
     public static let possibleCommand: String = "smart.possible-command"
     public static let nativeFileOperations: String = "smart.native-file-operations"
 
@@ -44,6 +45,7 @@ public enum SmartRuleCatalog {
         Definition(id: background, locked: false, parameters: ["launchers": .patterns]),
         Definition(id: unparsed, locked: false, parameters: [:]),
         Definition(id: dynamicCommand, locked: false, parameters: [:]),
+        Definition(id: scriptNotAnalyzed, locked: false, parameters: [:]),
         Definition(id: possibleCommand, locked: false, parameters: [:]),
         Definition(id: nativeFileOperations, locked: false, parameters: [:]),
     ]
