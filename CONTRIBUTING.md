@@ -1,0 +1,41 @@
+# Contributing to Tocsin
+
+Thanks for your interest. Bug reports, rule suggestions, new test cases and pull requests are welcome.
+
+## Before you start
+
+- Read [docs/SPEC.md](docs/SPEC.md), the design reference, and [plan.md](plan.md).
+- For anything larger than a small fix, open an issue first so we can agree on the approach.
+- Rule changes are the most useful contributions. A rule change must come with test cases in `Tests/corpus/`.
+
+## Building and testing
+
+Requirements: macOS 14 or later and the Xcode Command Line Tools. Xcode is not needed.
+
+```sh
+make build   # build everything
+make test    # unit tests and the JSON test corpus
+make app     # assemble Tocsin.app (ad hoc signed)
+```
+
+The classifier is tested against a language-agnostic corpus in `Tests/corpus/`. Each case gives a command, a working directory, a project root and the expected level and rule ids. If you fix a misclassification, add the case that shows it.
+
+## Code style
+
+- Everything in the repository is written in American English: code, comments, docs and commit messages. The only exceptions are `README.fr.md` and the French localization files.
+- Comments are short and human: a few words before a block or at the end of a line. No decorative separators such as `// ====` or `# ----`.
+- Each function gets a doc comment of one or two sentences, without parameter or return sections.
+- All function signatures use explicit types.
+- `TocsinCore` must stay platform-neutral: Foundation only, no AppKit or SwiftUI. Rules and language patterns are data in `Data/`, not code.
+- Python is only for helper scripts: Python 3.12+, type annotations, and the same docstring style.
+- Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `chore:`).
+
+## Privacy and safety
+
+Tocsin must never access the network at runtime or collect telemetry. Pull requests that add either will not be accepted. The hook must never crash or hang Claude Code: when something fails, it answers `ask`, never a silent allow.
+
+## License of contributions
+
+Tocsin is distributed under the [PolyForm Noncommercial License 1.0.0](LICENSE).
+
+By contributing, you agree that the author may also distribute your contribution under other licenses, including commercial ones.

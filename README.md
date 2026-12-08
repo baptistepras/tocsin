@@ -1,0 +1,99 @@
+# Tocsin
+
+*[Version française](README.fr.md)*
+
+**Watch, log and gate every command Claude Code runs on your Mac.**
+
+A tocsin is the bell that was rung to warn of danger. Tocsin is a small native macOS app that sits beside [Claude Code](https://code.claude.com). It records every command Claude runs, across all your terminals and projects. It shows a short banner for the commands worth knowing about, and it blocks the dangerous ones until you click Allow or Deny.
+
+> **Status: in development.** Nothing is usable yet. See [plan.md](plan.md) for progress.
+>
+> **Claude Code blocks every command?** See [Emergency exit](#emergency-exit).
+
+<!-- Screenshots will go here. -->
+
+## Why
+
+Claude Code in auto mode runs dozens of commands per prompt. They are shown in the terminal, but folded, dense and fast, so in practice nobody reads them. Some of them matter: a `git push`, an `rm -rf`, a `brew install`, a `caffeinate` left running for 48 hours.
+
+Tocsin gives you a **semi-automatic mode**: Claude keeps working on its own, and you keep control over what matters.
+
+## How it works
+
+Tocsin registers [hooks](https://code.claude.com/docs/en/hooks) in your user-level Claude Code settings. Before each tool call, a small compiled binary (`tocsin-hook`) classifies the command with local rules, writes it to the journal, and tells the app. Only red commands wait for your answer. For everything else, the hook returns no decision, so Claude Code's own permission behavior is unchanged.
+
+| Level | Meaning | Banner | Blocks |
+|---|---|---|---|
+| 🔴 Red | Can irreversibly harm your Mac or your projects: deletions, overwrites, `git push` / `reset`, downloads, package installs, system settings, writes outside the project, reading secrets | Stays until you decide, or until the timeout | Yes |
+| 🟠 Orange | A red command you chose to always allow | A few seconds | No |
+| 🟡 Yellow | Worth knowing: scripts, background jobs, reversible git operations, killing processes | A few seconds | No |
+| ⚪ Normal | Everything else | None, journal only | No |
+
+When a command runs a script (Python, JavaScript, shell, R, Julia, notebooks, Makefiles, `package.json` scripts and more), Tocsin reads the script and checks the commands it executes. A literal `rm -rf` on line 42 of `train.py` makes the whole command red, and the banner says `train.py:42 rm -rf`.
+
+If you do not answer in time, or if the app is not running, Claude Code falls back to its usual prompt in the terminal. A command is never silently allowed because Tocsin failed.
+
+The rules are plain JSON. You can move rules between levels, add your own, and test any command in the settings.
+
+## Install from source
+
+Requirements: macOS 14 or later, and the Xcode Command Line Tools (`xcode-select --install`). Xcode itself is not needed.
+
+```sh
+git clone https://github.com/baptistepras/tocsin.git
+cd tocsin
+make install
+```
+
+`make install` builds the app and the hook, copies `Tocsin.app` to `~/Applications`, and adds Tocsin's hooks to `~/.claude/settings.json`. It makes a timestamped backup of that file first, and prints exactly what changed. Your other settings are not touched.
+
+The app is signed ad hoc for your own Mac. It is not notarized, which does not matter when you build it yourself.
+
+## Uninstall
+
+```sh
+make uninstall              # removes everything Tocsin installed
+make uninstall KEEP_LOGS=1  # same, but keeps your journals
+```
+
+This removes, in order: Tocsin's hook entries in `~/.claude/settings.json` (and nothing else from that file), the launch-at-login item, `Tocsin.app`, the hook binary, and `~/Library/Application Support/Tocsin/`. You can also uninstall from the app's settings.
+
+## Emergency exit
+
+To fail safe, Tocsin asks Claude Code to block a command if the hook crashes. The flip side: if the hook binary is broken or deleted, **every** Bash command in every project is blocked, and Claude cannot fix it for you. Open a normal terminal (not Claude Code) and use any of these:
+
+```sh
+# 1. If the hook binary still works
+"$HOME/Library/Application Support/Tocsin/bin/tocsin-hook" uninstall-hooks
+
+# 2. Standalone script that does not need the hook binary
+"$HOME/Library/Application Support/Tocsin/bin/tocsin-unhook"
+# or, from your clone of this repository
+sh scripts/tocsin-unhook
+```
+
+3. By hand: open `~/.claude/settings.json` in any text editor and delete the hook entries whose `command` contains `tocsin-hook`. As a quick temporary switch, you can instead add `"disableAllHooks": true` at the top level (it disables all your hooks, not just Tocsin's).
+
+Then run `make install` again when you are ready.
+
+## Privacy
+
+- **No network access** at runtime, and no telemetry. Classification is rule-based: no AI and no API calls.
+- Everything stays in `~/Library/Application Support/Tocsin/`: rules, settings and journals (JSONL, rotated monthly, kept 6 months by default).
+
+## Limitations
+
+- Script inspection is **static analysis only**. Tocsin sees literal commands in the code. Commands built at runtime, obfuscated code, compiled binaries and code more than one import away cannot be fully analyzed; they are flagged yellow with a note.
+- Paths stored in variables or computed at runtime may not be resolved.
+- The rules are heuristics. Expect to tune them during the first days, with the "Test a command" field and the rules editor.
+- Tocsin sees Claude Code's tool calls only, not the commands you type yourself.
+
+## Roadmap
+
+See [plan.md](plan.md). Later: prebuilt releases, a Homebrew tap, Linux and Windows ports. The engine, the rules and the test corpus are designed to be portable.
+
+## License
+
+Tocsin is **source-available and free for noncommercial use**, under the [PolyForm Noncommercial License 1.0.0](LICENSE). It is not open source in the OSI sense: commercial use needs a separate license from the author.
+
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).

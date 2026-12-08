@@ -1,0 +1,332 @@
+# Tocsin: build plan
+
+The design reference is [docs/SPEC.md](docs/SPEC.md). This plan says in which order it gets built and how each step is checked. Section numbers like "SPEC 5.4" point into that file.
+
+## Environment and decisions
+
+### Build environment (checked on 2026-12-08)
+
+- macOS 27.0.1, Apple M5 (arm64).
+- Command Line Tools only (`/Library/Developer/CommandLineTools`), no Xcode.
+- Swift 6.2.4, macOS SDK 26.2.
+- Claude Code 2.1.337. `~/.claude/settings.json` has no `hooks` key yet.
+- `gh` 2.106.1, Python 3.12.
+
+### Consequences of building with the Command Line Tools only
+
+- **Tests use Swift Testing** (`import Testing`). The CLT ship `Testing.framework` but not `XCTest`.
+- **Localization uses `Localizable.strings`** (`en.lproj`, `fr.lproj`) instead of a String Catalog, which needs Xcode's `xcstringstool` (SPEC 10.1, amended).
+- **No asset catalog.** The app icon is an `.icns` built with `iconutil` from PNGs, and the bundle is assembled by the `Makefile`.
+- **No Instruments.** The performance check (7.3) uses `ps`, `top`, `footprint` and a small timing harness.
+
+### Minimum macOS version: 14 (Sonoma)
+
+- The Observation framework (`@Observable`) needs macOS 14. It keeps SwiftUI state simple and cheap: views only update when what they read changes, which helps the idle budget.
+- `SMAppService` (launch at login) and `MenuBarExtra` need macOS 13, so 14 covers them.
+- Going lower would mean `ObservableObject` everywhere. Going higher would gain nothing we need.
+
+### What the current hooks documentation changes (code.claude.com/docs/en/hooks, read on 2026-12-08)
+
+- **Exec form.** Hooks are registered with `command` set to the absolute binary path and `"args": []`, which runs the binary with no shell. The path contains a space (`Application Support`), and exec form avoids quoting problems.
+- **`onFailure: "block"`** (Claude Code 2.1.295+) goes on the PreToolUse entries. Without it, a crashed or timed-out hook lets the tool call through. With it, a crash or timeout blocks the call. The hook still answers `ask` itself for every error it can catch (SPEC 3.1); `onFailure` is only the safety net for a crash.
+- **The other edge of `onFailure: "block"`.** If the hook binary is broken or missing (a bad build, the app or Application Support deleted), **every** Bash command in every project gets blocked, and Claude cannot repair it, because its own commands are blocked too. Tocsin therefore has an emergency exit that works from a normal terminal without the hook binary, and safeguards that keep a broken binary from being registered (see "Emergency exit" below and steps 1.2, 5.2 and 8.2).
+
+### Emergency exit (when Claude Code blocks every command)
+
+Three ways out, from the most convenient to the most basic. All of them run in a normal terminal, outside Claude Code. They are documented in both READMEs, in a section reachable from the top of the page.
+
+1. `tocsin-hook uninstall-hooks`: needs the hook binary to work.
+2. `tocsin-unhook`: a standalone script that does **not** use the hook binary. It is plain `sh` with an embedded JavaScript for Automation snippet (`/usr/bin/osascript -l JavaScript`, present on every Mac) that removes Tocsin's entries from `~/.claude/settings.json`, after a backup. It is installed next to the hook (`~/Library/Application Support/Tocsin/bin/tocsin-unhook`) and also lives in the repository (`scripts/tocsin-unhook`), so it is available even if Application Support is gone.
+3. By hand: open `~/.claude/settings.json` in any editor and delete the hook entries whose `command` contains `tocsin-hook`, or add `"disableAllHooks": true` at the top level as a temporary switch.
+
+Safeguards against getting there:
+
+- `make install` copies the binary under a temporary name, then renames it, so a half-copied binary never sits at the registered path. It runs `tocsin-hook self-test` from the installed path, and only merges the hooks if that succeeds.
+- Uninstalling (by `make uninstall` or from the app) removes the hook entries **before** deleting any file.
+- The app checks that the binary exists and runs whenever the hooks are installed, and warns otherwise (8.2).
+- Step 1.2 checks what a missing binary really does with `onFailure: "block"`, and whether removing the entries unblocks running sessions immediately or only after a restart. If a missing binary turns out to block everything with no quick recovery, I will come back to you before 5.2 with an alternative (for example dropping `onFailure` and relying only on the hook's own error handling).
+- **`timeout`** is in seconds and has no documented maximum. We set 86400, as planned, and confirm in step 1.2 that it is accepted.
+- **Correlation uses `tool_use_id`.** It is present in PreToolUse, PostToolUse and PostToolUseFailure, so a post event finds its pre event without guessing. The pre event's log `id` is derived from `session_id` + `tool_use_id`, so the post hook can reference it without shared state.
+- **Exit status.** The Bash `tool_response` holds `stdout`, `stderr`, `interrupted` and `isImage`, with no exit code. A failed command fires **PostToolUseFailure** instead of PostToolUse, with `error` starting with `Exit code N` and `is_interrupt`. Tocsin therefore also registers `PostToolUseFailure` on `Bash`. `duration_ms` comes with the input.
+- **Background task id.** No documented field exists for it. Step 1.2 finds where it appears (probably in `stdout`).
+- **`MultiEdit`** no longer appears in the tool list. It stays in the matcher because it costs nothing and covers older versions.
+- **`ask` and permission modes.** The docs say a hook `ask` prompts the user in `default`, `acceptEdits` and **`auto`** mode. They say nothing about `bypassPermissions`. In `dontAsk`, every call that would prompt is auto-denied. Step 1.2 tests every mode, and the fallback becomes mode-dependent: `ask` where it really prompts, otherwise `deny` with a reason telling Claude to ask you in the chat. The results go to `docs/hook-behavior.md`.
+- **A `deny` blocks in every mode**, including `bypassPermissions`, and an `allow` never overrides the deny or ask rules from your settings. Blocking red commands therefore always works.
+- **Project settings can disable hooks** (`disableAllHooks`). This is why project-level `.claude/settings*.json` files are under the locked tool protection (SPEC 5.4, amended).
+- **"Not executed" after a terminal fallback** (SPEC 3.2.8). No event fires when you refuse in the terminal. Tocsin registers a cheap `Stop` hook: when a turn ends with a fallback that never got a PostToolUse(Failure), the fallback is recorded as "not executed".
+
+### Default data is compiled in
+
+`rules.json`, `script-patterns.json` and the default settings live under `Data/` in the repo, which is their single source of truth. A small build step embeds them into `TocsinCore`. The hook therefore works even if Application Support is missing or damaged, and the app can "Reset to defaults" without looking for a resource bundle.
+
+## Repository layout (target)
+
+```
+Package.swift
+Makefile
+Data/                      default rules, script patterns, settings (JSON)
+Sources/TocsinCore/        platform-neutral engine (Foundation only)
+Sources/tocsin-hook/       the hook CLI
+Sources/Tocsin/            the macOS app (SwiftUI + AppKit)
+Tests/TocsinCoreTests/     Swift Testing suites
+Tests/corpus/              language-agnostic JSON test corpus
+Tests/fixtures/            real hook payloads, sample scripts and notebooks
+docs/                      SPEC, IPC protocol, rules format, hook behavior, manual tests
+scripts/                   Python helper scripts (icon, benchmarks)
+```
+
+## Phase 0: repository
+
+### 0.1 Repository and plan
+
+- **Goal:** a public repository ready for the first push.
+- **Files:** `plan.md`, `docs/SPEC.md` (the brief, moved and amended), `README.md`, `README.fr.md`, `LICENSE`, `CONTRIBUTING.md`, `.gitignore`.
+- **Done:** files are written, and you have the `git` and `gh` commands.
+- **Verify:** read `plan.md` and the two READMEs, then check the repository page on GitHub after the push.
+
+## Phase 1: skeleton and ground truth
+
+### 1.1 Swift package and Makefile skeleton
+
+- **Goal:** the three targets compile, and tests run, with the Command Line Tools alone.
+- **Files:** `Package.swift`, `Makefile` (`build`, `test`, `clean`), stubs in `Sources/*`, one trivial test.
+- **Done:** `make build` and `make test` succeed from a clean checkout.
+- **Verify:** run `make build && make test`.
+
+### 1.2 Probe real hook payloads and `ask` behavior
+
+- **Goal:** replace assumptions with facts before the engine depends on them.
+- **How:** `tocsin-hook --capture <dir>` writes each raw stdin payload to a file and answers according to a probe file (`none`, `ask`, `deny`). It is registered **only in a throwaway test project's** `.claude/settings.local.json`, never in your user settings. You run a short scripted session in that project in each permission mode (`default`, `acceptEdits`, `auto`, `bypassPermissions`, `dontAsk`).
+- **Files:** `Sources/tocsin-hook/Capture.swift`, `docs/hook-behavior.md`, `Tests/fixtures/payloads/*.json` (anonymized).
+- **Done:** `docs/hook-behavior.md` records the real fields for Bash (`description`, `run_in_background`, where the background task id appears), PostToolUse and PostToolUseFailure, Write, Edit, NotebookEdit, Read, Grep, Glob, WebFetch and WebSearch, `agent_id` for subagents, and what `ask` does in each mode. It also confirms that `timeout: 86400` is accepted, that `onFailure: "block"` blocks on a crash, what happens when the hook binary is **missing** with `onFailure: "block"`, and whether editing settings reloads hooks live (so that the emergency exit takes effect without restarting Claude Code). A rough `scripts/tocsin-unhook` is tried on the throwaway project to prove the way out works. The fallback table (`ask` or `deny`, per mode) is settled.
+- **Verify:** you follow the checklist I give you (about 10 minutes), then read `docs/hook-behavior.md`.
+
+## Phase 2: classification engine (TocsinCore)
+
+### 2.1 Shell tokenizer and splitter
+
+- **Goal:** turn a command string into simple commands, with words, redirections and structure.
+- **Scope:** quotes, escapes, `$'…'`, heredocs (with `<<-` and quoted delimiters), redirections (`>`, `>>`, `>|`, `&>`, `2>`, `<`), splitting on `&&`, `||`, `;`, `|`, `&` and newlines, `$(…)`, backticks, `<(…)`, subshells, braces, the inner script of `bash -c`, `sh -c` and `zsh -c`. When parsing fails, a best-effort token scan with a `lowConfidence` flag.
+- **Files:** `Sources/TocsinCore/Shell/*.swift`, `Tests/TocsinCoreTests/ShellParserTests.swift`.
+- **Done:** parser tests pass, including malformed input (no crash, never an infinite loop).
+- **Verify:** `make test`.
+
+### 2.2 Rules format and default rules
+
+- **Goal:** all of SPEC 5.1 to 5.8 as data.
+- **Content:** simple rules (command, subcommand, flag patterns, level, read-only overrides that win over the red rule of the same command), smart rules (background, outside project, overwrite, pipe to shell, secrets, localhost exception, tool protection locked to red, native file operations disabled by default), safe paths (with `*` components), secret paths and protected paths. Stable ids such as `git.push` and `smart.overwrite`.
+- **Files:** `Data/rules.json`, `Sources/TocsinCore/Rules/*.swift`, `docs/rules-format.md`, the embed build step.
+- **Done:** the rules load and validate (unique ids, known levels, no locked rule set lower than red), and the format is documented.
+- **Verify:** `make test`, then skim `docs/rules-format.md`.
+
+### 2.3 Classifier
+
+- **Goal:** command plus context in, level and matches (rule id, culprit token, note) out.
+- **Scope:** transparent prefixes (`sudo` recorded, `env`, `time`, `nice`, `nohup`, `command`, `exec`, `xargs`), background detection (red if what runs in the background is red, `caffeinate` always red), project root detection, path resolution (`~`, `$HOME`, relative paths, `..`), outside-project writes, safe paths, overwrite detection through an injectable file-system probe, secrets, the localhost exception, tool protection, file events for `Write`/`Edit`/`NotebookEdit`/`Read`/`Grep`/`Glob`, web events for `WebFetch` (`url`) and `WebSearch` (`query`), which are normal and go to the files and web journal, and level precedence.
+- **Files:** `Sources/TocsinCore/Classifier/*.swift`, `Sources/TocsinCore/Project.swift`.
+- **Done:** every example in SPEC 4 and 5.1 to 5.8 gives the expected result in unit tests.
+- **Verify:** `make test`.
+
+### 2.4 Always-allow and the orange level
+
+- **Goal:** the three scopes (exact command in project, rule in project, rule everywhere), orange only if **every** red reason is covered, tool protection never coverable, use counts.
+- **Files:** `Sources/TocsinCore/Allowlist/*.swift`.
+- **Done:** tests cover partial coverage (stays red), full coverage (orange), and scope mismatches.
+- **Verify:** `make test`.
+
+### 2.5 Language-agnostic test corpus
+
+- **Goal:** the large JSON corpus of SPEC 14, and a Swift runner for it.
+- **Format:** `{ "id", "command" | "tool", "cwd", "project_root", "fs": {existing files}, "allowlist": […], "expected_level", "expected_rules": […] }`, with the file-system state described in data so that another port can replay it.
+- **Files:** `Tests/corpus/*.json`, `Tests/corpus/README.md`, `Tests/TocsinCoreTests/CorpusTests.swift`.
+- **Done:** a few hundred cases covering every rule, compound commands, prefixes, quoting, heredocs, redirections, overwrite of new and existing targets, `~`, `..` and relative paths, safe paths (memory and plans included), secrets, background cases, localhost, read-only variants, always-allow scopes and locked tool protection. All pass.
+- **Verify:** `make test` prints the number of corpus cases.
+
+## Phase 3: script content inspection (SPEC 5.9 to 5.11)
+
+### 3.1 Inspection framework and language patterns
+
+- **Goal:** find the script behind a command, read it within the limits, and turn what it executes into findings for the main engine.
+- **Scope:** detecting the script (`python file.py`, `node x.js`, `bash x.sh`, `./file`, `source`, `Rscript`, `ruby`, `perl`, `julia`, `php`, `lua`, `swift file.swift`, `go run`, `java`, `pwsh`, …) and inline code (`python -c`, `node -e`, `perl -e`, `ruby -e`). 1 MB cap ("too large, not analyzed"). Local imports and sourced files followed one level deep. Literal arguments become command strings (list forms such as `["rm", "-rf", x]` are rebuilt), and non-literal calls give "dynamic command, not analyzable". Findings carry file and line (`train.py:42 rm -rf`). Binary files give "binary, not analyzable".
+- **Patterns as data:** `Data/script-patterns.json`, with one entry per language: file extensions, shebang names, interpreter names, call patterns (function names, argument shape: string, list, template), import or source syntax, comment and string syntax, native file operations. The first set covers shell, Python, JavaScript/TypeScript, Ruby, Perl, PHP, Lua, R, Julia, Swift, Go, Rust, Java/Kotlin, C/C++ and PowerShell.
+- **Files:** `Sources/TocsinCore/Scripts/*.swift`, `Data/script-patterns.json`, `docs/script-inspection.md`.
+- **Done:** each language finds a literal red command, flags a dynamic one, and ignores comments. Always-allow applies to findings (red becomes orange).
+- **Verify:** `make test`.
+
+### 3.2 Notebooks, task runners, generic fallback
+
+- **Goal:** the rest of SPEC 5.10.
+- **Scope:** `.ipynb` run by `papermill`, `jupyter nbconvert --execute` or `jupyter execute` (code cells, `!cmd` lines, `%%bash`/`%%sh`/`%%script` cells). `make <target>` (with its prerequisite targets, one level of included makefiles), `npm`/`yarn`/`pnpm`/`bun run <script>` (with `pre`/`post` scripts), `just <recipe>`. A generic string-literal scan for unknown languages ("possible command", yellow). The native file operations smart rule (disabled by default).
+- **Files:** `Sources/TocsinCore/Scripts/{Notebook,Runners,Fallback}.swift`, fixtures in `Tests/fixtures/scripts/`.
+- **Done:** tests pass for each case.
+- **Verify:** `make test`.
+
+### 3.3 Corpus and budget for scripts
+
+- **Goal:** the corpus cases of SPEC 5.11, and the timing target.
+- **Scope:** corpus entries for every language, notebooks, runners, dynamic commands, the fallback, the size cap and always-allow on script findings (the corpus format gains a `files` map with script contents). A benchmark over typical scripts.
+- **Files:** `Tests/corpus/scripts-*.json`, `Tests/fixtures/scripts/`, `scripts/bench_inspect.py`.
+- **Done:** all pass, and the benchmark shows under 10 ms for typical scripts (a few hundred lines) in a release build.
+- **Verify:** `make test`, then `make bench`.
+
+## Phase 4: storage, logs, IPC
+
+### 4.1 Paths, settings, atomic files
+
+- **Goal:** the Application Support layout (SPEC 11), the `settings.json` model with defaults, and atomic writes (temp file, then rename).
+- **Files:** `Sources/TocsinCore/Storage/*.swift`.
+- **Done:** missing or corrupt files fall back to defaults without crashing, and tests cover it.
+- **Verify:** `make test`.
+
+### 4.2 Journals
+
+- **Goal:** append-only JSONL journals with `flock`, monthly folders (`logs/2026-12/`), and the fields of SPEC 11 (plus `tool_use_id`, script findings and notes).
+- **Files:** `Sources/TocsinCore/Log/*.swift`, `docs/log-format.md`.
+- **Done:** a concurrency test with 20 processes × 200 lines gives no torn or lost line.
+- **Verify:** `make test`.
+
+### 4.3 IPC protocol
+
+- **Goal:** JSON lines over a Unix domain socket (`~/Library/Application Support/Tocsin/tocsin.sock`): `event` (fire-and-forget), `decision_request` and `decision` (red), and `hello` and `ping` (health). Versioned messages.
+- **Scope:** a non-blocking client for the hook (connect, then write with a short send timeout, ignoring failures) and a GCD-based server, both in `TocsinCore` with no AppKit.
+- **Files:** `Sources/TocsinCore/IPC/*.swift`, `docs/ipc-protocol.md`.
+- **Done:** a round-trip test, a test with no server (the hook returns immediately), and a test with a slow server (the hook does not wait for non-red events).
+- **Verify:** `make test`.
+
+### 4.4 Transcript tail reader
+
+- **Goal:** the last assistant text message before the tool call (SPEC 3.4), read backwards in chunks from the end of the JSONL file, with a cap on how much is read.
+- **Files:** `Sources/TocsinCore/Transcript.swift`, fixtures.
+- **Done:** tests with a large file show bounded reads, and the result is correct when the last entries are tool calls.
+- **Verify:** `make test`.
+
+## Phase 5: the hook, end to end
+
+### 5.1 tocsin-hook
+
+- **Goal:** the real hook: read stdin, classify, log, notify the app, and answer.
+- **Behavior:** non-red gives no output and exit 0, after a fire-and-forget notification. Red, not covered: send `decision_request`, wait up to the blocking timeout read from `settings.json`, then answer `allow`, `deny` ("Denied by the user in Tocsin") or the fallback for the current permission mode (from 1.2). App unreachable gives the fallback, logged as `app-unreachable`. Any internal error is logged and answered with `ask` (or the mode fallback). `Write`/`Edit`/`MultiEdit`/`NotebookEdit` go to the files and web journal (and to `red.jsonl` when red). `WebFetch` and `WebSearch` are logged there too, with no banner. `Read`/`Grep`/`Glob` are logged only when they hit a secret. PostToolUse, PostToolUseFailure and Stop events log completion and close terminal fallbacks.
+- **Files:** `Sources/tocsin-hook/*.swift`.
+- **Done:** integration tests feed the captured payloads from 1.2 (every tool, `WebFetch` and `WebSearch` included) into the built binary and check its stdout, exit code and journal lines. Timing for non-red events is under 30 ms (p95, release build).
+- **Verify:** `make test`, then `make bench`.
+
+### 5.2 Settings merge, install, uninstall
+
+- **Goal:** add Tocsin's entries to `~/.claude/settings.json` and remove them without touching anything else.
+- **Scope:** the merge logic lives in `TocsinCore` so that the app's Repair button reuses it. It makes a timestamped backup, prints a diff, is idempotent, and recognizes its own entries by the hook path. `tocsin-hook install-hooks`, `uninstall-hooks`, `check-hooks` and `self-test` subcommands. The standalone `scripts/tocsin-unhook` (see "Emergency exit"), installed next to the hook. Makefile targets `install` (atomic copy, self-test, then merge) and `uninstall` (hook entries first, then files; hook only at this stage, completed in 8.1) with `KEEP_LOGS=1`. The emergency exit section of both READMEs.
+- **Files:** `Sources/TocsinCore/Install/*.swift`, `scripts/tocsin-unhook`, `Makefile`, `README.md`, `README.fr.md`, tests on sample settings files (yours included, anonymized: `model`, `autoMode`, `modelSettings`…).
+- **Done:** merge-then-unmerge gives back the original JSON, other hooks are untouched, and invalid JSON is refused without writing anything. `tocsin-unhook` gives the same result as `uninstall-hooks`, and is tested on the same sample files.
+- **Verify:** **before** `make install`, read the emergency exit section and keep it at hand. Then run `make install`, look at the printed diff and the backup, and check `/hooks` in Claude Code. Finally, a drill: run `tocsin-unhook` in a normal terminal, check that the entries are gone, and run `make install` again.
+- **Milestone:** from here, Tocsin already works without the app. Every command is logged, and red commands fall back to Claude Code's own prompt. It is a good point to use it for a day and tune the rules.
+
+## Phase 6: the app, core experience
+
+### 6.1 App bundle and lifecycle
+
+- **Goal:** `make app` builds `Tocsin.app` (Info.plist, `.icns`, `en`/`fr` `Localizable.strings`, ad-hoc signature), and `make install` copies it to `~/Applications`.
+- **Scope:** single instance, Dock icon toggle (activation policy), an in-app language override that takes effect without a restart, and no timers when idle.
+- **Files:** `Sources/Tocsin/App/*.swift`, `Resources/`, `scripts/make_icon.py`, `Makefile`.
+- **Done:** the app launches from `~/Applications`, and `codesign -dv` shows an ad-hoc signature.
+- **Verify:** open the app, then switch the language.
+
+### 6.2 Socket server, event store, badge
+
+- **Goal:** receive events and decision requests, keep recent events in memory (bounded) and load history from the journals on demand. Unseen count on the Dock badge.
+- **Files:** `Sources/Tocsin/Model/*.swift`.
+- **Done:** running commands in Claude Code updates the badge.
+- **Verify:** run a yellow command in Claude Code and watch the badge.
+
+### 6.3 Banners and queue
+
+- **Goal:** SPEC 7.1, 7.3 and 7.4: non-activating `NSPanel`s, colors by level, the culprit highlighted (the file:line culprit for script findings), the buttons for each level, a stack in the chosen corner, red always on top, N visible with "+3 pending", timers that start when a banner becomes visible and pause on hover, seen and unseen, and the grey "Answer in the terminal" state at timeout.
+- **Files:** `Sources/Tocsin/Banners/*.swift`.
+- **Done:** red decisions reach the hook, and parallel red commands get independent banners.
+- **Verify:** the banner section of `docs/manual-tests.md`.
+
+### 6.4 Details view and Always allow
+
+- **Goal:** SPEC 7.2 (all fields, script findings with file and line) and SPEC 6 (the scope sheet with the prudent default, revoke, Always allow hidden for tool protection).
+- **Files:** `Sources/Tocsin/Banners/Details*.swift`, `Sources/Tocsin/Allowlist/*.swift`.
+- **Done:** an always-allowed command comes back orange with Revoke.
+- **Verify:** the manual checklist.
+
+### 6.5 Stop process
+
+- **Goal:** SPEC 7.5: find matching descendants of `claude` processes on demand (`proc_listallpids` + `KERN_PROCARGS2`), ask which one if several match, SIGTERM, check after 3 s, Force (SIGKILL), and show the result under the banner or in the history row.
+- **Files:** `Sources/Tocsin/Processes/*.swift` (process scanning isolated behind a protocol for a later port).
+- **Done:** Stop works on a `sleep 600` started in the background by Claude.
+- **Verify:** the manual checklist.
+
+### 6.6 Desktop icon and menu bar
+
+- **Goal:** SPEC 8: a desktop-level borderless window with a badge colored by the highest unseen level, draggable with its position remembered, an optional menu bar icon (off by default), and the three toggles.
+- **Files:** `Sources/Tocsin/Presence/*.swift`.
+- **Verify:** the manual checklist.
+
+## Phase 7: main window and settings
+
+### 7.1 History
+
+- **Goal:** filters (level, project, session, date), text search, rows that expand into details, CSV and Markdown export. Journals are read lazily, month by month.
+- **Verify:** filter and export on real data.
+
+### 7.2 Running processes, Files and web, Always allowed
+
+- **Goal:** SPEC 9 tabs 2 to 4. The process list refreshes every few seconds **only while visible**.
+- **Verify:** the manual checklist, and CPU drops back to 0 when the tab closes.
+
+### 7.3 Rules editor
+
+- **Goal:** SPEC 10.3: Red, Yellow and Normal columns with draggable chips, add and delete, smart rules with level dropdowns and toggles (tool protection locked, script inspection and native file operations included), editable safe and secret paths, "Test a command" (command, cwd, and optional script content), reset to defaults.
+- **Verify:** move `git push` to yellow, then test it in the field and in Claude Code.
+
+### 7.4 Settings
+
+- **Goal:** SPEC 10.1, 10.2 and 10.4: general settings, banners (durations, blocking timeout, max visible, position presets, the Place ghost banner, screen choice from `NSScreen`, size with live preview, colors per level), sound, and logs (location, retention, export).
+- **Verify:** the manual checklist.
+
+## Phase 8: onboarding, robustness, release
+
+### 8.1 Onboarding and launch at login
+
+- **Goal:** the language screen, a short explanation, an offer to install the hooks, and launch at login through `SMAppService`. Plus the **complete uninstall**.
+- **Complete uninstall:** `make uninstall` (and an Uninstall button in the settings) removes, in this order: Tocsin's hook entries, the launch-at-login registration (`Tocsin --uninstall-cleanup` unregisters the `SMAppService` item, so no orphan stays in Login Items), the running app (asked to quit), `Tocsin.app` from `~/Applications`, the hook binary and `tocsin-unhook`, then Application Support. With `KEEP_LOGS=1`, `logs/` is kept and everything else goes.
+- **Verify:** delete `settings.json` in Application Support and relaunch. Then run `make uninstall` and check that nothing is left: no hook entries in `/hooks`, nothing under Login Items in System Settings, no `Tocsin.app`, no Application Support folder (or only `logs/` with `KEEP_LOGS=1`).
+
+### 8.2 Hook health and Repair
+
+- **Goal:** watch `~/.claude/settings.json` (a `DispatchSource` file watch, no polling). If Tocsin's entries are missing or modified, show a warning with a Repair button. While the hooks are installed, also check at launch and on each settings change that the hook binary exists and runs (`self-test`). If not, show a red warning with two buttons: Repair (reinstall the binary) and Remove the hooks.
+- **Verify:** remove the hook entries by hand and watch the warning appear. Then rename the installed binary and watch the binary warning appear.
+
+### 8.3 Log retention
+
+- **Goal:** delete month folders older than the retention period (default 6 months) at launch and on wake. No timer.
+- **Verify:** add a fake old month folder, then relaunch.
+
+### 8.4 Performance audit
+
+- **Goal:** SPEC 13: idle CPU about 0 %, RAM under 60 MB, hook under 30 ms for non-red events, script inspection under 10 ms for typical scripts.
+- **Files:** `docs/performance.md` with the measurements.
+- **Verify:** the numbers in `docs/performance.md`, which you can reproduce with the commands given there.
+
+### 8.5 Documentation and first release
+
+- **Goal:** `docs/manual-tests.md` complete (including the emergency exit drill and the complete uninstall), READMEs updated (screenshots, final install and uninstall steps, emergency exit, limits), and a `v0.1.0` tag.
+- **Verify:** follow the README install section on a clean clone, then the uninstall section.
+
+## Push points
+
+- After 0.1: first push (repository creation).
+- At the end of each phase: one push. Inside a phase, commits stay local unless a step is large.
+
+## Future work
+
+- Linux port (core and hook as they are, a GTK or Qt front end, a Unix socket) and Windows port (named pipe, PowerShell-first classification).
+- Unsigned prebuilt releases, with Gatekeeper instructions (`xattr -dr com.apple.quarantine`, or right-click Open).
+- A Homebrew tap (`brew install --cask`).
+- Notarized builds, if a paid developer account ever becomes worth it.
+- Watching commands typed by hand in your own terminals (a zsh `preexec` hook), as an opt-in.
+- Cover other agents that support hooks (for example Codex or Gemini CLI) with the same core.
+- Deeper script analysis: following imports more than one level deep, constant propagation for simple variables.
+- Statistics view (commands per project, most frequent rules) to help tune the rules.
+- Import and export of rules and allowlists, to share rule sets.

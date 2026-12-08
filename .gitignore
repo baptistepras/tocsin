@@ -1,0 +1,44 @@
+# SwiftPM
+.build/
+.swiftpm/
+Package.resolved.bak
+/Packages/
+
+# Xcode
+DerivedData/
+*.xcodeproj/
+*.xcworkspace/
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+*.xccheckout
+
+# Build products
+/dist/
+/build/
+*.app/
+*.dSYM/
+*.o
+
+# Local tools and editors
+.vscode/
+.idea/
+*.swp
+*~
+
+# Python helper scripts
+__pycache__/
+*.pyc
+.venv/
+
+# Hook capture output (may contain real commands and paths)
+/captures/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon?
+._*
+.Spotlight-V100
+.Trashes
