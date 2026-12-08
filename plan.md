@@ -214,6 +214,8 @@ scripts/                   helper scripts (data embedding, hook probe, unhook, i
 
 ### 4.3 IPC protocol
 
+**Status:** done. `docs/ipc-protocol.md` describes the framing, every message and both sides. `IPCMessage` is versioned (`v: 1`); another version, an unknown type or a bad body reads as `unknown` and is answered with `error`. `IPCClient.send` is fire-and-forget within 20 ms (non-blocking connect and write, no SIGPIPE); `IPCClient.request` waits for the answer within the given timeout and tells `unreachable` from `timedOut`, which the hook maps to `app-unreachable` and `timeout-fallback`. `IPCServer` runs on one GCD queue: it answers `hello`, `ping` and unreadable messages itself, keeps each `decision_request` connection for the app to answer from any thread, reports connections closed before an answer, replaces a stale socket, refuses to start next to a live server, and removes the socket on stop. Tests cover the round trip, 16 concurrent red calls, no server (with and without a stale socket file), a busy server (events still return at once) and a stuck one (a 4 MB event gives up at its budget, a request times out). The JSON coding is shared with the journals (`JSONLines`).
+
 - **Goal:** JSON lines over a Unix domain socket (`~/Library/Application Support/Tocsin/tocsin.sock`): `event` (fire-and-forget), `decision_request` and `decision` (red), and `hello` and `ping` (health). Versioned messages.
 - **Scope:** a non-blocking client for the hook (connect, then write with a short send timeout, ignoring failures) and a GCD-based server, both in `TocsinCore` with no AppKit.
 - **Files:** `Sources/TocsinCore/IPC/*.swift`, `docs/ipc-protocol.md`.
