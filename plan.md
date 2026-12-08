@@ -75,7 +75,7 @@ Tests/TocsinCoreTests/     Swift Testing suites
 Tests/corpus/              language-agnostic JSON test corpus
 Tests/fixtures/            real hook payloads, sample scripts and notebooks
 docs/                      SPEC, IPC protocol, rules format, hook behavior, manual tests
-scripts/                   Python helper scripts (icon, benchmarks)
+scripts/                   helper scripts (data embedding, hook probe, unhook, icon, benchmarks)
 ```
 
 ## Phase 0: repository
@@ -121,6 +121,8 @@ scripts/                   Python helper scripts (icon, benchmarks)
 - **Verify:** `make test`.
 
 ### 2.2 Rules format and default rules
+
+**Status:** done. `Data/rules.json` has 176 simple rules and 13 smart rules. `scripts/embed-data.sh` (run by `make build` and `make test`) generates `Sources/TocsinCore/Generated/EmbeddedData.swift`, which is committed, and a test fails if it drifts from `Data/`. Read-only variants win through one general rule: when a normal simple rule matches a command, it wins over the other simple rules for that command. Rules load in two modes. `full` (the app, before saving) also reports unknown keys and invalid regular expressions. `fast` (the hook) skips those two checks. Loading the defaults takes about 3 ms in release and matching takes about 20 µs per command. Regular expressions are compiled only when tested, because the first one costs 2 ms of ICU loading. Moved to 2.3: transparent prefixes and the arguments each command writes. They will extend the `commands` table in `rules.json`, designed together with the code that uses them.
 
 - **Goal:** all of SPEC 5.1 to 5.8 as data.
 - **Content:** simple rules (command, subcommand, flag patterns, level, read-only overrides that win over the red rule of the same command), smart rules (background, outside project, overwrite, pipe to shell, secret read (red), secret search (yellow, "may read secrets"), localhost exception, tool protection locked to red, native file operations disabled by default), safe paths (with `*` components), secret paths and protected paths. Stable ids such as `git.push` and `smart.overwrite`.

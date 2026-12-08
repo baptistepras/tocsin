@@ -33,7 +33,7 @@ When a command runs a script (Python, JavaScript, shell, R, Julia, notebooks, Ma
 
 If you do not answer in time, or if the app is not running, Claude Code falls back to its usual prompt in the terminal. A command is never silently allowed because Tocsin failed.
 
-The rules are plain JSON. You can move rules between levels, add your own, and test any command in the settings.
+The rules are plain JSON ([format](docs/rules-format.md)). You can move rules between levels, add your own, and test any command in the settings.
 
 ## Install from source
 

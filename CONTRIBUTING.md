@@ -6,7 +6,7 @@ Thanks for your interest. Bug reports, rule suggestions, new test cases and pull
 
 - Read [docs/SPEC.md](docs/SPEC.md), the design reference, and [plan.md](plan.md).
 - For anything larger than a small fix, open an issue first so we can agree on the approach.
-- Rule changes are the most useful contributions. A rule change must come with test cases in `Tests/corpus/`.
+- Rule changes are the most useful contributions. A rule change must come with test cases in `Tests/corpus/`. The rules file format is described in [docs/rules-format.md](docs/rules-format.md).
 
 ## Building and testing
 
@@ -19,6 +19,8 @@ make app     # assemble Tocsin.app (ad hoc signed)
 ```
 
 Tests use Swift Testing. In test files, write `@testable import TocsinTestSupport` instead of `import Foundation`. With the Command Line Tools alone, a direct `import Foundation` next to `import Testing` fails to compile, because the CLT do not ship the `_Testing_Foundation` module (see `Tests/TocsinTestSupport/TestSupport.swift`).
+
+The default data in `Data/` is compiled into `TocsinCore` through `Sources/TocsinCore/Generated/EmbeddedData.swift`. `make build` and `make test` regenerate it. If you build with `swift build` directly after editing `Data/`, run `make embed` first and commit both files. A test fails when they differ.
 
 The classifier is tested against a language-agnostic corpus in `Tests/corpus/`. Each case gives a command, a working directory, a project root and the expected level and rule ids. If you fix a misclassification, add the case that shows it.
 

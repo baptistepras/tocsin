@@ -33,7 +33,7 @@ Quand une commande lance un script (Python, JavaScript, shell, R, Julia, noteboo
 
 Si vous ne répondez pas à temps, ou si l'app n'est pas lancée, Claude Code revient à sa demande habituelle dans le terminal. Une commande n'est jamais autorisée en silence parce que Tocsin a échoué.
 
-Les règles sont du JSON lisible. Vous pouvez déplacer des règles d'un niveau à l'autre, ajouter les vôtres et tester n'importe quelle commande dans les réglages.
+Les règles sont du JSON lisible ([format](docs/rules-format.md), en anglais). Vous pouvez déplacer des règles d'un niveau à l'autre, ajouter les vôtres et tester n'importe quelle commande dans les réglages.
 
 ## Installation depuis les sources
 
