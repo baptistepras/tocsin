@@ -70,6 +70,33 @@ public struct RuleBook: Sendable {
         ruleSet.smartRules.first { $0.id == id }
     }
 
+    /// The smart rule with this id when it is present and enabled.
+    func enabledSmartRule(_ id: String) -> SmartRule? {
+        smartRule(id).flatMap { $0.isEnabled ? $0 : nil }
+    }
+
+    /// A smart rule's parameter values (empty when absent).
+    func parameter(_ key: String, of id: String) -> [String] {
+        smartRule(id)?.parameters?[key] ?? []
+    }
+
+    /// How a command reads its arguments, by base name.
+    func syntax(_ name: String) -> CommandSyntax? {
+        ruleSet.commands[name]
+    }
+
+    /// Splits a command's arguments (words after the name) using its syntax entry.
+    func arguments(of name: String, _ arguments: [String]) -> CommandArguments {
+        CommandArguments(arguments, optionsWithValue: optionsWithValue[name] ?? [])
+    }
+
+    /// Matches a pattern against a command's words; returns the split arguments when it matches.
+    func match(_ pattern: CommandPattern, words: [String]) -> CommandArguments? {
+        guard let name = words.first, pattern.matchesName(name) else { return nil }
+        let parsed: CommandArguments = arguments(of: CommandPattern.baseName(name), Array(words.dropFirst()))
+        return pattern.match(parsed) == nil ? nil : parsed
+    }
+
     /// Simple rules matching one command, given as its words (name first, already expanded by the caller).
     /// When a normal rule matches, it wins: only the normal matches are returned.
     public func matchSimpleRules(_ words: [String]) -> [SimpleRuleMatch] {

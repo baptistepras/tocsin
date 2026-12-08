@@ -1,0 +1,102 @@
+import Foundation
+
+/// What a path points to, after following symlinks.
+public enum FileKind: Sendable, Equatable {
+    case file
+    case directory
+    /// Devices, sockets and the like (`/dev/null`).
+    case other
+}
+
+/// The few file system questions the classifier asks. Injectable, so tests and the corpus can
+/// describe a file system in data instead of touching the disk.
+public protocol FileSystemProbe: Sendable {
+    /// What the path is, following symlinks, or nil when nothing is there.
+    func kind(of path: String) -> FileKind?
+    /// The raw target of the path when it is itself a symlink (not followed), else nil.
+    func symlinkTarget(of path: String) -> String?
+    /// Names directly inside a directory, or an empty list.
+    func entries(of directory: String) -> [String]
+}
+
+/// The real disk.
+public struct LocalFileSystem: FileSystemProbe {
+    public init() {}
+
+    /// Uses `stat`, which follows symlinks.
+    public func kind(of path: String) -> FileKind? {
+        var info: stat = stat()
+        guard stat(path, &info) == 0 else { return nil }
+        switch info.st_mode & S_IFMT {
+        case S_IFREG: return .file
+        case S_IFDIR: return .directory
+        default: return .other
+        }
+    }
+
+    /// Uses `readlink`, which fails for anything but a symlink.
+    public func symlinkTarget(of path: String) -> String? {
+        var buffer: [CChar] = [CChar](repeating: 0, count: Int(PATH_MAX) + 1)
+        let length: Int = readlink(path, &buffer, Int(PATH_MAX))
+        guard length > 0 else { return nil }
+        return String(decoding: buffer[0..<length].map { UInt8(bitPattern: $0) }, as: UTF8.self)
+    }
+
+    /// Lists a directory without recursing.
+    public func entries(of directory: String) -> [String] {
+        (try? FileManager.default.contentsOfDirectory(atPath: directory)) ?? []
+    }
+}
+
+/// A file system described in data: files, directories and symlinks, all absolute paths.
+/// Parents of files are directories implicitly.
+public struct VirtualFileSystem: FileSystemProbe {
+    public private(set) var files: Set<String>
+    public private(set) var directories: Set<String>
+    public private(set) var symlinks: [String: String]
+
+    /// Creates the file system; a path ending in `/` in `files` is a directory.
+    public init(files: [String] = [], symlinks: [String: String] = [:]) {
+        var fileSet: Set<String> = []
+        var directorySet: Set<String> = ["/"]
+        for entry in files {
+            if entry.hasSuffix("/") && entry.count > 1 {
+                directorySet.insert(String(entry.dropLast()))
+            } else {
+                fileSet.insert(entry)
+            }
+        }
+        // Every parent of an entry or of a symlink is a directory
+        for path in Array(fileSet) + Array(directorySet) + Array(symlinks.keys) {
+            var parent: String = PathTools.parent(of: path)
+            while parent != "/" {
+                directorySet.insert(parent)
+                parent = PathTools.parent(of: parent)
+            }
+        }
+        self.files = fileSet
+        self.directories = directorySet
+        self.symlinks = symlinks
+    }
+
+    /// Follows symlinks through the shared resolver, then looks the path up.
+    public func kind(of path: String) -> FileKind? {
+        let resolved: String = PathTools.resolve(path, in: self)
+        if files.contains(resolved) { return .file }
+        if directories.contains(resolved) { return .directory }
+        if resolved.hasPrefix("/dev/") { return .other }
+        return nil
+    }
+
+    /// The symlink declared at exactly this path.
+    public func symlinkTarget(of path: String) -> String? {
+        symlinks[path]
+    }
+
+    /// Entries whose parent is the directory (files, directories and symlinks).
+    public func entries(of directory: String) -> [String] {
+        let resolved: String = PathTools.resolve(directory, in: self)
+        let all: [String] = Array(files) + Array(directories) + Array(symlinks.keys)
+        return all.filter { $0 != "/" && PathTools.parent(of: $0) == resolved }.map(PathTools.lastComponent)
+    }
+}

@@ -40,6 +40,12 @@ enum RuleFileDecoder {
         for (name, syntax) in (top["commands"] as? [String: Any]) ?? [:] {
             guard let syntax = syntax as? [String: Any] else { continue }
             issues += check(syntax, allowed: CommandSyntax.CodingKeys.allCases.map(\.rawValue), at: "commands.\(name)")
+            if let prefix = syntax["prefix"] as? [String: Any] {
+                issues += check(prefix, allowed: PrefixSyntax.CodingKeys.allCases.map(\.rawValue), at: "commands.\(name).prefix")
+            }
+            if let search = syntax["search"] as? [String: Any] {
+                issues += check(search, allowed: SearchSyntax.CodingKeys.allCases.map(\.rawValue), at: "commands.\(name).search")
+            }
         }
         return issues
     }
@@ -234,8 +240,36 @@ struct RuleCompiler {
             if name.isEmpty || name.contains(where: { $0.isWhitespace || $0 == "/" }) {
                 report("commands", "invalid command name \(name.debugDescription)")
             }
-            for (index, option) in (syntax.optionsWithValue ?? []).enumerated() where !CommandPattern.isOption(option) || option == "--" {
-                report("commands.\(name).options_with_value[\(index)]", "\(option.debugDescription) is not an option")
+            let location: String = "commands.\(name)"
+            let optionLists: [(String, [String]?)] = [
+                ("options_with_value", syntax.optionsWithValue), ("writes_with", syntax.writesWith),
+                ("script_options", syntax.scriptOptions), ("overwrite_unless", syntax.overwriteUnless),
+                ("exec_options", syntax.execOptions), ("prefix.inert_options", syntax.prefix?.inertOptions),
+                ("search.pattern_options", syntax.search?.patternOptions),
+            ]
+            for (key, options) in optionLists {
+                for (index, option) in (options ?? []).enumerated() where !CommandPattern.isOption(option) || option == "--" {
+                    report("\(location).\(key)[\(index)]", "\(option.debugDescription) is not an option")
+                }
+            }
+            for (key, specs) in [("writes", syntax.writes), ("overwrites", syntax.overwrites)] {
+                for (index, spec) in (specs ?? []).enumerated() where !CommandSyntax.isValidTargetSpec(spec) {
+                    report("\(location).\(key)[\(index)]", "unknown argument spec \(spec.debugDescription)")
+                }
+            }
+            if let module = syntax.moduleOption, !CommandPattern.isOption(module) {
+                report("\(location).module_option", "\(module.debugDescription) is not an option")
+            }
+            if let prefix = syntax.prefix {
+                for mark in prefix.marks ?? [] where !PrefixSyntax.knownMarks.contains(mark) {
+                    report("\(location).prefix.marks", "unknown mark \(mark.debugDescription) (sudo or background)")
+                }
+                if let skip = prefix.skipPositionals, skip < 0 {
+                    report("\(location).prefix.skip_positionals", "must not be negative")
+                }
+            }
+            if let search = syntax.search, !SearchSyntax.knownRoots.contains(search.roots) {
+                report("\(location).search.roots", "unknown value \(search.roots.debugDescription) (positionals, after_pattern or before_expression)")
             }
         }
     }

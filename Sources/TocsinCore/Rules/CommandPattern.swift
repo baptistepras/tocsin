@@ -114,7 +114,8 @@ struct CommandArguments {
     let positionals: [(index: Int, word: String)]
     let options: [(index: Int, word: String)]
 
-    /// Splits arguments: `--` ends the options, and listed options take the next word as their value.
+    /// Splits arguments: `--` ends the options, and listed options take the next word as their value,
+    /// also when they end a group of short options (`-xzf archive`, `-dmS name`).
     init(_ arguments: [String], optionsWithValue: Set<String>) {
         var positionals: [(index: Int, word: String)] = []
         var options: [(index: Int, word: String)] = []
@@ -129,6 +130,8 @@ struct CommandArguments {
                 if word == "--" {
                     endOfOptions = true
                 } else if optionsWithValue.contains(word) {
+                    index += 1
+                } else if CommandPattern.isShortCluster(word), let last = word.last, optionsWithValue.contains("-" + String(last)) {
                     index += 1
                 }
             }

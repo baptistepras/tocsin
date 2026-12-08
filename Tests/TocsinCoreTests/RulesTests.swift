@@ -277,6 +277,8 @@ struct PatternTests {
         #expect(afterEnd.positionals.map(\.word) == ["checkout", "-D"])
         let stdin: CommandArguments = CommandArguments(["-"], optionsWithValue: [])
         #expect(stdin.positionals.count == 1)
+        let grouped: CommandArguments = CommandArguments(["-xzf", "a.tgz", "dir"], optionsWithValue: ["-f"])
+        #expect(grouped.positionals.map(\.word) == ["dir"])
     }
 
     @Test("Single-letter options match inside clusters, not inside long options or values")
@@ -405,6 +407,23 @@ struct ValidationTests {
         let found: [RuleIssue] = issues(ruleSet)
         #expect(mentions(found, "unsupported version 2"))
         #expect(mentions(found, "commands.git.options_with_value[0]"))
+    }
+
+    @Test("Command syntax fields are checked")
+    func commandFields() throws {
+        var ruleSet: RuleSet = try base()
+        ruleSet.commands["cp"]?.writes = ["destination"]
+        ruleSet.commands["sudo"]?.prefix?.marks = ["root"]
+        ruleSet.commands["find"]?.search?.roots = "everywhere"
+        ruleSet.commands["tee"]?.overwriteUnless = ["a"]
+        let found: [RuleIssue] = issues(ruleSet)
+        #expect(mentions(found, "commands.cp.writes[0]: unknown argument spec"))
+        #expect(mentions(found, "commands.sudo.prefix.marks: unknown mark"))
+        #expect(mentions(found, "commands.find.search.roots: unknown value"))
+        #expect(mentions(found, "commands.tee.overwrite_unless[0]"))
+        let typo: String = EmbeddedData.rulesJSON.replacingOccurrences(of: #""prefix": { "marks": ["sudo"] } },"#,
+                                                                       with: #""prefix": { "mark": ["sudo"] } },"#)
+        #expect(mentions(issues(json: typo), "commands.sudo.prefix: unknown key \"mark\""))
     }
 
     @Test("Typos in keys are reported, with the rule id")

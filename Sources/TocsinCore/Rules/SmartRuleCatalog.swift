@@ -38,7 +38,7 @@ public enum SmartRuleCatalog {
         Definition(id: overwrite, locked: false, parameters: [:]),
         Definition(id: personalConfig, locked: false, parameters: [:]),
         Definition(id: pipeToShell, locked: false, parameters: ["downloaders": .commandNames, "interpreters": .commandNames]),
-        Definition(id: secretRead, locked: false, parameters: [:]),
+        Definition(id: secretRead, locked: false, parameters: ["ignored_commands": .commandNames]),
         Definition(id: secretSearch, locked: false, parameters: ["search_commands": .patterns]),
         Definition(id: localhost, locked: false, parameters: ["commands": .commandNames, "hosts": .values]),
         Definition(id: background, locked: false, parameters: ["launchers": .patterns]),
