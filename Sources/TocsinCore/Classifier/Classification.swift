@@ -10,6 +10,8 @@ public struct Classification: Sendable, Equatable {
     /// A command ran through `sudo` or `doas` (recorded in the log, not a level by itself).
     public var usesSudo: Bool
     public var runsInBackground: Bool
+    /// The "always allow" entries that made this call orange (empty otherwise).
+    public var allowedBy: [String] = []
 
     /// Matches at the given level.
     public func matches(at level: Level) -> [RuleMatch] {

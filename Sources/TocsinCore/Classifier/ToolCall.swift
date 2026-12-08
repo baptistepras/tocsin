@@ -13,6 +13,19 @@ public enum ToolCall: Sendable, Equatable {
     /// Any other tool (`Agent`, `ToolSearch`, MCP tools, …): normal and not journaled.
     case other(tool: String)
 
+    /// What an exact-command "always allow" entry compares: the command for Bash, the tool and its target otherwise.
+    public var subject: String {
+        switch self {
+        case .bash(let command, _): command.trimmingCharacters(in: .whitespacesAndNewlines)
+        case .fileEdit(let tool, let path): "\(tool) \(path)"
+        case .read(let path): "Read \(path)"
+        case .search(let tool, let path): "\(tool) \(path ?? ".")"
+        case .webFetch(let url): "WebFetch \(url)"
+        case .webSearch(let query): "WebSearch \(query)"
+        case .other(let tool): tool
+        }
+    }
+
     /// Builds a call from a hook payload's `tool_name` and `tool_input`; nil when a required field is missing.
     public init?(toolName: String, toolInput: [String: Any]) {
         switch toolName {
