@@ -72,13 +72,7 @@ public struct JournalStore: Sendable {
 
     /// The entry as one JSON line, newline included.
     public func encodedLine(_ entry: JournalEntry) throws -> Data {
-        let style: Date.ISO8601FormatStyle = JournalStore.timestampStyle(timeZone: timeZone, fractionalSeconds: true)
-        let encoder: JSONEncoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-        encoder.dateEncodingStrategy = .custom { date, encoder in
-            var container: any SingleValueEncodingContainer = encoder.singleValueContainer()
-            try container.encode(style.format(date))
-        }
+        let encoder: JSONEncoder = JSONLines.encoder(timeZone: timeZone)
         var line: Data = try encoder.encode(entry)
         line.append(UInt8(ascii: "\n"))
         return line
@@ -89,16 +83,7 @@ public struct JournalStore: Sendable {
         guard let data = FileManager.default.contents(atPath: path(of: journal, month: month)) else {
             return JournalContents(entries: [], invalidLines: 0)
         }
-        let decoder: JSONDecoder = JSONDecoder()
-        let precise: Date.ISO8601FormatStyle = JournalStore.timestampStyle(timeZone: timeZone, fractionalSeconds: true)
-        let plain: Date.ISO8601FormatStyle = JournalStore.timestampStyle(timeZone: timeZone, fractionalSeconds: false)
-        decoder.dateDecodingStrategy = .custom { decoder in
-            let text: String = try decoder.singleValueContainer().decode(String.self)
-            guard let date = (try? precise.parse(text)) ?? (try? plain.parse(text)) else {
-                throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "not an ISO 8601 date"))
-            }
-            return date
-        }
+        let decoder: JSONDecoder = JSONLines.decoder(timeZone: timeZone)
         var contents: JournalContents = JournalContents(entries: [], invalidLines: 0)
         for line in data.split(separator: UInt8(ascii: "\n")) where !line.allSatisfy({ $0 == UInt8(ascii: " ") || $0 == UInt8(ascii: "\r") }) {
             if let entry = try? decoder.decode(JournalEntry.self, from: line) {
@@ -138,12 +123,6 @@ public struct JournalStore: Sendable {
               bytes[0..<4].allSatisfy(digits.contains), bytes[5..<7].allSatisfy(digits.contains),
               let year = Int(name.prefix(4)), let month = Int(name.suffix(2)), (1...12).contains(month) else { return nil }
         return year * 12 + month - 1
-    }
-
-    /// `2026-12-08T14:03:12.345+01:00`: ISO 8601 with the time zone's offset (`Z` in UTC).
-    static func timestampStyle(timeZone: TimeZone, fractionalSeconds: Bool) -> Date.ISO8601FormatStyle {
-        Date.ISO8601FormatStyle(dateSeparator: .dash, dateTimeSeparator: .standard, timeSeparator: .colon,
-                                timeZoneSeparator: .colon, includingFractionalSeconds: fractionalSeconds, timeZone: timeZone)
     }
 }
 
