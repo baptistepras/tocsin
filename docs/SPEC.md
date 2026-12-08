@@ -235,7 +235,8 @@ Levels:
 - A script is yellow and never blocking by default.
 - A literal command found in a script that matches a red rule makes the whole command red (blocking). The banner shows the file, the line number and the culprit, for example `train.py:42 rm -rf`.
 - Always-allow entries apply to commands found in scripts exactly as to direct commands: a covered red command makes the script orange, not red.
-- A command built at runtime (variables, f-strings, concatenation) is yellow with the note "dynamic command, not analyzable".
+- A command built at runtime (variables, f-strings, concatenation) is yellow with the note "dynamic command, not analyzable". **(amended)** Only when the command name itself is unknown: otherwise the runtime parts are read as unknown values and the literal parts are classified, as `rm -rf "$DIR"` is in a shell. `os.system(f"rm -rf {path}")` is red `fs.rm`; `os.system(cmd)` is yellow.
+- **(amended)** Files above the size cap and binary files use the smart rule `smart.script-not-analyzed` (yellow), with the notes "too large, not analyzed" and "binary, not analyzable".
 - Native file operations (`shutil.rmtree`, `os.remove`, `fs.rm`, `unlink`, ...) form a separate smart rule: yellow with a note, **disabled by default**.
 
 ### 5.10 Language coverage
