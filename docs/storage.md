@@ -7,7 +7,7 @@ Everything Tocsin keeps lives in one folder, `~/Library/Application Support/Tocs
 | `settings.json` | The settings below. | the app |
 | `allowlist.json` | The "always allow" entries (SPEC 6). | the app |
 | `rules.json` | Your rules, when you changed them ([format](rules-format.md)). Without it, the defaults apply. | the app |
-| `logs/2026-12/…` | The journals, one folder per month. | the hook and the app |
+| `logs/2026-12/…` | The journals, one folder per month ([format](log-format.md)). | the hook and the app |
 | `tocsin.sock` | The socket between the hook and the app. | the app |
 | `bin/tocsin-hook`, `bin/tocsin-unhook` | The hook and the emergency exit. | `make install` |
 

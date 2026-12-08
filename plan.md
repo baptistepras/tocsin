@@ -205,6 +205,8 @@ scripts/                   helper scripts (data embedding, hook probe, unhook, i
 
 ### 4.2 Journals
 
+**Status:** done. `docs/log-format.md` describes the files and every key; SPEC 11 is amended (color journals take every tool, the added keys, `not-executed`, `hook-error`). `JournalEntry` builds pre, decision and post events from a `ToolCall`, a `Classification` and an `EventContext` (the payload fields). The pre event's id is a UUID derived from `session_id` and `tool_use_id`, so later hook processes can set `ref` without reading the journal. `JournalStore` routes each entry (`all` or `files-web`, plus its color), appends it under `flock` with a 2 s lock timeout, starts a new line after a line cut short, reads journals back (skipping bad lines) and prunes months past the retention. The test runs 20 processes × 200 lines through `tocsin-stress`, a small executable that is not shipped, plus 8 threads × 100 lines. Pruning is called by the app in phase 7.
+
 - **Goal:** append-only JSONL journals with `flock`, monthly folders (`logs/2026-12/`), and the fields of SPEC 11 (plus `tool_use_id`, `prompt_id`, `permission_mode`, background task id and output path, script findings and notes).
 - **Files:** `Sources/TocsinCore/Log/*.swift`, `docs/log-format.md`.
 - **Done:** a concurrency test with 20 processes × 200 lines gives no torn or lost line.

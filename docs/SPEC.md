@@ -362,6 +362,7 @@ Tabs or sidebar:
   - `files-web.jsonl`: `Write`/`Edit`/`MultiEdit`/`NotebookEdit` and `WebFetch`/`WebSearch` events. A red file event (outside the project, protected) also goes to `red.jsonl`.
   - Monthly rotation (for example `logs/2026-12/…`).
 - **Fields per entry:** `id` (UUID), `timestamp` (ISO 8601 with time zone), `event` (pre, post, decision), `session_id`, `agent_id` / `agent_type` if any, `project_name`, `project_root`, `cwd`, `tool_name`, `command` or `file_path` / `url`, `description`, `run_in_background`, `sudo` flag, `level`, `rules` (ids and culprit tokens), `decision` and `decision_source` (user, always-allow, timeout-fallback, app-unreachable, terminal), `exit_code` and `duration_ms` (post), `transcript_path`. Decision and post events reference the pre event's `id`.
+- **(amended)** The color journals take every event of their level from any tool, so an orange or yellow file event goes to `orange.jsonl` or `yellow.jsonl` as a red one goes to `red.jsonl`. Entries also carry `tool_use_id`, `prompt_id`, `permission_mode`, `query` (WebSearch), `allowed_by`, `wait_ms`, `interrupted`, the background task id and output path, rule notes and `issues`. The decision `not-executed` and the source `hook-error` are added. The pre event's `id` is derived from `session_id` and `tool_use_id`, so the later hook processes can reference it. The full format is in `docs/log-format.md`.
 
 ## 12. Install, uninstall, onboarding
 
