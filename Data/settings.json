@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "language": null,
+  "onboarding_completed": false,
+  "launch_at_login": true,
+  "dock_icon": true,
+  "desktop_icon": true,
+  "desktop_icon_position": null,
+  "menu_bar_icon": false,
+  "red_sound": false,
+  "banners": {
+    "yellow_seconds": 5,
+    "orange_seconds": 5,
+    "red_timeout_seconds": 120,
+    "max_visible": 4,
+    "position": "top-right",
+    "custom_origin": null,
+    "screen": null,
+    "width": 380,
+    "height": 96,
+    "colors": {
+      "red": "#E5484D",
+      "orange": "#F76B15",
+      "yellow": "#FFC53D"
+    }
+  },
+  "logs": {
+    "retention_months": 6
+  }
+}
