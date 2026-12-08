@@ -12,11 +12,15 @@ struct CorpusCase: Sendable, CustomTestStringConvertible {
     let temporaryDirectory: String?
     let projectRoot: String?
     let files: [String]
+    /// File contents, for scripts.
+    let contents: [String: String]
     let symlinks: [String: String]
     let allowlist: Allowlist
     let expectedLevel: Level
     let expectedRules: [String]
     let unexpectedRules: [String]
+    /// Rule id and culprit pairs that must be among the matches (`train.py:4 rm`).
+    let expectedCulprits: [AllowedReason]
     let expectedSudo: Bool?
     let expectedJournal: String?
 
@@ -67,15 +71,37 @@ enum CorpusLoader {
         }
         var symlinks: [String: String] = defaults["symlinks"] as? [String: String] ?? [:]
         symlinks.merge(raw["symlinks"] as? [String: String] ?? [:]) { _, new in new }
+        var contents: [String: String] = try fileContents(defaults["files"], fail: fail)
+        contents.merge(try fileContents(raw["files"], fail: fail)) { _, new in new }
+        let culprits: [AllowedReason] = try (raw["expected_culprits"] as? [Any] ?? []).map { entry in
+            guard let pair = entry as? [String: String], let rule = pair["rule_id"], let culprit = pair["culprit"] else {
+                throw fail("expected_culprits entries need rule_id and culprit")
+            }
+            return AllowedReason(ruleID: rule, culprit: culprit)
+        }
         let entries: [[String: Any]] = raw["allowlist"] as? [[String: Any]] ?? []
         return CorpusCase(
             file: file, id: id, call: call, cwd: cwd, home: home, temporaryDirectory: env["TMPDIR"],
             projectRoot: (raw["project_root"] ?? defaults["project_root"]) as? String,
-            files: (defaults["fs"] as? [String] ?? []) + (raw["fs"] as? [String] ?? []), symlinks: symlinks,
+            files: (defaults["fs"] as? [String] ?? []) + (raw["fs"] as? [String] ?? []), contents: contents, symlinks: symlinks,
             allowlist: Allowlist(entries: try entries.enumerated().map { try allowEntry($1, number: $0, fail: fail) }),
             expectedLevel: level, expectedRules: raw["expected_rules"] as? [String] ?? [],
-            unexpectedRules: raw["unexpected_rules"] as? [String] ?? [], expectedSudo: raw["expected_sudo"] as? Bool,
+            unexpectedRules: raw["unexpected_rules"] as? [String] ?? [], expectedCulprits: culprits,
+            expectedSudo: raw["expected_sudo"] as? Bool,
             expectedJournal: raw["expected_journal"] as? String)
+    }
+
+    /// A `files` map: each value is the text, or `{ "text": …, "repeat": n }` for the text repeated n times.
+    private static func fileContents(_ raw: Any?, fail: (String) -> CorpusError) throws -> [String: String] {
+        guard let raw else { return [:] }
+        guard let map = raw as? [String: Any] else { throw fail("files must be an object") }
+        return try map.mapValues { value in
+            if let text = value as? String { return text }
+            guard let spec = value as? [String: Any], let text = spec["text"] as? String, let count = spec["repeat"] as? Int, count >= 0 else {
+                throw fail("a files value is a string or { \"text\", \"repeat\" }")
+            }
+            return String(repeating: text, count: count)
+        }
     }
 
     /// An allowlist entry written without its bookkeeping fields (id, dates, use count).
@@ -114,7 +140,7 @@ struct CorpusTests {
 
     @Test("Corpus case", arguments: CorpusLoader.cases)
     func run(_ testCase: CorpusCase) throws {
-        let disk: VirtualFileSystem = VirtualFileSystem(files: testCase.files, symlinks: testCase.symlinks)
+        let disk: VirtualFileSystem = VirtualFileSystem(files: testCase.files, symlinks: testCase.symlinks, contents: testCase.contents)
         let classifier: Classifier = Classifier(rules: try RuleBook.loadDefaults(), fileSystem: disk)
         let context: ClassificationContext = ClassificationContext(cwd: testCase.cwd, home: testCase.home,
                                                                    temporaryDirectory: testCase.temporaryDirectory,
@@ -128,6 +154,10 @@ struct CorpusTests {
         }
         for rule in testCase.unexpectedRules {
             #expect(!result.matched(rule), "unexpected \(rule); matches: \(summary)")
+        }
+        for expected in testCase.expectedCulprits {
+            #expect(result.matches.contains { $0.ruleID == expected.ruleID && $0.culprit == expected.culprit },
+                    "missing \(expected.ruleID)[\(expected.culprit)]; matches: \(summary)")
         }
         if let sudo = testCase.expectedSudo {
             #expect(result.usesSudo == sudo)

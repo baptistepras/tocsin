@@ -16,6 +16,9 @@ Language-agnostic test cases for the classifier. Each case gives a tool call, a 
 | `protection.json` | Tool protection: Claude Code's settings, hooks and Tocsin itself, locked red. |
 | `always-allow.json` | The three always-allow scopes, partial and full coverage, and the locked rule that can never be allowed. |
 | `network.json` | The localhost exception and running downloaded code. |
+| `scripts-languages.json` | Script inspection in each of the 16 languages (TypeScript through the JavaScript entry): a literal red command with its file and line, a command built at runtime (yellow), commented-out calls; inline code, heredocs, shebangs, sourced files, imports one level deep (and not two), missing scripts, and files run by a `script.*` command such as `torchrun`. |
+| `scripts-runners.json` | Notebooks (cells, `!cmd`, `%%bash`, `nbconvert` without `--execute`, broken JSON), Makefile targets with variables, overrides, `-n` and `-C`, package.json scripts with `pre` scripts and nested runs, and justfile recipes. |
+| `scripts-limits.json` | The generic reader for unknown languages (yellow "possible command"), the 1 MB cap, binaries, native file operations off by default, and always-allow on script findings. |
 
 ## Format
 
@@ -36,7 +39,7 @@ Each file is one JSON object:
 }
 ```
 
-`defaults` applies to every case of the file. A case may override `cwd`, `env` and `project_root`; its `fs` and `symlinks` are added to the defaults.
+`defaults` applies to every case of the file. A case may override `cwd`, `env` and `project_root`; its `fs`, `files` and `symlinks` are added to the defaults.
 
 | Key | Meaning |
 | --- | --- |
@@ -47,11 +50,13 @@ Each file is one JSON object:
 | `project_root` | Optional. Without it, the project is the nearest folder holding `.git` above `cwd`, else `cwd`. |
 | `env` | `HOME` (required) and `TMPDIR`, with the values the hook would read. |
 | `fs` | Existing paths. A trailing `/` marks a folder; parent folders exist implicitly. Paths under `/dev` are devices. |
+| `files` | Files with contents, by absolute path: scripts, Makefiles, notebooks. A value is the text, or `{ "text": …, "repeat": n }` for the text repeated `n` times (large files for the size cap). Added to the defaults like `fs`. |
 | `symlinks` | Link path to target. A relative target is read from the link's folder, as on disk. |
 | `allowlist` | Always-allow entries as stored in `allowlist.json`, without the bookkeeping fields (`id`, dates, use count). |
 | `expected_level` | `red`, `orange`, `yellow` or `normal`, after the allowlist is applied. |
 | `expected_rules` | Rule ids that must be among the matches. Other matches are allowed. |
 | `unexpected_rules` | Rule ids that must not be among the matches. |
+| `expected_culprits` | `{ "rule_id", "culprit" }` pairs that must be among the matches, for culprits that name a file and line (`train.py:4 rm`, `analysis.ipynb cell 2:3 rm`). |
 | `expected_sudo` | Optional: whether the call is recorded as using `sudo`. |
 | `expected_journal` | Optional: `commands`, `files-and-web` or `none`. |
 
@@ -69,4 +74,4 @@ Every file uses the same macOS-like disk, so a case reads the same wherever it s
 
 Pick the file that matches the topic, keep one case per line, and run `make test`. A failing case prints its file, id and the matches the classifier found.
 
-Script inspection (phase 3) will add its own files, with the script contents in `fs`. The `smart.possible-command` and `smart.native-file-operations` rules will be covered then.
+Script cases give the script in `files` and the command that runs it. Script findings name the file and line in their culprit, so check them with `expected_culprits`.
