@@ -8,16 +8,44 @@ When a command runs a script, Tocsin reads the script and classifies the command
    - an interpreter followed by a file (`python3 train.py`, `node build.js`, `pwsh -File deploy.ps1`, `java -jar tool.jar`);
    - inline code (`python3 -c "…"`, `node -e '…'`, `deno eval '…'`), or a heredoc or here-string fed to an interpreter (`python3 <<'EOF'`);
    - a runner (`uv run`, `poetry run`, `conda run`, `bundle exec`, …), followed by a file or by another interpreter;
-   - a file run directly (`./deploy.sh`, `bin/setup`), or sourced (`source env.sh`, `. ./lib.sh`).
+   - a file run directly (`./deploy.sh`, `bin/setup`), or sourced (`source env.sh`, `. ./lib.sh`);
+   - a notebook run by `papermill`, `jupyter execute` or `jupyter nbconvert --execute`;
+   - a task runner: `make <target>`, `npm`/`yarn`/`pnpm`/`bun run <script>` and their short forms, `just <recipe>` (see [Task runners](#task-runners));
+   - a file argument of a command that a `script.*` rule matches, when no interpreter entry describes it (`torchrun train.py`, `accelerate launch train.py`). The first file in a known language is read; failing that, the first file, with the generic reader.
 
    Shell code passed with `bash -c` stays with the shell engine, as before.
-2. **Choosing the language.** The interpreter decides first, then the shebang (looking through `env` and its options, as in `#!/usr/bin/env -S python3 -u`), then the file extension. A text file run directly with neither is read as shell, since that is what the system does with it.
+2. **Choosing the language.** The interpreter decides first, then the shebang (looking through `env` and its options, as in `#!/usr/bin/env -S python3 -u`), then the file extension. A `.ipynb` file is always read as a notebook. A text file run directly with neither a shebang nor a known extension is read as shell, since that is what the system does with it. Any other file Tocsin cannot place (an unknown shebang such as `#!/usr/bin/env tclsh`, or an unknown extension) goes to the [generic reader](#unknown-languages).
 3. **Reading the file.** Files above `max_file_bytes` (1 MB) are not read: yellow `smart.script-not-analyzed`, note "too large, not analyzed". A file with a NUL byte or invalid UTF-8 gets the same rule with the note "binary, not analyzable". A missing file is ignored: the command itself will fail.
 4. **Extracting commands.**
    - Shell scripts are parsed whole by the shell engine.
    - Other languages go through a generic scanner, driven by the language entry. It drops comments, reads strings with their interpolated parts, and finds the calls listed in `calls`. Each call's argument is rebuilt as a shell command line.
 5. **Classifying.** Every rebuilt command goes through the full engine: rules, paths, secrets, protection, always-allow. Culprits start with the file and line: `train.py:42 rm`. In culprits a script keeps the name the command gave it, and a file reached through an import is shown relative to the working directory (`lib/tools.py`), or as `~/…`.
 6. **Following imports.** Local imports and sourced files are followed one level deep. A script that runs another script also counts as a level. A culprit two levels down reads `run.sh:1 ./lib.sh:2 git push`. At most 50 imports are followed per file.
+
+## Notebooks
+
+The notebook's JSON is read cell by cell; markdown cells are skipped. Culprits name the cell (counting every cell from 1) and the line inside it: `analysis.ipynb cell 4:2 rm`.
+
+- Code cells are read in the kernel's language (`metadata.kernelspec.language`, else `metadata.language_info.name`, else Python). A kernel Tocsin does not know gets the generic reader.
+- Shell lines run with the shell engine: `!cmd`, `files = !cmd`, `%system cmd`, `%sx cmd`. Package magics are commands too: `%pip install x` is classified as `pip install x`.
+- Cells that start with `%%bash`, `%%sh`, `%%zsh` or `%%script bash` are shell scripts. Cells that start with `%%time` or `%%capture` stay in the kernel language. Other cell magics (`%%javascript`, `%%writefile`, `%%html`) are skipped.
+- `jupyter nbconvert` only runs a notebook with `--execute`; without it nothing is read.
+
+## Task runners
+
+The project file is found as the tool finds it: make looks in the working directory (or `-C dir`, or `-f file`); npm, yarn, pnpm, bun and just also look in parent folders. Each recipe line is classified with the shell engine, from the folder the tool runs it in. Culprits point at the project file: `Makefile:12 rm`, `package.json:7 git push`, `justfile:15 git push`.
+
+- **make.** Without a target, the default goal runs (`.DEFAULT_GOAL`, else the first ordinary target). Prerequisites run first, transitively, up to 100 targets. Pattern rules (`%.o: %.c`) apply when no explicit rule has a recipe. Variables are expanded as make does: `NAME=value` arguments win, `$(shell cmd)` becomes the command substitution `$(cmd)`, automatic variables (`$@`, `$<`, `$^`, `$*`) take the target's values, and a variable the makefile does not define reaches the shell as `${NAME}` (it may come from the environment, as `$(HOME)` does). Other functions (`$(wildcard …)`) are runtime values. `$(shell …)` in an immediate assignment (`:=`, `!=`) runs while the file is read and is classified too. `include` is followed one level. Conditionals are not evaluated: both branches count. `-n`, `-q` and `--dry-run` run nothing.
+- **package.json.** `npm run x` and its aliases, `npm test`, `npm start`, `npm stop`, `npm restart`, `yarn x`, `yarn run x`, `pnpm x`, `pnpm run x`, `bun run x` and `bun x`. The `prex` and `postx` scripts run around `x` for npm, yarn and bun, as those tools do. A name that is not a script is left to the other detection, so `bun run file.ts` still reads the file. Options may come before the subcommand: `npm --prefix web run build`.
+- **just.** Without a recipe, the first one runs (or the one marked `[default]`). Dependencies run first. Arguments fill the recipe's parameters, and leftover arguments name more recipes. `{{name}}` takes literal variables and arguments; anything else is a runtime value. Backtick variables (`` version := `git describe` ``) run when the justfile loads, and are classified. A recipe that starts with `#!` is a script in that language, with justfile line numbers. `import` is followed one level. `--list`, `--dry-run` and the other inspection options run nothing.
+
+## Unknown languages
+
+When Tocsin does not know a file's language, it cannot tell which calls run commands. The generic reader therefore looks at every string literal (`"…"`, `'…'`, `` `…` ``) holding a space. A string that the engine would classify red as a command is reported as yellow `smart.possible-command`, note "possible command", with its line and the would-be culprit: `./tool:3 git push`. This is lower confidence and never blocking.
+
+## Native file operations
+
+Scripts also delete and move files with the language's own functions: `shutil.rmtree`, `os.remove`, `fs.rmSync`, `FileUtils.rm_rf`, `std::fs::remove_dir_all`, … These calls are listed per language in `native_file_operations`. They are reported as yellow `smart.native-file-operations`, with the call as culprit (`clean.py:3 shutil.rmtree`). The rule is **off by default**, because such calls are routine in build scripts; turn it on in the rules settings to see them.
 
 ## Runtime values
 
@@ -40,7 +68,8 @@ Script inspection is static analysis. It does not see:
 - code that is obfuscated, generated, or loaded with `eval` of a runtime string;
 - calls through aliases the patterns do not list (`from os import system as s`);
 - code more than one level of imports away, and package imports that do not resolve to a file next to the script;
-- files above 1 MB, and compiled binaries.
+- files above 1 MB, and compiled binaries;
+- in makefiles, the result of make functions other than `$(shell …)`, and which branch of a conditional applies.
 
 ## The patterns file
 
@@ -51,9 +80,13 @@ Script inspection is static analysis. It does not see:
   "version": 1,
   "max_file_bytes": 1048576,
   "runners": [ { "command": "uv run", "options_with_value": ["--with", "--python"] } ],
+  "task_runners": [ { "command": "make|gmake", "format": "make", "files": ["GNUmakefile", "makefile", "Makefile"], … } ],
+  "script_rules": ["script.*"],
   "languages": [ { "id": "python", "name": "Python", "extensions": [".py"], "shebangs": ["python3"], "interpreters": [ … ], … } ]
 }
 ```
+
+`script_rules` lists rule ids (globs) whose commands get a file argument inspected when no interpreter entry matches.
 
 ### Interpreters and runners
 
@@ -65,15 +98,33 @@ Script inspection is static analysis. It does not see:
 | `inline_positional` | The first positional argument is code (`deno eval`). |
 | `script_options` | Options whose value is the script (`-File`, `-jar`, `-f`). |
 | `stop_options` | Options after which there is nothing to inspect (`python -m`). |
+| `required_options` | The command runs code only with one of these options (`jupyter nbconvert --execute`). |
 
 Runners only use `command` and `options_with_value`. The first positional argument after a runner is either a file (the script) or a command to look at again (`uv run python x.py`).
+
+### Task runners
+
+| Key | Meaning |
+| --- | --- |
+| `command` | The tool and its subcommand words, as above (`npm run\|run-script`). Options may come before the subcommand. |
+| `format` | How the project file is read: `make`, `package-scripts` or `just`. |
+| `files` | File names to look for, in order. |
+| `search_parents` | Also look in parent folders. |
+| `file_options`, `directory_options` | Options naming the file, or the folder to run in. |
+| `options_with_value` | Other options that take a value. |
+| `no_run_options` | Options with which nothing runs (`-n`, `--list`); short ones also count inside groups (`-sn`). |
+| `task` | The task the command itself names (`npm test` runs the `test` script). Otherwise positional arguments name tasks. |
+| `default_task` | Without a task argument, the file's default task runs. |
+| `all_positionals` | Every positional argument is a task (make); otherwise the first one is, and the rest are its arguments. |
+| `pre_post` | Also run the `pre…` and `post…` scripts. |
+| `ignored_tasks` | Words that are the tool's own commands, never tasks (`bun test`, `yarn add`). |
 
 ### Languages
 
 | Key | Meaning |
 | --- | --- |
 | `id`, `name` | A lowercase id (letters, digits, dashes) and a display name. |
-| `kind` | `shell` for languages the shell engine reads; `code` (the default) otherwise. |
+| `kind` | `shell` for languages the shell engine reads; `notebook` for Jupyter notebooks; `generic` for the reader of unknown languages (at most one); `code` (the default) otherwise. |
 | `extensions` | File extensions with their dot, compared without case. |
 | `shebangs` | Interpreter names in a shebang, globs allowed (`python3.*`). |
 | `interpreters` | As above. |
@@ -88,6 +139,7 @@ Runners only use `command` and `options_with_value`. The first positional argume
 | `calls_without_parentheses` | Calls may omit parentheses (`system "ls"` in Ruby). Arguments then end at the end of the line, `;`, `}`, or a word such as `if` or `do`. |
 | `bare_words_are_strings` | A bare word in arguments is text and `-Name` is a parameter name (PowerShell). |
 | `identifier_characters` | Characters allowed in names besides letters, digits, `_` and `$` (`-` for PowerShell's `Invoke-Expression`). |
+| `notebook` | For the notebook kind: `default_language`, and the magics that run shell code: `shell_cell_magics`, `code_cell_magics` (cells that stay in the kernel language), `shell_line_magics` (`!`, `%system`) and `command_line_magics` (`%pip`, read as `pip`). |
 
 ### Strings
 
