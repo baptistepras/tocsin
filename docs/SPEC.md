@@ -263,6 +263,7 @@ Levels:
 - **Revoke** applies from now on. It cannot undo what already ran. If the process is still running, the Stop process button (section 8) is there for that.
 - Settings list every entry: command or rule, scope, project, creation date, number of times used, and a Revoke button.
 - The tool protection rule (5.4) can never be always-allowed. The button is hidden for it.
+- **(amended)** An exact-command entry remembers the red reasons (rule and culprit) it was granted for. If the same command later shows a new red reason, for example a script that gained an `rm -rf` on another line, it is red again. A rule-scope choice on a command with several red rules adds one entry per rule.
 
 ## 7. Banners (UX)
 

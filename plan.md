@@ -142,6 +142,8 @@ scripts/                   helper scripts (data embedding, hook probe, unhook, i
 
 ### 2.4 Always-allow and the orange level
 
+**Status:** done. `Allowlist.apply(to:subject:)` turns a red call orange only when every red match is covered, and lists the entries used in `Classification.allowedBy`. Locked matches are never covered. `allow(_:subject:scope:)` refuses calls with a locked match. For the rule scopes it adds one entry per red rule not yet covered. Exact-command entries (keyed by `ToolCall.subject`) remember the red reasons they were granted for, so a new reason (a script that gained an `rm`) makes the command red again. When several entries cover a match, the most specific one gets the use. Entries carry use counts and their last use, and the file is JSON with snake_case keys and ISO 8601 dates. Storing the file under Application Support comes in 4.1.
+
 - **Goal:** the three scopes (exact command in project, rule in project, rule everywhere), orange only if **every** red reason is covered, tool protection never coverable, use counts.
 - **Files:** `Sources/TocsinCore/Allowlist/*.swift`.
 - **Done:** tests cover partial coverage (stays red), full coverage (orange), and scope mismatches.
