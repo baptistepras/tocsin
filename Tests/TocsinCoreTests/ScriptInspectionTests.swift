@@ -336,7 +336,7 @@ struct ScriptPatternTests {
         let catalog: ScriptCatalog = try ScriptCatalog.loadDefaults(check: .full)
         let ids: [String] = catalog.patterns.languages.map(\.id)
         #expect(ids == ["shell", "python", "javascript", "ruby", "perl", "php", "lua", "r", "julia", "swift", "go", "rust", "java",
-                        "kotlin", "c", "powershell"])
+                        "kotlin", "c", "powershell", "notebook", "generic"])
         #expect(catalog.patterns.maxFileBytes == 1_048_576)
         #expect(ScriptCatalog.defaults != nil)
     }

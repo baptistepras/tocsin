@@ -1,0 +1,29 @@
+set shell := ["bash", "-cu"]
+
+remote := "origin"
+version := `git describe --tags`
+
+alias d := deploy
+
+# The first recipe is the default
+default: test
+
+test:
+    cargo test
+
+deploy env="staging": test
+    @echo "deploying {{version}} to {{env}}"
+    git push {{remote}} main
+
+clean:
+    -rm -rf target
+
+[no-cd]
+script:
+    #!/usr/bin/env python3
+    import os
+
+    os.system("git reset --hard")
+
+publish +flags="--dry-run":
+    cargo publish {{flags}}

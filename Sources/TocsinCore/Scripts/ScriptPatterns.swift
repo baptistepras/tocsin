@@ -7,11 +7,65 @@ public struct ScriptPatternSet: Codable, Sendable, Equatable {
     public var maxFileBytes: Int
     /// Commands that run another command or a file (`uv run`, `bundle exec`).
     public var runners: [InterpreterSyntax]
+    /// Commands that run tasks from a project file: Makefile targets, package.json scripts, justfile recipes.
+    public var taskRunners: [TaskRunnerSyntax]?
+    /// Rule ids (globs) of commands whose file argument is inspected when no interpreter matches (`torchrun train.py`).
+    public var scriptRules: [String]?
     public var languages: [LanguageSyntax]
 
     enum CodingKeys: String, CodingKey, CaseIterable {
         case version, runners, languages
         case maxFileBytes = "max_file_bytes"
+        case taskRunners = "task_runners"
+        case scriptRules = "script_rules"
+    }
+}
+
+/// A command that runs tasks defined in a project file.
+public struct TaskRunnerSyntax: Codable, Sendable, Equatable {
+    /// How the project file is read.
+    public enum Format: String, Codable, Sendable, CaseIterable {
+        case make
+        case packageScripts = "package-scripts"
+        case just
+    }
+
+    /// The name and any subcommand words, as for interpreters (`npm run`).
+    public var command: String
+    public var format: Format
+    /// File names to look for, in order.
+    public var files: [String]
+    /// Look for the file in parent folders too, as npm and just do.
+    public var searchParents: Bool?
+    /// Options naming the file.
+    public var fileOptions: [String]?
+    /// Options naming the folder to run in.
+    public var directoryOptions: [String]?
+    public var optionsWithValue: [String]?
+    /// Options with which nothing runs (`make -n`, `just --list`).
+    public var noRunOptions: [String]?
+    /// The task, when the command names it (`npm test` runs the `test` script); otherwise positional arguments name tasks.
+    public var task: String?
+    /// Without a task argument, the file's default task runs (make, just).
+    public var defaultTask: Bool?
+    /// Every positional argument is a task (make); otherwise only the first, the rest being its arguments.
+    public var allPositionals: Bool?
+    /// Also run the `pre…` and `post…` scripts of a package.json script.
+    public var prePost: Bool?
+    /// Arguments that are the tool's own commands, never tasks (`bun test`).
+    public var ignoredTasks: [String]?
+
+    enum CodingKeys: String, CodingKey, CaseIterable {
+        case command, format, files, task
+        case searchParents = "search_parents"
+        case fileOptions = "file_options"
+        case directoryOptions = "directory_options"
+        case optionsWithValue = "options_with_value"
+        case noRunOptions = "no_run_options"
+        case defaultTask = "default_task"
+        case allPositionals = "all_positionals"
+        case prePost = "pre_post"
+        case ignoredTasks = "ignored_tasks"
     }
 }
 
@@ -28,9 +82,12 @@ public struct InterpreterSyntax: Codable, Sendable, Equatable {
     public var scriptOptions: [String]?
     /// Options after which there is no script to read (`python -m`).
     public var stopOptions: [String]?
+    /// The command runs code only with one of these options (`jupyter nbconvert --execute`).
+    public var requiredOptions: [String]?
 
     enum CodingKeys: String, CodingKey, CaseIterable {
         case command
+        case requiredOptions = "required_options"
         case optionsWithValue = "options_with_value"
         case inlineOptions = "inline_options"
         case inlinePositional = "inline_positional"
@@ -46,6 +103,10 @@ public struct LanguageSyntax: Codable, Sendable, Equatable {
         case shell
         /// Read with the generic scanner and call patterns.
         case code
+        /// A Jupyter notebook: code cells in the kernel's language, shell magics.
+        case notebook
+        /// An unknown language: string literals that look like risky commands ("possible command").
+        case generic
     }
 
     public var id: String
@@ -75,12 +136,14 @@ public struct LanguageSyntax: Codable, Sendable, Equatable {
     public var bareWordsAreStrings: Bool?
     /// Characters allowed inside identifiers besides letters, digits, `_` and `$` (`-` in PowerShell).
     public var identifierCharacters: String?
+    /// How notebook cells run commands, for the notebook kind.
+    public var notebook: NotebookSyntax?
 
     /// `code` unless the file says otherwise.
     public var resolvedKind: Kind { kind ?? .code }
 
     enum CodingKeys: String, CodingKey, CaseIterable {
-        case id, name, kind, extensions, shebangs, interpreters, strings, lists, wrappers, calls, imports
+        case id, name, kind, extensions, shebangs, interpreters, strings, lists, wrappers, calls, imports, notebook
         case lineComments = "line_comments"
         case blockComments = "block_comments"
         case nullValues = "null_values"
@@ -88,6 +151,28 @@ public struct LanguageSyntax: Codable, Sendable, Equatable {
         case callsWithoutParentheses = "calls_without_parentheses"
         case bareWordsAreStrings = "bare_words_are_strings"
         case identifierCharacters = "identifier_characters"
+    }
+}
+
+/// Jupyter magics that run shell commands.
+public struct NotebookSyntax: Codable, Sendable, Equatable {
+    /// The kernel language when the notebook does not say.
+    public var defaultLanguage: String
+    /// First lines of cells that are shell scripts (`%%bash`, `%%script sh`).
+    public var shellCellMagics: [String]
+    /// First lines of cells that stay in the kernel language (`%%time`).
+    public var codeCellMagics: [String]
+    /// Line prefixes followed by a shell command (`!`, `%system`).
+    public var shellLineMagics: [String]
+    /// Line magics that are commands themselves, without the `%` (`%pip install x`).
+    public var commandLineMagics: [String]
+
+    enum CodingKeys: String, CodingKey, CaseIterable {
+        case defaultLanguage = "default_language"
+        case shellCellMagics = "shell_cell_magics"
+        case codeCellMagics = "code_cell_magics"
+        case shellLineMagics = "shell_line_magics"
+        case commandLineMagics = "command_line_magics"
     }
 }
 

@@ -6,6 +6,8 @@ public struct ScriptCatalog: Sendable {
     let languages: [CompiledLanguage]
     let interpreters: [CompiledInterpreter]
     let runners: [CompiledInterpreter]
+    let taskRunners: [CompiledTaskRunner]
+    let scriptRules: [Glob]
 
     /// The compiled-in defaults, loaded on first use; nil only if they are broken (a test guards against that).
     public static let defaults: ScriptCatalog? = try? loadDefaults()
@@ -48,6 +50,23 @@ public struct ScriptCatalog: Sendable {
         }
         self.interpreters = interpreters
         runners = set.runners.map { CompiledInterpreter($0, language: nil) }
+        taskRunners = (set.taskRunners ?? []).map(CompiledTaskRunner.init)
+        scriptRules = (set.scriptRules ?? []).map(Glob.init)
+    }
+
+    /// The language reading files of unknown languages, if the patterns define one.
+    var genericLanguage: Int? {
+        languages.firstIndex { $0.syntax.resolvedKind == .generic }
+    }
+
+    /// The first task runner the command is, with what it asks for.
+    func taskRunner(for texts: [String]) -> (CompiledTaskRunner, CompiledTaskRunner.Match)? {
+        for runner in taskRunners {
+            let match: CompiledTaskRunner.Match = runner.match(texts)
+            if case .none = match { continue }
+            return (runner, match)
+        }
+        return nil
     }
 
     /// The language with this id.
@@ -172,7 +191,7 @@ struct CompiledInterpreter: Sendable {
         stops = Set(syntax.stopOptions ?? [])
     }
 
-    /// Whether the command at `start` is this interpreter, subcommands included.
+    /// Whether the command at `start` is this interpreter, subcommands and required options included.
     func matches(_ texts: [String], at start: Int) -> Bool {
         let name: String = CommandPattern.baseName(texts[start])
         guard names.contains(where: { $0.matches(name) }) else { return false }
@@ -180,7 +199,8 @@ struct CompiledInterpreter: Sendable {
             let index: Int = start + 1 + offset
             guard index < texts.count, alternatives.contains(texts[index]) else { return false }
         }
-        return true
+        guard let required = syntax.requiredOptions, !required.isEmpty else { return true }
+        return texts[(start + 1)...].contains { text in required.contains { text == $0 || text.hasPrefix($0 + "=") } }
     }
 
     /// Index of the first positional argument after the options.
@@ -230,6 +250,119 @@ struct CompiledInterpreter: Sendable {
     }
 }
 
+/// A task runner, ready to read its command line.
+struct CompiledTaskRunner: Sendable {
+    let syntax: TaskRunnerSyntax
+    private let names: [Glob]
+    /// Alternatives for each subcommand word (`run` in `npm run`).
+    private let subcommands: [[String]]
+    private let withValue: Set<String>
+    private let fileOptions: Set<String>
+    private let directoryOptions: Set<String>
+    private let noRun: Set<String>
+
+    /// What the command line asks for.
+    struct Request {
+        /// Tasks named on the command line, in order; empty means the default task.
+        var tasks: [String] = []
+        /// Arguments after the task, for runners that pass them on (just recipe parameters).
+        var arguments: [String] = []
+        /// `NAME=value` overrides (make, just).
+        var assignments: [(String, String)] = []
+        var file: String?
+        var directory: String?
+    }
+
+    /// How a command line relates to this runner.
+    enum Match {
+        /// Another command.
+        case none
+        /// This runner, but nothing runs (`make -n`, `npm run` alone, `bun test`).
+        case nothingRuns
+        case runs(Request)
+    }
+
+    init(_ syntax: TaskRunnerSyntax) {
+        self.syntax = syntax
+        let words: [Substring] = syntax.command.split(separator: " ")
+        names = (words.first ?? "").split(separator: "|").map { Glob(String($0)) }
+        subcommands = words.dropFirst().map { $0.split(separator: "|").map(String.init) }
+        withValue = Set(syntax.optionsWithValue ?? [])
+        fileOptions = Set(syntax.fileOptions ?? [])
+        directoryOptions = Set(syntax.directoryOptions ?? [])
+        noRun = Set(syntax.noRunOptions ?? [])
+    }
+
+    /// Reads the command's words. Options may come before the subcommand words (`npm --prefix web run x`).
+    func match(_ texts: [String]) -> Match {
+        guard let first = texts.first, names.contains(where: { $0.matches(CommandPattern.baseName(first)) }) else { return .none }
+        var request: Request = Request()
+        var positionals: [String] = []
+        var stopped: Bool = false
+        var optionsEnded: Bool = false
+        var index: Int = 1
+        while index < texts.count {
+            let text: String = texts[index]
+            index += 1
+            if optionsEnded || !text.hasPrefix("-") || text == "-" {
+                if syntax.format != .packageScripts, !optionsEnded, positionals.count >= subcommands.count,
+                   let equal = text.firstIndex(of: "="), ShellAnalyzer.isAssignment(text) {
+                    request.assignments.append((String(text[..<equal]), String(text[text.index(after: equal)...])))
+                } else {
+                    positionals.append(text)
+                }
+                continue
+            }
+            if text == "--" {
+                // npm passes what follows to the script; make and just read on
+                if syntax.format == .packageScripts, positionals.count > subcommands.count { break }
+                optionsEnded = true
+                continue
+            }
+            let (name, inlineValue): (String, String?) = CompiledTaskRunner.split(text)
+            if noRun.contains(name) || isNoRunCluster(text) { stopped = true }
+            let takesValue: Bool = fileOptions.contains(name) || directoryOptions.contains(name) || withValue.contains(name)
+            var value: String? = inlineValue
+            if takesValue, value == nil, index < texts.count {
+                value = texts[index]
+                index += 1
+            }
+            if fileOptions.contains(name) { request.file = value }
+            if directoryOptions.contains(name) { request.directory = value }
+        }
+        for (offset, alternatives) in subcommands.enumerated() {
+            guard offset < positionals.count, alternatives.contains(positionals[offset]) else { return .none }
+        }
+        positionals.removeFirst(subcommands.count)
+        if stopped { return .nothingRuns }
+        if let task = syntax.task {
+            request.tasks = [task]
+            return .runs(request)
+        }
+        guard let firstTask = positionals.first else { return syntax.defaultTask == true ? .runs(request) : .nothingRuns }
+        if (syntax.ignoredTasks ?? []).contains(firstTask) { return .nothingRuns }
+        if syntax.allPositionals == true {
+            request.tasks = positionals
+        } else {
+            request.tasks = [firstTask]
+            request.arguments = Array(positionals.dropFirst())
+        }
+        return .runs(request)
+    }
+
+    /// `--file=x` as a name and a value.
+    private static func split(_ text: String) -> (String, String?) {
+        guard text.hasPrefix("--"), let equal = text.firstIndex(of: "=") else { return (text, nil) }
+        return (String(text[..<equal]), String(text[text.index(after: equal)...]))
+    }
+
+    /// Whether a group of short options (`-sn`) holds a no-run option.
+    private func isNoRunCluster(_ text: String) -> Bool {
+        guard !text.hasPrefix("--"), text.count > 2, text.dropFirst().allSatisfy(\.isLetter) else { return false }
+        return text.dropFirst().contains { noRun.contains("-\($0)") }
+    }
+}
+
 /// Validation of a patterns file beyond what decoding checks.
 enum ScriptPatternValidation {
     /// Keys the format does not define, at every level.
@@ -243,10 +376,18 @@ enum ScriptPatternValidation {
                 issues += check(runner, allowed: InterpreterSyntax.CodingKeys.allCases.map(\.rawValue), at: "runners[\(index)]")
             }
         }
+        for (index, runner) in ((top["task_runners"] as? [Any]) ?? []).enumerated() {
+            if let runner = runner as? [String: Any] {
+                issues += check(runner, allowed: TaskRunnerSyntax.CodingKeys.allCases.map(\.rawValue), at: "task_runners[\(index)]")
+            }
+        }
         for (index, language) in ((top["languages"] as? [Any]) ?? []).enumerated() {
             guard let language = language as? [String: Any] else { continue }
             let at: String = "languages[\(index)]" + ((language["id"] as? String).map { " (\($0))" } ?? "")
             issues += check(language, allowed: LanguageSyntax.CodingKeys.allCases.map(\.rawValue), at: at)
+            if let notebook = language["notebook"] as? [String: Any] {
+                issues += check(notebook, allowed: NotebookSyntax.CodingKeys.allCases.map(\.rawValue), at: "\(at).notebook")
+            }
             let nested: [(String, [String])] = [
                 ("interpreters", InterpreterSyntax.CodingKeys.allCases.map(\.rawValue)),
                 ("strings", StringSyntax.CodingKeys.allCases.map(\.rawValue)),
@@ -275,11 +416,21 @@ enum ScriptPatternValidation {
         for (index, runner) in set.runners.enumerated() {
             checkInterpreter(runner, at: "runners[\(index)]", add: add)
         }
+        for (index, runner) in (set.taskRunners ?? []).enumerated() {
+            let at: String = "task_runners[\(index)]"
+            checkInterpreter(InterpreterSyntax(command: runner.command), at: at, add: add)
+            if runner.files.isEmpty || runner.files.contains("") { add(at, "needs non-empty file names") }
+        }
+        for rule in set.scriptRules ?? [] where rule.isEmpty { add("script_rules", "empty rule id") }
+        if set.languages.filter({ $0.resolvedKind == .generic }).count > 1 { add("languages", "at most one language may be generic") }
         var seen: Set<String> = []
         for (index, language) in set.languages.enumerated() {
             let at: String = "languages[\(index)] (\(language.id))"
             if !isValidID(language.id) { add(at, "id must be lowercase letters, digits and dashes") }
             if !seen.insert(language.id).inserted { add(at, "duplicate id") }
+            if (language.resolvedKind == .notebook) != (language.notebook != nil) {
+                add(at, "a notebook language needs a notebook entry, and only it may have one")
+            }
             for suffix in language.extensions where !suffix.hasPrefix(".") || suffix.count < 2 {
                 add("\(at).extensions", "\(suffix.debugDescription) must start with a dot")
             }

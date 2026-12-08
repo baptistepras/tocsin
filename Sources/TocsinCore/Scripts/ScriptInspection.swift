@@ -8,11 +8,12 @@ extension ShellAnalyzer {
     /// Imports followed per file, to bound the work on large projects.
     static let maxImportsPerFile: Int = 50
 
-    /// Reads the script the effective command runs, if any, and classifies what it executes.
+    /// Reads the script or tasks the effective command runs, if any, and classifies what they execute.
     mutating func inspectScripts(_ words: ArraySlice<ShellWord>, redirections: [ShellRedirection], cwd: String?, depth: Int) {
         guard scriptLevel < ShellAnalyzer.maxScriptLevel, depth < ShellAnalyzer.maxDepth, let catalog = environment.scripts else { return }
         let items: [ShellWord] = Array(words)
         let texts: [String] = items.map(\.text)
+        if inspectTasks(texts, cwd: cwd, depth: depth, catalog: catalog) { return }
         let standardInput: (text: String, isLiteral: Bool)? = redirections.lazy.compactMap { redirection -> (String, Bool)? in
             if let heredoc = redirection.heredoc { return (heredoc.body, true) }
             if redirection.op == .herestring, let target = redirection.target { return (target.text, target.isLiteral) }
@@ -23,7 +24,10 @@ extension ShellAnalyzer {
         let isFile: (Int) -> Bool = { index in
             paths[index].map { snapshot.environment.fileSystem.kind(of: $0) == .file } ?? false
         }
-        guard let target = catalog.target(for: texts, isFile: isFile, hasStandardInput: standardInput != nil) else { return }
+        guard let target = catalog.target(for: texts, isFile: isFile, hasStandardInput: standardInput != nil) else {
+            inspectScriptRuleFile(texts, paths: paths, isFile: isFile, catalog: catalog, cwd: cwd, depth: depth)
+            return
+        }
         switch target {
         case .file(let index, let language):
             guard let path = paths[index] else { return }
@@ -47,27 +51,52 @@ extension ShellAnalyzer {
         }
     }
 
-    /// Reads a script file within the size cap and inspects it. A file run directly without a known language is read as shell,
-    /// as the kernel would hand it to `/bin/sh`.
-    private mutating func inspectFile(_ path: String, display: String, language: Int?, executedDirectly: Bool, catalog: ScriptCatalog,
-                                      cwd: String?, depth: Int) {
+    /// For commands a `script_rules` rule matches (`torchrun train.py`), inspects a file argument: the first one in a
+    /// known language, else the first one with the generic reader.
+    private mutating func inspectScriptRuleFile(_ texts: [String], paths: [String?], isFile: (Int) -> Bool, catalog: ScriptCatalog,
+                                                cwd: String?, depth: Int) {
+        guard !catalog.scriptRules.isEmpty, texts.count > 1,
+              rules.matchSimpleRules(texts).contains(where: { match in catalog.scriptRules.contains { $0.matches(match.rule.id) } })
+        else { return }
+        let files: [Int] = (1..<texts.count).filter { !texts[$0].hasPrefix("-") && isFile($0) }
+        let known: Int? = files.first { index in paths[index].flatMap { catalog.language(ofText: "", path: $0) } != nil }
+        guard let index = known ?? files.first, let path = paths[index] else { return }
+        inspectFile(path, display: texts[index], language: nil, executedDirectly: false, catalog: catalog, cwd: cwd, depth: depth)
+    }
+
+    /// A script's text within the size cap; nil when missing, too large or binary (the last two are reported).
+    mutating func readScript(_ path: String, display: String, catalog: ScriptCatalog) -> String? {
         switch environment.fileSystem.read(path, limit: catalog.patterns.maxFileBytes) {
         case .missing:
-            return
+            return nil
         case .tooLarge:
             environment.addSmart(SmartRuleCatalog.scriptNotAnalyzed, culprit: display, note: "too large, not analyzed", into: &findings)
+            return nil
         case .contents(let data):
             guard let text = ShellAnalyzer.text(of: data) else {
                 environment.addSmart(SmartRuleCatalog.scriptNotAnalyzed, culprit: display, note: "binary, not analyzable", into: &findings)
-                return
+                return nil
             }
-            let source: Substring = Substring(text)
-            var detected: Int? = language ?? catalog.language(ofText: source, path: path)
-            if detected == nil, executedDirectly { detected = catalog.language(id: "shell") }
-            guard let detected else { return }
-            inspectSource(source, language: detected, display: display, directory: PathTools.parent(of: path), catalog: catalog,
-                          cwd: cwd, depth: depth)
+            return text
         }
+    }
+
+    /// Reads a script file and inspects it. A notebook is read as one whatever runs it. Without a known language,
+    /// a file run directly and without `#!` is shell, as the kernel hands it to `/bin/sh`; any other goes to the generic reader.
+    private mutating func inspectFile(_ path: String, display: String, language: Int?, executedDirectly: Bool, catalog: ScriptCatalog,
+                                      cwd: String?, depth: Int) {
+        guard let text = readScript(path, display: display, catalog: catalog) else { return }
+        let source: Substring = Substring(text)
+        var detected: Int? = language ?? catalog.language(ofText: source, path: path)
+        if let byExtension = catalog.language(ofText: "", path: path), catalog.languages[byExtension].syntax.resolvedKind == .notebook {
+            detected = byExtension
+        }
+        if detected == nil {
+            detected = executedDirectly && !source.hasPrefix("#!") ? catalog.language(id: "shell") : catalog.genericLanguage
+        }
+        guard let detected else { return }
+        inspectSource(source, language: detected, display: display, directory: PathTools.parent(of: path), catalog: catalog,
+                      cwd: cwd, depth: depth)
     }
 
     /// The text of a file, or nil when it looks binary (a NUL byte, or invalid UTF-8).
@@ -76,16 +105,29 @@ extension ShellAnalyzer {
         return String(data: data, encoding: .utf8)
     }
 
-    /// Classifies what a script's source runs; `directory` (the script's folder) is needed to follow its imports.
-    private mutating func inspectSource(_ source: Substring, language index: Int, display: String, directory: String?,
-                                        catalog: ScriptCatalog, cwd: String?, depth: Int) {
+    /// Classifies what a script's source runs, one script level down; `directory` (the script's folder) is needed to follow imports.
+    mutating func inspectSource(_ source: Substring, language index: Int, display: String, directory: String?,
+                                catalog: ScriptCatalog, cwd: String?, depth: Int) {
         scriptLevel += 1
         defer { scriptLevel -= 1 }
         let language: CompiledLanguage = catalog.languages[index]
-        if language.syntax.resolvedKind == .shell {
+        switch language.syntax.resolvedKind {
+        case .shell:
             analyze(source: String(source), cwd: cwd, depth: depth + 1, background: nil, label: display)
-            return
+        case .code:
+            inspectCode(source, language: index, display: display, directory: directory, catalog: catalog, cwd: cwd, depth: depth)
+        case .notebook:
+            guard let syntax = language.syntax.notebook else { return }
+            inspectNotebook(source, syntax: syntax, display: display, directory: directory, catalog: catalog, cwd: cwd, depth: depth)
+        case .generic:
+            scanStrings(source, language: language, display: display, cwd: cwd, depth: depth)
         }
+    }
+
+    /// Classifies the commands, native file operations and imports found in code, at the current script level.
+    mutating func inspectCode(_ source: Substring, language index: Int, display: String, directory: String?,
+                              catalog: ScriptCatalog, cwd: String?, depth: Int) {
+        let language: CompiledLanguage = catalog.languages[index]
         var scanner: CodeScanner = CodeScanner(source, language: language)
         let extraction: Extraction = CallExtractor(tokens: scanner.scan(), language: language).extract()
         for command in extraction.commands {
@@ -97,6 +139,10 @@ extension ShellAnalyzer {
             labeled(display, line: command.line) { analyzer in
                 analyzer.analyze(source: text, cwd: cwd, depth: depth + 1, background: nil)
             }
+        }
+        for operation in extraction.fileOperations {
+            environment.addSmart(SmartRuleCatalog.nativeFileOperations, culprit: "\(display):\(operation.line) \(operation.call)",
+                                 note: "native file operation", into: &findings)
         }
         guard scriptLevel < ShellAnalyzer.maxScriptLevel, let directory else { return }
         let fileSystem: any FileSystemProbe = environment.fileSystem

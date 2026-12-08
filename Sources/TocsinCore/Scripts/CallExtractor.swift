@@ -18,6 +18,8 @@ struct ImportReference: Sendable {
 struct Extraction: Sendable {
     var commands: [ExtractedCommand] = []
     var imports: [ImportReference] = []
+    /// Calls that delete or move files with the language's own functions (`shutil.rmtree`).
+    var fileOperations: [(line: Int, call: String)] = []
 }
 
 /// Finds command-running calls and imports in a token stream, following a language's call patterns.
@@ -73,6 +75,9 @@ struct CallExtractor {
                 if let call = matchCall(name), let command = command(call, name: name, start: i, after: end) {
                     result.commands.append(command)
                 }
+                if isFileOperation(name), isCalled(at: end, line: t[i].line) {
+                    result.fileOperations.append((t[i].line, name.hasPrefix(".") ? String(name.dropFirst()) : name))
+                }
                 i = end
             default:
                 i += 1
@@ -120,6 +125,30 @@ struct CallExtractor {
             } else {
                 return (name, j)
             }
+        }
+    }
+
+    /// Whether a name is a native file operation, written in full or with a longer prefix (`std.fs.remove_file` for `fs.remove_file`).
+    private func isFileOperation(_ name: String) -> Bool {
+        guard !language.fileOperations.isEmpty else { return false }
+        let bare: String = name.hasPrefix(".") ? String(name.dropFirst()) : name
+        if language.fileOperations.contains(bare) { return true }
+        var rest: Substring = Substring(bare)
+        while let dot = rest.firstIndex(of: ".") {
+            rest = rest[rest.index(after: dot)...]
+            if rest.contains("."), language.fileOperations.contains(String(rest)) { return true }
+        }
+        return false
+    }
+
+    /// Whether the name before `index` is called there: parentheses, or arguments on the same line where they may be omitted.
+    private func isCalled(at index: Int, line: Int) -> Bool {
+        if isSymbol(index, "(") { return true }
+        guard language.syntax.callsWithoutParentheses == true, index < t.count, t[index].line == line else { return false }
+        switch t[index].kind {
+        case .string: return true
+        case .word(let word): return !CallExtractor.statementModifiers.contains(word)
+        default: return false
         }
     }
 

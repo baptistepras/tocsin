@@ -353,6 +353,44 @@ enum EmbeddedData {
     { "command": "conda|mamba|micromamba run", "options_with_value": ["-n", "--name", "-p", "--prefix", "--cwd"] },
     { "command": "bundle exec", "options_with_value": ["--gemfile"] }
   ],
+  "task_runners": [
+    { "command": "make|gmake", "format": "make", "files": ["GNUmakefile", "makefile", "Makefile"],
+      "file_options": ["-f", "--file", "--makefile"], "directory_options": ["-C", "--directory"],
+      "options_with_value": ["-I", "--include-dir", "-o", "--old-file", "--assume-old", "-W", "--what-if", "--new-file", "--assume-new", "--eval"],
+      "no_run_options": ["-n", "--just-print", "--dry-run", "--recon", "-q", "--question", "-v", "--version", "-h", "--help"],
+      "default_task": true, "all_positionals": true },
+    { "command": "npm run|run-script|rum|urn", "format": "package-scripts", "files": ["package.json"], "search_parents": true,
+      "directory_options": ["--prefix", "-C"], "options_with_value": ["-w", "--workspace"], "pre_post": true },
+    { "command": "npm|yarn|pnpm test|tst|t", "format": "package-scripts", "files": ["package.json"], "search_parents": true,
+      "directory_options": ["--prefix", "--cwd", "-C", "--dir"], "task": "test", "pre_post": true },
+    { "command": "npm|yarn|pnpm start", "format": "package-scripts", "files": ["package.json"], "search_parents": true,
+      "directory_options": ["--prefix", "--cwd", "-C", "--dir"], "task": "start", "pre_post": true },
+    { "command": "npm|yarn stop", "format": "package-scripts", "files": ["package.json"], "search_parents": true,
+      "directory_options": ["--prefix", "--cwd"], "task": "stop", "pre_post": true },
+    { "command": "npm restart", "format": "package-scripts", "files": ["package.json"], "search_parents": true,
+      "directory_options": ["--prefix"], "task": "restart", "pre_post": true },
+    { "command": "yarn run", "format": "package-scripts", "files": ["package.json"], "search_parents": true,
+      "directory_options": ["--cwd"], "pre_post": true },
+    { "command": "pnpm run|run-script", "format": "package-scripts", "files": ["package.json"], "search_parents": true,
+      "directory_options": ["-C", "--dir"], "options_with_value": ["-F", "--filter"] },
+    { "command": "bun run", "format": "package-scripts", "files": ["package.json"], "search_parents": true,
+      "directory_options": ["--cwd"], "options_with_value": ["--env-file", "-r", "--preload", "--config", "-c"], "pre_post": true },
+    { "command": "yarn", "format": "package-scripts", "files": ["package.json"], "search_parents": true,
+      "directory_options": ["--cwd"], "pre_post": true,
+      "ignored_tasks": ["add", "install", "remove", "upgrade", "up", "info", "init", "link", "unlink", "publish", "pack", "why", "outdated", "audit", "cache", "config", "dlx", "exec", "create", "global", "list", "bin", "node", "workspace", "workspaces", "plugin", "set", "version"] },
+    { "command": "pnpm", "format": "package-scripts", "files": ["package.json"], "search_parents": true,
+      "directory_options": ["-C", "--dir"], "options_with_value": ["-F", "--filter"],
+      "ignored_tasks": ["add", "install", "i", "remove", "rm", "update", "up", "info", "init", "link", "unlink", "publish", "pack", "why", "outdated", "audit", "store", "config", "dlx", "exec", "create", "list", "ls", "bin", "env", "import", "patch", "rebuild", "prune", "setup"] },
+    { "command": "bun", "format": "package-scripts", "files": ["package.json"], "search_parents": true,
+      "directory_options": ["--cwd"], "options_with_value": ["--env-file", "-r", "--preload", "--config", "-c"], "pre_post": true,
+      "ignored_tasks": ["run", "test", "x", "install", "i", "add", "a", "remove", "rm", "update", "upgrade", "link", "unlink", "pm", "init", "create", "build", "outdated", "publish", "patch", "audit", "info", "repl", "exec"] },
+    { "command": "just", "format": "just", "files": ["justfile", "Justfile", ".justfile", "JUSTFILE"], "search_parents": true,
+      "file_options": ["-f", "--justfile"], "directory_options": ["-d", "--working-directory"],
+      "options_with_value": ["--set", "--shell", "--shell-arg", "--color", "--dotenv-filename", "-E", "--dotenv-path", "--chooser", "--command-color", "--list-heading", "--list-prefix", "--timestamp-format"],
+      "no_run_options": ["-l", "--list", "--summary", "-s", "--show", "-n", "--dry-run", "--evaluate", "--dump", "--fmt", "--init", "-e", "--edit", "--variables", "--choose", "--completions", "--groups", "-h", "--help", "-V", "--version", "--man", "--changelog"],
+      "default_task": true }
+  ],
+  "script_rules": ["script.*"],
   "languages": [
     {
       "id": "shell",
@@ -772,6 +810,40 @@ enum EmbeddedData {
         { "names": ["Start-Process", "saps"], "shape": "program" }
       ],
       "native_file_operations": ["Remove-Item", "rm", "del", "Move-Item", "Rename-Item"]
+    },
+    {
+      "id": "notebook",
+      "name": "Jupyter notebook",
+      "kind": "notebook",
+      "extensions": [".ipynb"],
+      "shebangs": [],
+      "interpreters": [
+        { "command": "papermill", "options_with_value": ["-p", "--parameters", "-r", "--parameters_raw", "-f", "--parameters_file", "-y", "--parameters_yaml", "-b", "--parameters_base64", "-k", "--kernel", "-l", "--language", "--cwd", "--engine", "--log-level", "--start-timeout", "--execution-timeout"], "stop_options": ["--prepare-only"] },
+        { "command": "jupyter execute", "options_with_value": ["--kernel_name", "--output"] },
+        { "command": "jupyter-execute", "options_with_value": ["--kernel_name", "--output"] },
+        { "command": "jupyter nbconvert", "options_with_value": ["--to", "--output", "--output-dir", "--template", "--config"], "required_options": ["--execute"] },
+        { "command": "jupyter-nbconvert", "options_with_value": ["--to", "--output", "--output-dir", "--template", "--config"], "required_options": ["--execute"] }
+      ],
+      "notebook": {
+        "default_language": "python",
+        "shell_cell_magics": ["%%bash", "%%sh", "%%zsh", "%%script bash", "%%script sh", "%%script zsh", "%%system", "%%sx"],
+        "code_cell_magics": ["%%time", "%%timeit", "%%capture", "%%prun", "%%debug"],
+        "shell_line_magics": ["!", "%system", "%sx"],
+        "command_line_magics": ["%pip", "%conda", "%mamba", "%micromamba", "%uv"]
+      }
+    },
+    {
+      "id": "generic",
+      "name": "Unknown language",
+      "kind": "generic",
+      "extensions": [],
+      "shebangs": [],
+      "interpreters": [],
+      "strings": [
+        { "open": "\"", "escape": "\\" },
+        { "open": "'", "escape": "\\" },
+        { "open": "`", "escape": "\\" }
+      ]
     }
   ]
 }

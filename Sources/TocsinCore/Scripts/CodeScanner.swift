@@ -15,6 +15,7 @@ struct CompiledLanguage: Sendable {
     let imports: [String: ImportSyntax]
     let wrappers: Set<String>
     let nullValues: Set<String>
+    let fileOperations: Set<String>
 
     struct MarkerPair: Sendable {
         let open: [Unicode.Scalar]
@@ -91,6 +92,7 @@ struct CompiledLanguage: Sendable {
         self.imports = imports
         wrappers = Set((syntax.wrappers ?? []).map(CompiledLanguage.normalizedName))
         nullValues = Set(syntax.nullValues ?? [])
+        fileOperations = Set((syntax.nativeFileOperations ?? []).map(CompiledLanguage.normalizedName))
     }
 
     /// A call name with `::` and `->` written as `.`.
