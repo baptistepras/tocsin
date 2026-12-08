@@ -22,6 +22,9 @@ let package = Package(
         // Classifier timings for scripts/bench_inspect.py; not shipped.
         .executableTarget(name: "tocsin-bench", dependencies: ["TocsinCore"]),
 
+        // Journal writers run as separate processes by the concurrency test; not shipped.
+        .executableTarget(name: "tocsin-stress", dependencies: ["TocsinCore"]),
+
         // Foundation for tests without the missing CLT overlay (see TestSupport.swift).
         .target(name: "TocsinTestSupport", path: "Tests/TocsinTestSupport"),
 
