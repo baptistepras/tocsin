@@ -18,9 +18,12 @@ endif
 build: embed
 	$(SWIFT) build --configuration $(CONFIG)
 
-# Unit tests (Swift Testing).
+# Unit tests (Swift Testing), including the corpus in Tests/corpus (one "expected_level" per case).
 test: embed
 	$(SWIFT) test $(TEST_FLAGS)
+	@printf 'Corpus: %s cases in %s files\n' \
+		"$$(cat Tests/corpus/*.json | grep -o '"expected_level"' | wc -l | tr -d ' ')" \
+		"$$(ls Tests/corpus/*.json | wc -l | tr -d ' ')"
 
 # Regenerate the Swift copy of Data/*.json compiled into TocsinCore.
 embed:
