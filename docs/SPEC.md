@@ -409,7 +409,7 @@ Prepare everything for a **public** repository, then give me the commands to run
 ## 17. Known limitations to document
 
 - Tocsin sees the command text, not what a script does internally (`python script.py` that deletes files is only yellow).
-- Paths built in variables or computed at runtime may not be resolved. **(amended)** `cd` is followed through a command line (`cd /tmp && rm x` reads `/tmp/x`), but it is not scoped to subshells, and after `cd "$DIR"` relative paths are unknown. A symlink created earlier in the same command line is not seen.
+- Paths built in variables or computed at runtime may not be resolved. **(amended)** `cd` is followed through a command line (`cd /tmp && rm x` reads `/tmp/x`), but it is not scoped to subshells, and after `cd "$DIR"` relative paths are unknown. A symlink created earlier in the same command line is not seen. **(amended)** A quoted `~` is literal text, as in the shell. An unquoted `~` right after `name=` (`dd of=~/x`) is read as the home folder, as bash does even though zsh does not.
 - Rules are heuristics and will need tuning over the first days; the "Test a command" field and the editable rules exist for that.
 - Only Claude Code's tool calls are seen, not commands I type in my own terminals.
 - Script inspection (5.9 to 5.11) is static analysis only. It sees literal commands; commands built at runtime, obfuscated code, code reached through more than one level of imports, files above 1 MB, compiled binaries and native file operations (unless their rule is enabled) are not fully analyzed.

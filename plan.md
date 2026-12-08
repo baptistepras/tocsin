@@ -151,6 +151,8 @@ scripts/                   helper scripts (data embedding, hook probe, unhook, i
 
 ### 2.5 Language-agnostic test corpus
 
+**Status:** done. 597 cases in 8 files (`Tests/corpus/README.md` documents the format). Each file has a `defaults` block (cwd, env, `fs` as a list of paths where a trailing `/` marks a folder, symlinks) that its cases can override or extend, and cases may also give `unexpected_rules`, `expected_sudo` and `expected_journal`. Every default simple rule is named by at least one case. `smart.possible-command` and `smart.native-file-operations` wait for phase 3. The corpus found two bugs, now fixed: a quoted `~` was expanded (`touch '~/x'` creates `./~/x`), and `${TMPDIR}x` lost the trailing slash macOS puts in `$TMPDIR`. An unquoted `~` right after `name=` (`dd of=~/x`) is read as the home folder, as bash does (zsh does not), which is the cautious reading.
+
 - **Goal:** the large JSON corpus of SPEC 14, and a Swift runner for it.
 - **Format:** `{ "id", "command" | "tool", "cwd", "project_root", "fs": {existing files}, "symlinks": {link: target}, "env": {"HOME", "TMPDIR"}, "allowlist": […], "expected_level", "expected_rules": […] }`, with the file-system state described in data so that another port can replay it.
 - **Files:** `Tests/corpus/*.json`, `Tests/corpus/README.md`, `Tests/TocsinCoreTests/CorpusTests.swift`.
