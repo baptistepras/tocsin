@@ -14,7 +14,7 @@ The design reference is [docs/SPEC.md](docs/SPEC.md). This plan says in which or
 
 ### Consequences of building with the Command Line Tools only
 
-- **Tests use Swift Testing** (`import Testing`). The CLT ship `Testing.framework` but not `XCTest`.
+- **Tests use Swift Testing** (`import Testing`). The CLT ship `Testing.framework` but not `XCTest`. Two workarounds, found in step 1.1: the `Makefile` passes the CLT framework path to `swift test`, and test files get Foundation through `@testable import TocsinTestSupport`, because the CLT lack the `_Testing_Foundation` module that a direct `import Foundation` would load.
 - **Localization uses `Localizable.strings`** (`en.lproj`, `fr.lproj`) instead of a String Catalog, which needs Xcode's `xcstringstool` (SPEC 10.1, amended).
 - **No asset catalog.** The app icon is an `.icns` built with `iconutil` from PNGs, and the bundle is assembled by the `Makefile`.
 - **No Instruments.** The performance check (7.3) uses `ps`, `top`, `footprint` and a small timing harness.

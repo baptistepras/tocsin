@@ -18,6 +18,8 @@ make test    # unit tests and the JSON test corpus
 make app     # assemble Tocsin.app (ad hoc signed)
 ```
 
+Tests use Swift Testing. In test files, write `@testable import TocsinTestSupport` instead of `import Foundation`. With the Command Line Tools alone, a direct `import Foundation` next to `import Testing` fails to compile, because the CLT do not ship the `_Testing_Foundation` module (see `Tests/TocsinTestSupport/TestSupport.swift`).
+
 The classifier is tested against a language-agnostic corpus in `Tests/corpus/`. Each case gives a command, a working directory, a project root and the expected level and rule ids. If you fix a misclassification, add the case that shows it.
 
 ## Code style
