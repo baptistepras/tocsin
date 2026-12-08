@@ -15,6 +15,7 @@ Requirements: macOS 14 or later and the Xcode Command Line Tools. Xcode is not n
 ```sh
 make build   # build everything
 make test    # unit tests and the JSON test corpus
+make bench   # time script inspection in a release build (needs python3)
 make app     # assemble Tocsin.app (ad hoc signed)
 ```
 

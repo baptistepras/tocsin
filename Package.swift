@@ -19,6 +19,9 @@ let package = Package(
         // macOS app (banners, main window, settings).
         .executableTarget(name: "Tocsin", dependencies: ["TocsinCore"]),
 
+        // Classifier timings for scripts/bench_inspect.py; not shipped.
+        .executableTarget(name: "tocsin-bench", dependencies: ["TocsinCore"]),
+
         // Foundation for tests without the missing CLT overlay (see TestSupport.swift).
         .target(name: "TocsinTestSupport", path: "Tests/TocsinTestSupport"),
 

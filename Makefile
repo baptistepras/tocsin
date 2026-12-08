@@ -12,7 +12,7 @@ TEST_FLAGS := -Xswiftc -F -Xswiftc "$(CLT_FRAMEWORKS)" \
               -Xlinker -rpath -Xlinker "$(CLT_FRAMEWORKS)"
 endif
 
-.PHONY: build test embed clean
+.PHONY: build test bench embed clean
 
 # Compile every target (CONFIG=release for an optimized build).
 build: embed
@@ -24,6 +24,11 @@ test: embed
 	@printf 'Corpus: %s cases in %s files\n' \
 		"$$(cat Tests/corpus/*.json | grep -o '"expected_level"' | wc -l | tr -d ' ')" \
 		"$$(ls Tests/corpus/*.json | wc -l | tr -d ' ')"
+
+# Time script inspection on typical scripts in a release build (SPEC 5.11: under 10 ms each).
+bench: embed
+	$(SWIFT) build --configuration release --product tocsin-bench
+	python3 scripts/bench_inspect.py .build/release/tocsin-bench
 
 # Regenerate the Swift copy of Data/*.json compiled into TocsinCore.
 embed:
