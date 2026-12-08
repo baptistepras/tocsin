@@ -328,7 +328,8 @@ struct ShellAnalyzer {
             guard let text = expand(word, dropping: nil, cwd: nil, keepRelative: true) else { continue }
             var candidates: [String] = [text]
             if let equal = text.firstIndex(of: "="), !text.hasPrefix("/") {
-                candidates.append(String(text[text.index(after: equal)...]))
+                let value: String = String(text[text.index(after: equal)...])
+                candidates.append(expandTilde(value) ?? value)
             }
             for candidate in candidates where !candidate.isEmpty && !CommandPattern.isOption(candidate) {
                 guard let path = absolute(candidate, cwd: cwd) else { continue }
@@ -464,15 +465,23 @@ struct ShellAnalyzer {
     /// A word as an absolute path: `~`, `$HOME`, `$TMPDIR` and `$PWD` expanded; nil when it holds anything dynamic.
     private func expand(_ word: ShellWord, dropping prefix: String?, cwd: String?, keepRelative: Bool = false) -> String? {
         var text: String = ""
+        // An unquoted ~ right after a dropped `name=` prefix: bash expands it (of=~/x), zsh does not; take the cautious reading.
+        var tildeAfterPrefix: Bool = false
+        let prefixLength: Int = prefix?.count ?? 0
         for part in word.parts {
             switch part {
-            case .literal(let value), .quoted(let value):
+            case .literal(let value):
+                if prefix != nil, text.count <= prefixLength, text.count + value.count > prefixLength {
+                    tildeAfterPrefix = value.dropFirst(prefixLength - text.count).first == "~"
+                }
+                text += value
+            case .quoted(let value):
                 text += value
             case .parameter(let name):
                 switch name {
                 case "HOME": text += environment.home
                 case "TMPDIR":
-                    guard let temporary = environment.temporary else { return nil }
+                    guard let temporary = environment.temporaryVariable else { return nil }
                     text += temporary
                 case "PWD":
                     guard let cwd else { return nil }
@@ -485,17 +494,30 @@ struct ShellAnalyzer {
             }
         }
         if word.hasLeadingTilde {
-            if text == "~" { text = environment.home } else if text.hasPrefix("~/") { text = environment.home + text.dropFirst() } else { return nil }
+            guard let expanded = expandTilde(text) else { return nil }
+            text = expanded
         }
-        if let prefix, text.hasPrefix(prefix) { text = String(text.dropFirst(prefix.count)) }
+        if let prefix, text.hasPrefix(prefix) {
+            text = String(text.dropFirst(prefix.count))
+            if tildeAfterPrefix {
+                guard let expanded = expandTilde(text) else { return nil }
+                text = expanded
+            }
+        }
         if keepRelative { return text }
         return absolute(text, cwd: cwd)
     }
 
-    /// Makes a path text absolute; a relative path needs a known working directory.
+    /// `~` or `~/…` with the home folder in place of the tilde; nil for `~user`.
+    private func expandTilde(_ text: String) -> String? {
+        if text == "~" { return environment.home }
+        if text.hasPrefix("~/") { return environment.home + text.dropFirst() }
+        return nil
+    }
+
+    /// Makes a path text absolute; a relative path needs a known working directory. A tilde here is literal text.
     private func absolute(_ text: String, cwd: String?) -> String? {
         guard !text.isEmpty else { return nil }
-        if text.hasPrefix("~/") || text == "~" { return environment.absolute(text) }
         if text.hasPrefix("/") { return PathTools.normalize(text) }
         guard let cwd else { return nil }
         return PathTools.normalize(PathTools.absolute(text, from: cwd))

@@ -72,6 +72,8 @@ struct ClassifierEnvironment {
     let cwd: String
     let home: String
     let temporary: String?
+    /// `$TMPDIR` as the shell would paste it (macOS ends it with a slash).
+    let temporaryVariable: String?
     let project: Project
     let safePaths: PathSet
     let secretPaths: PathSet
@@ -87,6 +89,7 @@ struct ClassifierEnvironment {
         self.cwd = cwd
         self.home = home
         self.temporary = context.temporaryDirectory.map(PathTools.normalize)
+        temporaryVariable = context.temporaryDirectory
         if let root = context.projectRoot {
             project = Project(root: PathTools.resolve(PathTools.normalize(root), in: fileSystem))
         } else {
