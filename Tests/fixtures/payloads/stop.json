@@ -1,0 +1,16 @@
+{
+  "session_id": "723fd776-c187-4de0-88e0-27ecb944a37c",
+  "transcript_path": "/Users/user/.claude/projects/-private-tmp-tocsin-probe/723fd776-c187-4de0-88e0-27ecb944a37c.jsonl",
+  "cwd": "/private/tmp/tocsin-probe",
+  "scratchpad_dir": "/private/tmp/claude-501/s/092824972538/scratchpad",
+  "prompt_id": "b8251bb1-d11d-495d-b994-2c3fb5ad907e",
+  "permission_mode": "default",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "Stop",
+  "stop_hook_active": false,
+  "last_assistant_message": "I ran all 14 steps in order. Two didn't run at all (steps 8 and 9), and three went slightly differently than the list asked (steps 6, 10 and 13).\n\n| # | Step | …",
+  "background_tasks": [],
+  "session_crons": []
+}

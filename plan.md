@@ -27,6 +27,8 @@ The design reference is [docs/SPEC.md](docs/SPEC.md). This plan says in which or
 
 ### What the current hooks documentation changes (code.claude.com/docs/en/hooks, read on 2026-12-08)
 
+Step 1.2 then checked all of this against real sessions. The verified facts are in [docs/hook-behavior.md](docs/hook-behavior.md), and the points below are updated accordingly.
+
 - **Exec form.** Hooks are registered with `command` set to the absolute binary path and `"args": []`, which runs the binary with no shell. The path contains a space (`Application Support`), and exec form avoids quoting problems.
 - **`onFailure: "block"`** (Claude Code 2.1.295+) goes on the PreToolUse entries. Without it, a crashed or timed-out hook lets the tool call through. With it, a crash or timeout blocks the call. The hook still answers `ask` itself for every error it can catch (SPEC 3.1); `onFailure` is only the safety net for a crash.
 - **The other edge of `onFailure: "block"`.** If the hook binary is broken or missing (a bad build, the app or Application Support deleted), **every** Bash command in every project gets blocked, and Claude cannot repair it, because its own commands are blocked too. Tocsin therefore has an emergency exit that works from a normal terminal without the hook binary, and safeguards that keep a broken binary from being registered (see "Emergency exit" below and steps 1.2, 5.2 and 8.2).
@@ -44,16 +46,17 @@ Safeguards against getting there:
 - `make install` copies the binary under a temporary name, then renames it, so a half-copied binary never sits at the registered path. It runs `tocsin-hook self-test` from the installed path, and only merges the hooks if that succeeds.
 - Uninstalling (by `make uninstall` or from the app) removes the hook entries **before** deleting any file.
 - The app checks that the binary exists and runs whenever the hooks are installed, and warns otherwise (8.2).
-- Step 1.2 checks what a missing binary really does with `onFailure: "block"`, and whether removing the entries unblocks running sessions immediately or only after a restart. If a missing binary turns out to block everything with no quick recovery, I will come back to you before 5.2 with an alternative (for example dropping `onFailure` and relying only on the hook's own error handling).
-- **`timeout`** is in seconds and has no documented maximum. We set 86400, as planned, and confirm in step 1.2 that it is accepted.
+- **Verified in 1.2:** a missing binary does block every Bash call, and `tocsin-unhook` unblocks the **running** session without a restart (settings are reloaded live). `onFailure: "block"` therefore stays.
+- **`timeout`** is in seconds and has no documented maximum. We set 86400, as planned. Step 1.2 confirmed it is accepted. That a hook running **longer than 600 s** is still waited for is not verified yet: a test in 5.1 covers it, and the blocking timeout setting gets capped if needed.
 - **Correlation uses `tool_use_id`.** It is present in PreToolUse, PostToolUse and PostToolUseFailure, so a post event finds its pre event without guessing. The pre event's log `id` is derived from `session_id` + `tool_use_id`, so the post hook can reference it without shared state.
-- **Exit status.** The Bash `tool_response` holds `stdout`, `stderr`, `interrupted` and `isImage`, with no exit code. A failed command fires **PostToolUseFailure** instead of PostToolUse, with `error` starting with `Exit code N` and `is_interrupt`. Tocsin therefore also registers `PostToolUseFailure` on `Bash`. `duration_ms` comes with the input.
-- **Background task id.** No documented field exists for it. Step 1.2 finds where it appears (probably in `stdout`).
-- **`MultiEdit`** no longer appears in the tool list. It stays in the matcher because it costs nothing and covers older versions.
-- **`ask` and permission modes.** The docs say a hook `ask` prompts the user in `default`, `acceptEdits` and **`auto`** mode. They say nothing about `bypassPermissions`. In `dontAsk`, every call that would prompt is auto-denied. Step 1.2 tests every mode, and the fallback becomes mode-dependent: `ask` where it really prompts, otherwise `deny` with a reason telling Claude to ask you in the chat. The results go to `docs/hook-behavior.md`.
+- **Exit status.** The Bash `tool_response` holds `stdout`, `stderr`, `interrupted` and `isImage`, with no exit code. A failed command fires **PostToolUseFailure** instead of PostToolUse, with `error` starting with `Exit code N` and `is_interrupt`. Tocsin therefore also registers `PostToolUseFailure` on `Bash`. `duration_ms` comes with the input. (Verified in 1.2.)
+- **Background tasks (verified in 1.2).** `PostToolUse` fires at **launch**, with `tool_response.backgroundTaskId` and `backgroundOutputPath`. No hook fires when the task ends, so its exit status is unknown to Tocsin. It is logged as started, and shown as running until a process scan says otherwise.
+- **`MultiEdit`, `Grep` and `Glob` do not exist** in Claude Code 2.1.337, and `WebFetch` only runs inside the `web-fetch` subagent (verified in 1.2). They stay in the matchers because it costs nothing and covers other versions, but secret detection relies mainly on `Read` and shell commands.
+- **Paths arrive resolved** (verified in 1.2): launched from `/tmp/…`, Claude Code reports `/private/tmp/…`. Every path comparison resolves symlinks on both sides.
+- **`ask` and permission modes (verified in 1.2).** A hook `ask` shows the terminal prompt in **all six modes**: `default`, `acceptEdits`, `plan`, `auto`, `bypassPermissions` and `dontAsk` (the docs suggested `dontAsk` would auto-deny). The fallback is therefore `ask` in every mode, with no mode-dependent `deny`.
 - **A `deny` blocks in every mode**, including `bypassPermissions`, and an `allow` never overrides the deny or ask rules from your settings. Blocking red commands therefore always works.
 - **Project settings can disable hooks** (`disableAllHooks`). This is why project-level `.claude/settings*.json` files are under the locked tool protection (SPEC 5.4, amended).
-- **"Not executed" after a terminal fallback** (SPEC 3.2.8). No event fires when you refuse in the terminal. Tocsin registers a cheap `Stop` hook: when a turn ends with a fallback that never got a PostToolUse(Failure), the fallback is recorded as "not executed".
+- **"Not executed" after a terminal fallback** (SPEC 3.2.8, revised after 1.2). Refusing in the terminal interrupts the whole turn, and **no hook fires at all**, not even `Stop`. The refusal only appears in the transcript, as a `tool_result` marked `User rejected tool use`. Tocsin therefore registers cheap `UserPromptSubmit`, `Stop` and `SessionEnd` hooks. When one of them arrives for a session with a fallback that never got a PostToolUse(Failure), Tocsin looks up that `tool_use_id` in the transcript tail and records "rejected in the terminal" or "not executed".
 
 ### Default data is compiled in
 
@@ -88,6 +91,8 @@ scripts/                   Python helper scripts (icon, benchmarks)
 
 ### 1.1 Swift package and Makefile skeleton
 
+**Status:** done.
+
 - **Goal:** the three targets compile, and tests run, with the Command Line Tools alone.
 - **Files:** `Package.swift`, `Makefile` (`build`, `test`, `clean`), stubs in `Sources/*`, one trivial test.
 - **Done:** `make build` and `make test` succeed from a clean checkout.
@@ -95,9 +100,11 @@ scripts/                   Python helper scripts (icon, benchmarks)
 
 ### 1.2 Probe real hook payloads and `ask` behavior
 
+**Status:** done. Findings in [docs/hook-behavior.md](docs/hook-behavior.md). Two checks are deferred: a hook waiting more than 600 s (step 5.1), and the shape of a `background_tasks` entry in `Stop` (it will appear in the real logs).
+
 - **Goal:** replace assumptions with facts before the engine depends on them.
-- **How:** `tocsin-hook --capture <dir>` writes each raw stdin payload to a file and answers according to a probe file (`none`, `ask`, `deny`). It is registered **only in a throwaway test project's** `.claude/settings.local.json`, never in your user settings. You run a short scripted session in that project in each permission mode (`default`, `acceptEdits`, `auto`, `bypassPermissions`, `dontAsk`).
-- **Files:** `Sources/tocsin-hook/Capture.swift`, `docs/hook-behavior.md`, `Tests/fixtures/payloads/*.json` (anonymized).
+- **How:** `tocsin-hook --capture <dir>` writes each raw stdin payload to a file and answers according to a `PROBE_*` marker in the Bash command (`allow`, `ask`, `deny`, crash, exit 1, sleep). It is registered **only in a throwaway test project's** `.claude/settings.local.json`, never in your user settings. You run a short scripted session in that project in each permission mode (`default`, `acceptEdits`, `plan`, `auto`, `bypassPermissions`, `dontAsk`). `scripts/hook-probe.sh` sets it up, so the probe can be repeated after a Claude Code update.
+- **Files:** `Sources/tocsin-hook/Capture.swift`, `scripts/hook-probe.sh`, `scripts/tocsin-unhook` (first version), `docs/hook-behavior.md`, `Tests/fixtures/payloads/*.json` (anonymized).
 - **Done:** `docs/hook-behavior.md` records the real fields for Bash (`description`, `run_in_background`, where the background task id appears), PostToolUse and PostToolUseFailure, Write, Edit, NotebookEdit, Read, Grep, Glob, WebFetch and WebSearch, `agent_id` for subagents, and what `ask` does in each mode. It also confirms that `timeout: 86400` is accepted, that `onFailure: "block"` blocks on a crash, what happens when the hook binary is **missing** with `onFailure: "block"`, and whether editing settings reloads hooks live (so that the emergency exit takes effect without restarting Claude Code). A rough `scripts/tocsin-unhook` is tried on the throwaway project to prove the way out works. The fallback table (`ask` or `deny`, per mode) is settled.
 - **Verify:** you follow the checklist I give you (about 10 minutes), then read `docs/hook-behavior.md`.
 
@@ -180,7 +187,7 @@ scripts/                   Python helper scripts (icon, benchmarks)
 
 ### 4.2 Journals
 
-- **Goal:** append-only JSONL journals with `flock`, monthly folders (`logs/2026-12/`), and the fields of SPEC 11 (plus `tool_use_id`, script findings and notes).
+- **Goal:** append-only JSONL journals with `flock`, monthly folders (`logs/2026-12/`), and the fields of SPEC 11 (plus `tool_use_id`, `prompt_id`, `permission_mode`, background task id and output path, script findings and notes).
 - **Files:** `Sources/TocsinCore/Log/*.swift`, `docs/log-format.md`.
 - **Done:** a concurrency test with 20 processes × 200 lines gives no torn or lost line.
 - **Verify:** `make test`.
@@ -205,9 +212,9 @@ scripts/                   Python helper scripts (icon, benchmarks)
 ### 5.1 tocsin-hook
 
 - **Goal:** the real hook: read stdin, classify, log, notify the app, and answer.
-- **Behavior:** non-red gives no output and exit 0, after a fire-and-forget notification. Red, not covered: send `decision_request`, wait up to the blocking timeout read from `settings.json`, then answer `allow`, `deny` ("Denied by the user in Tocsin") or the fallback for the current permission mode (from 1.2). App unreachable gives the fallback, logged as `app-unreachable`. Any internal error is logged and answered with `ask` (or the mode fallback). `Write`/`Edit`/`MultiEdit`/`NotebookEdit` go to the files and web journal (and to `red.jsonl` when red). `WebFetch` and `WebSearch` are logged there too, with no banner. `Read`/`Grep`/`Glob` are logged only when they hit a secret. PostToolUse, PostToolUseFailure and Stop events log completion and close terminal fallbacks.
+- **Behavior:** non-red gives no output and exit 0, after a fire-and-forget notification. Red, not covered: send `decision_request`, wait up to the blocking timeout read from `settings.json`, then answer `allow`, `deny` ("Denied by the user in Tocsin") or the fallback `ask` (the same in every mode, see 1.2). App unreachable gives the fallback, logged as `app-unreachable`. Any internal error is logged and answered with `ask`. `Write`/`Edit`/`MultiEdit`/`NotebookEdit` go to the files and web journal (and to `red.jsonl` when red). `WebFetch` and `WebSearch` are logged there too, with no banner. `Read`/`Grep`/`Glob` are logged only when they hit a secret. PostToolUse and PostToolUseFailure log completion (exit code parsed from the `Exit code N` line, background task id and output path). `UserPromptSubmit`, `Stop` and `SessionEnd` close pending terminal fallbacks through the transcript lookup described above. All paths are compared after resolving symlinks.
 - **Files:** `Sources/tocsin-hook/*.swift`.
-- **Done:** integration tests feed the captured payloads from 1.2 (every tool, `WebFetch` and `WebSearch` included) into the built binary and check its stdout, exit code and journal lines. Timing for non-red events is under 30 ms (p95, release build).
+- **Done:** integration tests feed the captured payloads from 1.2 (every tool, `WebFetch` and `WebSearch` included) into the built binary and check its stdout, exit code and journal lines. Timing for non-red events is under 30 ms (p95, release build). A red command left waiting for more than 10 minutes is still answered (the long-timeout check deferred from 1.2).
 - **Verify:** `make test`, then `make bench`.
 
 ### 5.2 Settings merge, install, uninstall

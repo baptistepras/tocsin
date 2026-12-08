@@ -1,0 +1,20 @@
+{
+  "session_id": "723fd776-c187-4de0-88e0-27ecb944a37c",
+  "transcript_path": "/Users/user/.claude/projects/-private-tmp-tocsin-probe/723fd776-c187-4de0-88e0-27ecb944a37c.jsonl",
+  "cwd": "/private/tmp/tocsin-probe",
+  "scratchpad_dir": "/private/tmp/claude-501/s/092824972538/scratchpad",
+  "prompt_id": "b8251bb1-d11d-495d-b994-2c3fb5ad907e",
+  "permission_mode": "default",
+  "agent_id": "a102852a028b27113",
+  "agent_type": "web-fetch",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "WebFetch",
+  "tool_input": {
+    "url": "https://example.com",
+    "prompt": "What is the page title (the <title> tag or main heading), and what is the text of the page summarized in one sentence? Report the title exactly as written."
+  },
+  "tool_use_id": "toolu_01BFx64XNDtFFG6hitNtzhCq"
+}

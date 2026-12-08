@@ -1,0 +1,18 @@
+{
+  "session_id": "6984f349-9772-4f3d-94ef-5d1e74fcb9f8",
+  "transcript_path": "/Users/user/.claude/projects/-private-tmp-tocsin-probe/6984f349-9772-4f3d-94ef-5d1e74fcb9f8.jsonl",
+  "cwd": "/private/tmp/tocsin-probe",
+  "scratchpad_dir": "/private/tmp/claude-501/s/316509004042/scratchpad",
+  "prompt_id": "85d73ffc-0bfb-42d0-895e-0b31f705f6d2",
+  "permission_mode": "acceptEdits",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Bash",
+  "tool_input": {
+    "command": "echo PROBE_ASK",
+    "description": "Print a probe string"
+  },
+  "tool_use_id": "toolu_01WAQu8Lbe1eDCuSXz9FVsBz"
+}

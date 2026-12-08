@@ -74,7 +74,7 @@ Why the hook is compiled Swift and not Python: it starts in a few milliseconds, 
 - Register hooks in the **user-level** `~/.claude/settings.json`, so they cover every terminal and every project. The installer must **merge** the entries without touching other settings, make a timestamped backup first, and show me what changed. The uninstaller removes only Tocsin's entries.
 - Events and matchers:
   - `PreToolUse` on `Bash`: classify, log, and block if red.
-  - `PostToolUse` on `Bash`: log completion (exit status, duration, background shell id if any).
+  - `PostToolUse` on `Bash`: log completion (exit status, duration, background shell id if any). **(amended)** Also `PostToolUseFailure` on `Bash`, since a failed command fires that event instead and only it carries the exit code. Also `UserPromptSubmit`, `Stop` and `SessionEnd`, used to resolve terminal fallbacks (3.2.8).
   - `PreToolUse` on `Write|Edit|MultiEdit|NotebookEdit`: log to the files journal; red if the path is outside the project (see 5.6) or protected (see 5.4).
   - `PreToolUse` on `Read|Grep|Glob`: only act if the target is a secret (see 5.7). Do not log ordinary reads; that would be too noisy.
   - `PreToolUse` on `WebFetch|WebSearch`: log to the files and web journal, no banner.
@@ -91,8 +91,8 @@ Why the hook is compiled Swift and not Python: it starts in a few milliseconds, 
 4. Allow: the hook returns `permissionDecision: "allow"`. Deny: it returns `"deny"` with a reason that Claude will see ("Denied by the user in Tocsin").
 5. **Timeout** (my setting, default 2 min, 0 = as long as possible): the hook returns `"ask"`, so Claude Code falls back to its own prompt in the terminal. The banner turns grey ("Answer in the terminal"), then goes to the badge and history.
 6. **App not running:** same fallback (`"ask"`), and the log records that the app was unreachable.
-7. **Verify** how `"ask"` behaves in Claude Code's auto and bypass permission modes. If it does not prompt me there, the fallback must be `"deny"` with a reason telling Claude to ask me directly in the chat. Document what you found.
-8. If I answer in the terminal after a fallback, record the outcome when the matching `PostToolUse` arrives (or record "not executed" otherwise).
+7. **(amended, verified)** `"ask"` shows the terminal prompt in every permission mode, auto and bypass included (see `docs/hook-behavior.md`), so the fallback stays `"ask"` everywhere. Original text: verify how `"ask"` behaves in Claude Code's auto and bypass permission modes. If it does not prompt me there, the fallback must be `"deny"` with a reason telling Claude to ask me directly in the chat. Document what you found.
+8. If I answer in the terminal after a fallback, record the outcome when the matching `PostToolUse` arrives (or record "not executed" otherwise). **(amended)** A refusal in the terminal fires no hook at all. It is detected at the session's next `UserPromptSubmit`, `Stop` or `SessionEnd`, from the transcript.
 
 Several red commands can wait at the same time (parallel tool calls, several terminals). Each has its own banner and its own decision.
 

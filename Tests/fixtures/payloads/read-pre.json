@@ -1,0 +1,17 @@
+{
+  "session_id": "723fd776-c187-4de0-88e0-27ecb944a37c",
+  "transcript_path": "/Users/user/.claude/projects/-private-tmp-tocsin-probe/723fd776-c187-4de0-88e0-27ecb944a37c.jsonl",
+  "cwd": "/private/tmp/tocsin-probe",
+  "scratchpad_dir": "/private/tmp/claude-501/s/092824972538/scratchpad",
+  "prompt_id": "b8251bb1-d11d-495d-b994-2c3fb5ad907e",
+  "permission_mode": "default",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Read",
+  "tool_input": {
+    "file_path": "/private/tmp/tocsin-probe/notes.txt"
+  },
+  "tool_use_id": "toolu_018XHvX19yXJtxvcRiq2Pcsd"
+}
