@@ -69,6 +69,8 @@ public struct JournalEntry: Codable, Sendable, Equatable {
         case terminal
         /// The hook failed internally and answered `ask`.
         case hookError = "hook-error"
+        /// Protections are off: the red call did not wait, and Claude Code's own permissions decided.
+        case protectionsOff = "protections-off"
     }
 
     enum CodingKeys: String, CodingKey {

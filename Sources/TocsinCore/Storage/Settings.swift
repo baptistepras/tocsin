@@ -20,6 +20,9 @@ public struct Settings: Codable, Sendable, Equatable {
     public var desktopIconPosition: Point?
     public var menuBarIcon: Bool
     public var redSound: Bool
+    /// Red calls no longer block: they get a banner like a yellow one and are logged as before. Tool protection
+    /// still blocks, so Tocsin cannot be switched off behind your back. Off by default.
+    public var protectionsOff: Bool
     public var banners: BannerSettings
     public var logs: LogSettings
 
@@ -47,6 +50,7 @@ public struct Settings: Codable, Sendable, Equatable {
         case desktopIconPosition = "desktop_icon_position"
         case menuBarIcon = "menu_bar_icon"
         case redSound = "red_sound"
+        case protectionsOff = "protections_off"
     }
 
     /// The compiled-in defaults. They are checked in full by the tests, so failing here is a build mistake.
@@ -93,6 +97,7 @@ public struct Settings: Codable, Sendable, Equatable {
         desktopIconPosition = try read.optional(.desktopIconPosition, else: base?.desktopIconPosition) { $0.x.isFinite && $0.y.isFinite }
         menuBarIcon = try read.value(.menuBarIcon, else: base?.menuBarIcon)
         redSound = try read.value(.redSound, else: base?.redSound)
+        protectionsOff = try read.value(.protectionsOff, else: base?.protectionsOff)
         banners = try read.value(.banners, else: base?.banners)
         logs = try read.value(.logs, else: base?.logs)
     }
@@ -108,6 +113,7 @@ public struct Settings: Codable, Sendable, Equatable {
         try container.encode(desktopIconPosition, forKey: .desktopIconPosition)
         try container.encode(menuBarIcon, forKey: .menuBarIcon)
         try container.encode(redSound, forKey: .redSound)
+        try container.encode(protectionsOff, forKey: .protectionsOff)
         try container.encode(banners, forKey: .banners)
         try container.encode(logs, forKey: .logs)
     }

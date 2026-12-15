@@ -8,6 +8,7 @@
   "desktop_icon_position": null,
   "menu_bar_icon": false,
   "red_sound": false,
+  "protections_off": false,
   "banners": {
     "yellow_seconds": 5,
     "orange_seconds": 5,

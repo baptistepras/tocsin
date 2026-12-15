@@ -131,6 +131,12 @@ private struct Sandbox {
         settings.banners.redTimeoutSeconds = seconds
         try TocsinFiles(layout: layout).save(settings)
     }
+
+    func setProtectionsOff() throws {
+        var settings: Settings = .defaults
+        settings.protectionsOff = true
+        try TocsinFiles(layout: layout).save(settings)
+    }
 }
 
 /// A stand-in for the app: records what it receives, and answers decision requests as told.
@@ -403,6 +409,30 @@ struct HookRedTests {
         #expect(result.output.isEmpty && result.status == 0)
         #expect(sandbox.entries(.orange).map(\.allowedBy) == [created.map(\.id)])
         #expect(sandbox.entries(.red).isEmpty && sandbox.pendingFiles().isEmpty)
+    }
+
+    @Test("Protections off: a red call does not wait, the app gets it as an event, the journal says why")
+    func protectionsOff() throws {
+        let sandbox: Sandbox = try Sandbox()
+        defer { sandbox.remove() }
+        try sandbox.setProtectionsOff()
+        let result: HookResult = try sandbox.run(try sandbox.bash("git push", id: "toolu_free"))
+        #expect(result.output.isEmpty && result.status == 0 && result.seconds < 2)
+        let red: [JournalEntry] = sandbox.entries(.red)
+        #expect(red.map(\.event) == [.pre, .decision])
+        #expect(red.first?.level == .red)
+        #expect(red.last?.decision == .allow && red.last?.decisionSource == .protectionsOff && red.last?.ref == red.first?.id)
+        #expect(sandbox.pendingFiles().isEmpty)
+    }
+
+    @Test("Protections off: tool protection still blocks")
+    func protectionsOffLocked() throws {
+        let sandbox: Sandbox = try Sandbox()
+        defer { sandbox.remove() }
+        try sandbox.setProtectionsOff()
+        let result: HookResult = try sandbox.run(try sandbox.bash("touch ~/.claude/settings.json", id: "toolu_locked"))
+        #expect(result.decision == "ask")
+        #expect(sandbox.entries(.red).last?.decisionSource == .appUnreachable)
     }
 
     @Test("Red file edits: a protected file is red and goes to the files and red journals")

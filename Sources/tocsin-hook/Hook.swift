@@ -63,15 +63,25 @@ struct Hook {
             record(pre)
             return nil
         }
-        return decide(pre, start: start)
+        let settings: Loaded<Settings> = files.loadSettings()
+        if let issue = settings.issue { pre.issues = (pre.issues ?? []) + ["settings.json: " + issue] }
+        // Protections off: a banner like a yellow one, no waiting. Tool protection still blocks.
+        if settings.value.protectionsOff, !classification.matches(at: .red).contains(where: \.isLocked) {
+            record(pre)
+            var decision: JournalEntry = pre.followUp(.decision)
+            decision.decision = .allow
+            decision.decisionSource = .protectionsOff
+            decision.waitMs = 0
+            record(decision)
+            return nil
+        }
+        return decide(pre, settings: settings.value, start: start)
     }
 
     /// A red call not covered by "always allow": the app shows a banner, and the hook waits for the answer.
-    private func decide(_ pre: JournalEntry, start: Date) -> HookAnswer {
+    private func decide(_ pre: JournalEntry, settings: Settings, start: Date) -> HookAnswer {
         var pre: JournalEntry = pre
-        let settings: Loaded<Settings> = files.loadSettings()
-        if let issue = settings.issue { pre.issues = (pre.issues ?? []) + ["settings.json: " + issue] }
-        let seconds: Int = settings.value.redBlockingSeconds
+        let seconds: Int = settings.redBlockingSeconds
         append(&pre)
         let request: DecisionRequest = DecisionRequest(entry: pre, timeoutMs: seconds * 1000)
         let reply: IPCClient.Reply = client.request(.decisionRequest(request), timeout: TimeInterval(seconds))

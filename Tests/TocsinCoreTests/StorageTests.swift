@@ -155,6 +155,7 @@ struct SettingsTests {
         #expect(strict == defaults)
         #expect(defaults.language == nil && !defaults.onboardingCompleted)
         #expect(defaults.launchAtLogin && defaults.dockIcon && defaults.desktopIcon && !defaults.menuBarIcon && !defaults.redSound)
+        #expect(!defaults.protectionsOff, "protections are on by default")
         #expect(defaults.banners.yellowSeconds == 5 && defaults.banners.orangeSeconds == 5)
         #expect(defaults.banners.redTimeoutSeconds == 120 && defaults.redBlockingSeconds == 120)
         #expect(defaults.banners.maxVisible == 3)

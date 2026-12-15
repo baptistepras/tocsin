@@ -42,6 +42,7 @@ Any key can be left out: it then takes its default. A value of the wrong type, o
   "desktop_icon_position": null,
   "menu_bar_icon": false,
   "red_sound": false,
+  "protections_off": false,
   "banners": {
     "yellow_seconds": 5,
     "orange_seconds": 5,
@@ -66,6 +67,7 @@ Any key can be left out: it then takes its default. A value of the wrong type, o
 | `dock_icon`, `desktop_icon`, `menu_bar_icon` | Where Tocsin shows itself (SPEC 8). | boolean |
 | `desktop_icon_position` | Where you dragged the desktop icon, in screen points; null for the default place. | `{ "x", "y" }`, null |
 | `red_sound` | Play a sound for red banners. | boolean |
+| `protections_off` | Red calls no longer block: they get a banner as long as a yellow one, and are logged with the decision source `protections-off`. Tool protection still blocks. Off by default. | boolean |
 | `banners.yellow_seconds`, `banners.orange_seconds` | How long yellow and orange banners stay; 0 keeps them until closed. | 0 to 3600 |
 | `banners.red_timeout_seconds` | How long a red command waits for your decision before falling back to the terminal prompt; 0 means as long as possible (just under the 24 h hook timeout). | 0 to 86340 |
 | `banners.max_visible` | Banners shown at once; the others wait, counted below them. | 1 to 20 |

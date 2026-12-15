@@ -62,7 +62,7 @@ The `pre` event's `id` is derived from `session_id` and `tool_use_id` (a version
 | Key | Meaning |
 | --- | --- |
 | `decision` | `allow`, `deny`, `ask` (the hook fell back to Claude Code's prompt in the terminal) or `not-executed` (after a fallback, the call never ran). |
-| `decision_source` | `user` (in the banner), `always-allow`, `timeout-fallback`, `app-unreachable`, `terminal` (answered in the terminal after a fallback) or `hook-error` (the hook failed and answered `ask`). |
+| `decision_source` | `user` (in the banner), `always-allow`, `timeout-fallback`, `app-unreachable`, `terminal` (answered in the terminal after a fallback) `hook-error` (the hook failed and answered `ask`) or `protections-off` (protections are off: the red call did not wait, and Claude Code's own permissions decided). |
 | `wait_ms` | How long the hook waited for the decision. |
 
 A red call has its `ask` decision, then, once the answer in the terminal is known, a second decision with the source `terminal`: `allow` (it ran), `deny` (refused at the prompt) or `not-executed`. [hook.md](hook.md) explains how the hook finds out. An orange call has no decision event: its pre event carries `allowed_by`.
