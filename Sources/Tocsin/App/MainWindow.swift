@@ -3,16 +3,21 @@ import SwiftUI
 import TocsinCore
 
 /// The main window, created on first use and kept when closed. Its content is a placeholder until phase 7 brings
-/// the history and the full settings; it already holds the language and Dock icon settings.
+/// the history and the full settings: the language and Dock icon settings, and the recent calls. While it is the
+/// key window, alerts count as seen.
 @MainActor
-final class MainWindow {
+final class MainWindow: NSObject, NSWindowDelegate {
     private let window: NSWindow
+    private let events: EventStore
 
     init(model: AppModel) {
-        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 520, height: 400),
+        events = model.events
+        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 640, height: 560),
                           styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: true)
+        super.init()
         window.title = "Tocsin"
         window.isReleasedWhenClosed = false
+        window.delegate = self
         window.contentView = NSHostingView(rootView: MainView(model: model))
         if !window.setFrameUsingName("Main") { window.center() }
         window.setFrameAutosaveName("Main")
@@ -24,6 +29,18 @@ final class MainWindow {
         window.makeKeyAndOrderFront(nil)
         NSApplication.shared.activate()
     }
+
+    func windowDidBecomeKey(_ notification: Notification) {
+        events.isWatched = true
+    }
+
+    func windowDidResignKey(_ notification: Notification) {
+        events.isWatched = false
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        events.isWatched = false
+    }
 }
 
 private struct MainView: View {
@@ -31,7 +48,7 @@ private struct MainView: View {
 
     var body: some View {
         let localizer: Localizer = model.localizer
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 14) {
                 Image(nsImage: NSApplication.shared.applicationIconImage)
                     .resizable()
@@ -43,32 +60,109 @@ private struct MainView: View {
             }
             Text(localizer.tr("main.in-development"))
                 .fixedSize(horizontal: false, vertical: true)
-            Form {
-                Picker(localizer.tr("settings.language"), selection: Binding(
-                    get: { model.language },
-                    set: { language in model.update { $0.language = language } }
-                )) {
-                    ForEach(Settings.Language.allCases, id: \.self) { language in
-                        Text(verbatim: language.nativeName).tag(language)
-                    }
-                }
-                Toggle(isOn: Binding(
-                    get: { model.settings.dockIcon },
-                    set: { shown in model.update { $0.dockIcon = shown } }
-                )) {
-                    Text(localizer.tr("settings.dock-icon"))
-                    if !model.settings.dockIcon {
-                        Text(localizer.tr("settings.dock-icon.hint"))
-                    }
-                }
+            if let problem = model.serverProblem {
+                Label(localizer.tr("main.server-problem", problem), systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(.red)
             }
-            .formStyle(.grouped)
             if let problem = model.settingsProblem {
                 Label(localizer.tr("settings.problem", problem), systemImage: "exclamationmark.triangle")
                     .foregroundStyle(.orange)
             }
+            Form {
+                Section {
+                    Picker(localizer.tr("settings.language"), selection: Binding(
+                        get: { model.language },
+                        set: { language in model.update { $0.language = language } }
+                    )) {
+                        ForEach(Settings.Language.allCases, id: \.self) { language in
+                            Text(verbatim: language.nativeName).tag(language)
+                        }
+                    }
+                    Toggle(isOn: Binding(
+                        get: { model.settings.dockIcon },
+                        set: { shown in model.update { $0.dockIcon = shown } }
+                    )) {
+                        Text(localizer.tr("settings.dock-icon"))
+                        if !model.settings.dockIcon {
+                            Text(localizer.tr("settings.dock-icon.hint"))
+                        }
+                    }
+                }
+                Section(localizer.tr("main.recent")) {
+                    let calls: [CallRecord] = model.events.recent(100)
+                    if calls.isEmpty {
+                        Text(localizer.tr("main.recent.empty")).foregroundStyle(.secondary)
+                    }
+                    ForEach(calls) { call in
+                        CallRow(call: call, colors: model.settings.banners.colors, localizer: localizer)
+                    }
+                }
+            }
+            .formStyle(.grouped)
         }
         .padding(20)
-        .frame(minWidth: 460, minHeight: 360, alignment: .topLeading)
+        .frame(minWidth: 520, minHeight: 440, alignment: .topLeading)
+        .environment(\.locale, Locale(identifier: model.language.rawValue))
+    }
+}
+
+/// One call: its level, time, project and what it ran or touched, then how it ended.
+private struct CallRow: View {
+    let call: CallRecord
+    let colors: LevelColors
+    let localizer: Localizer
+
+    var body: some View {
+        let entry: JournalEntry = call.entry
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Circle()
+                .fill(color)
+                .frame(width: 8, height: 8)
+            Text(call.timestamp, format: .dateTime.hour().minute().second())
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+            if let project = entry.projectName {
+                Text(verbatim: project).foregroundStyle(.secondary)
+            }
+            Text(verbatim: entry.command ?? entry.filePath ?? entry.url ?? entry.query ?? entry.toolName)
+                .font(.system(.body, design: .monospaced))
+                .lineLimit(1)
+                .truncationMode(.middle)
+            Spacer(minLength: 8)
+            if let status {
+                Text(status).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private var color: Color {
+        switch call.level {
+        case .red: Color(hex: colors.red)
+        case .orange: Color(hex: colors.orange)
+        case .yellow: Color(hex: colors.yellow)
+        case .normal: Color.secondary.opacity(0.4)
+        }
+    }
+
+    private var status: String? {
+        if let code = call.post?.exitCode, code != 0 { return localizer.tr("call.failed", code) }
+        switch call.decision?.decision {
+        case .allow: return localizer.tr("decision.allow")
+        case .deny: return localizer.tr("decision.deny")
+        case .ask: return localizer.tr("decision.ask")
+        case .notExecuted: return localizer.tr("decision.not-executed")
+        case nil: return nil
+        }
+    }
+}
+
+extension Color {
+    /// `#RRGGBB`, as the settings store colors; grey for anything else.
+    init(hex: String) {
+        guard hex.count == 7, hex.hasPrefix("#"), let value = UInt32(hex.dropFirst(), radix: 16) else {
+            self = .gray
+            return
+        }
+        self.init(red: Double(value >> 16 & 0xFF) / 255, green: Double(value >> 8 & 0xFF) / 255, blue: Double(value & 0xFF) / 255)
     }
 }

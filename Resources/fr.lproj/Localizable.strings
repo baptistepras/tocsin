@@ -31,3 +31,13 @@
 "settings.dock-icon" = "Afficher dans le Dock";
 "settings.dock-icon.hint" = "Pour retrouver cette fenêtre, rouvrez Tocsin depuis votre dossier Applications.";
 "settings.problem" = "settings.json n'a pas pu être utilisé : %@";
+
+/* Appels récents */
+"main.recent" = "Commandes récentes";
+"main.recent.empty" = "Rien pour l'instant. Les commandes lancées par Claude Code apparaissent ici tant que Tocsin est ouvert.";
+"main.server-problem" = "Tocsin ne peut pas recevoir les commandes du hook : %@";
+"decision.allow" = "Autorisée";
+"decision.deny" = "Refusée";
+"decision.ask" = "Demandée dans le terminal";
+"decision.not-executed" = "Non exécutée";
+"call.failed" = "Échec (code %d)";

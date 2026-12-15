@@ -31,3 +31,13 @@
 "settings.dock-icon" = "Show in the Dock";
 "settings.dock-icon.hint" = "To bring this window back, open Tocsin again from your Applications folder.";
 "settings.problem" = "settings.json could not be used: %@";
+
+/* Recent calls */
+"main.recent" = "Recent commands";
+"main.recent.empty" = "Nothing yet. The commands Claude Code runs appear here while Tocsin is open.";
+"main.server-problem" = "Tocsin cannot receive commands from the hook: %@";
+"decision.allow" = "Allowed";
+"decision.deny" = "Denied";
+"decision.ask" = "Asked in the terminal";
+"decision.not-executed" = "Not executed";
+"call.failed" = "Failed (exit %d)";

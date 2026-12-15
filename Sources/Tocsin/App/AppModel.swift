@@ -2,7 +2,8 @@ import Foundation
 import Observation
 import TocsinCore
 
-/// The app's state shared by its windows: the settings, saved to `settings.json` on each change, and the strings.
+/// The app's state shared by its windows: the settings, saved to `settings.json` on each change, the strings, and
+/// the calls heard from the hook.
 @MainActor
 @Observable
 final class AppModel {
@@ -11,6 +12,9 @@ final class AppModel {
     /// Why `settings.json` could not be read or written, shown to the user; nil when all is well.
     private(set) var settingsProblem: String?
     let localizer: Localizer
+    let events: EventStore
+    /// Why the socket could not be opened, so no command reaches the app; nil when it listens.
+    var serverProblem: String?
     /// Called after each change, with the old and new settings, for what lies outside SwiftUI (menus, Dock).
     @ObservationIgnored var onSettingsChange: ((Settings, Settings) -> Void)?
     @ObservationIgnored private let files: TocsinFiles
@@ -22,6 +26,7 @@ final class AppModel {
         settings = loaded.value
         settingsProblem = loaded.issue
         localizer = Localizer(language: .resolved(chosen: loaded.value.language))
+        events = EventStore(layout: layout)
     }
 
     /// The language shown: the one chosen, else the system's.

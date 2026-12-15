@@ -1,12 +1,14 @@
 import AppKit
 import TocsinCore
 
-/// The app's life: menus and Dock icon before launch ends, the main window when asked, and a clean quit on SIGTERM
-/// (`make install` sends one to replace the app). Nothing runs while nothing happens: no timer, no polling.
+/// The app's life: menus and Dock icon before launch ends, then the socket the hooks talk to, the Dock badge, the
+/// main window when asked, and a clean quit on SIGTERM (`make install` sends one to replace the app). Nothing runs
+/// while nothing happens: no timer, no polling.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let model: AppModel
     private var mainWindow: MainWindow?
+    private var server: EventServer?
     private var terminationSignal: DispatchSourceSignal?
 
     init(model: AppModel) {
@@ -21,6 +23,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        model.events.onUnseenChange = { count in
+            NSApplication.shared.dockTile.badgeLabel = count > 0 ? String(count) : nil
+        }
+        let server: EventServer = EventServer(layout: model.layout, store: model.events)
+        do {
+            try server.start()
+            self.server = server
+        } catch {
+            model.serverProblem = "\(error)"
+        }
         DistributedNotificationCenter.default().addObserver(self, selector: #selector(showRequested(_:)),
                                                             name: SingleInstance.showRequest, object: model.layout.root)
         signal(SIGTERM, SIG_IGN)
@@ -35,6 +47,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         showMainWindow()
         return false
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        server?.stop()
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
