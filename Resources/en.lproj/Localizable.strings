@@ -24,7 +24,7 @@
 
 /* Main window */
 "main.version" = "Version %@";
-"main.in-development" = "Tocsin is still being built. Banners, the history and the full settings come in the next steps. Meanwhile, the hook logs every command, and red ones fall back to Claude Code's own prompt.";
+"main.in-development" = "Tocsin is still being built: the history and the full settings come in the next steps.";
 
 /* Settings */
 "settings.language" = "Language";
@@ -41,3 +41,16 @@
 "decision.ask" = "Asked in the terminal";
 "decision.not-executed" = "Not executed";
 "call.failed" = "Failed (exit %d)";
+
+/* Banners */
+"banner.allow" = "Allow";
+"banner.deny" = "Deny";
+"banner.details" = "Details";
+"banner.less" = "Less";
+"banner.close" = "Close";
+"banner.terminal" = "Answer in the terminal";
+"banner.gone" = "No longer waiting";
+"banner.pending" = "+%d pending";
+"banner.rules" = "Rules";
+"banner.description" = "Claude's description";
+"banner.folder" = "Folder";

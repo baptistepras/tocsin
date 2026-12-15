@@ -10,7 +10,7 @@ final class EventStore {
     static let capacity: Int = 1000
 
     private(set) var log: CallLog = CallLog(capacity: EventStore.capacity)
-    /// Red, orange and yellow calls nobody has looked at yet: the Dock badge.
+    /// Alerts whose banner went away by itself, unseen (SPEC 7.4): the Dock badge.
     private(set) var unseen: Set<String> = []
     /// While true (the history is in front), new alerts count as seen at once.
     @ObservationIgnored var isWatched: Bool = false {
@@ -29,14 +29,16 @@ final class EventStore {
     }
 
     func receive(_ entry: JournalEntry) {
-        let change: CallLog.Change = log.add(entry)
-        // Only a pre event starts an alert: a follow-up alone belongs to a call from before the app started
-        if case .added(let id) = change, entry.event == .pre, entry.level != .normal, !isWatched {
-            unseen.insert(id)
-        }
-        if unseen.count > log.records.count || unseen.contains(where: { log.record(id: $0) == nil }) {
+        log.add(entry)
+        if unseen.contains(where: { log.record(id: $0) == nil }) {
             unseen = unseen.filter { log.record(id: $0) != nil }
+            onUnseenChange?(unseen.count)
         }
+    }
+
+    /// A banner expired without being closed. Counts as seen while the history is in front.
+    func markUnseen(_ id: String) {
+        guard !isWatched, log.record(id: id) != nil, unseen.insert(id).inserted else { return }
         onUnseenChange?(unseen.count)
     }
 

@@ -24,7 +24,7 @@
 
 /* Fenêtre principale */
 "main.version" = "Version %@";
-"main.in-development" = "Tocsin est encore en construction. Les bannières, l'historique et les réglages complets arrivent dans les prochaines étapes. En attendant, le hook journalise chaque commande, et les commandes rouges retombent sur la demande habituelle de Claude Code.";
+"main.in-development" = "Tocsin est encore en construction : l'historique et les réglages complets arrivent dans les prochaines étapes.";
 
 /* Réglages */
 "settings.language" = "Langue";
@@ -41,3 +41,16 @@
 "decision.ask" = "Demandée dans le terminal";
 "decision.not-executed" = "Non exécutée";
 "call.failed" = "Échec (code %d)";
+
+/* Bannières */
+"banner.allow" = "Autoriser";
+"banner.deny" = "Refuser";
+"banner.details" = "Détails";
+"banner.less" = "Moins";
+"banner.close" = "Fermer";
+"banner.terminal" = "Répondez dans le terminal";
+"banner.gone" = "N'attend plus";
+"banner.pending" = "+%d en attente";
+"banner.rules" = "Règles";
+"banner.description" = "Description de Claude";
+"banner.folder" = "Dossier";

@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let model: AppModel
     private var mainWindow: MainWindow?
     private var server: EventServer?
+    private var banners: BannerCenter?
     private var terminationSignal: DispatchSourceSignal?
 
     init(model: AppModel) {
@@ -26,7 +27,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.events.onUnseenChange = { count in
             NSApplication.shared.dockTile.badgeLabel = count > 0 ? String(count) : nil
         }
-        let server: EventServer = EventServer(layout: model.layout, store: model.events)
+        let banners: BannerCenter = BannerCenter(model: model)
+        self.banners = banners
+        let server: EventServer = EventServer(layout: model.layout, store: model.events, banners: banners)
         do {
             try server.start()
             self.server = server
@@ -82,6 +85,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if let language = new.language { UserDefaults.standard.set([language.rawValue], forKey: "AppleLanguages") }
         }
         if old.dockIcon != new.dockIcon { applyDockIcon() }
+        if old.banners != new.banners { banners?.settingsChanged() }
     }
 
     /// The bundle starts without a Dock icon (`LSUIElement`), so turning it off shows nothing at launch.

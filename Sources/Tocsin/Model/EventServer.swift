@@ -7,15 +7,18 @@ import TocsinCore
 final class EventServer {
     private let server: IPCServer
 
-    init(layout: StorageLayout, store: EventStore) {
-        server = IPCServer(socketPath: layout.socket) { [weak store] connection, message in
+    init(layout: StorageLayout, store: EventStore, banners: BannerCenter) {
+        server = IPCServer(socketPath: layout.socket, onDisconnect: { [weak banners] connection in
+            let id: Int = connection.id
+            DispatchQueue.main.async { MainActor.assumeIsolated { banners?.connectionClosed(id) } }
+        }, handler: { [weak store, weak banners] connection, message in
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
-                    guard let store else { return }
-                    EventServer.handle(message, from: connection, store: store)
+                    guard let store, let banners else { return }
+                    EventServer.handle(message, from: connection, store: store, banners: banners)
                 }
             }
-        }
+        })
     }
 
     /// Listens until `stop()`. Fails when another app already listens in this Tocsin folder.
@@ -27,16 +30,14 @@ final class EventServer {
         server.stop()
     }
 
-    private static func handle(_ message: IPCMessage, from connection: IPCConnection, store: EventStore) {
+    private static func handle(_ message: IPCMessage, from connection: IPCConnection, store: EventStore, banners: BannerCenter) {
         switch message {
         case .event(let entry):
             store.receive(entry)
+            if entry.event == .pre, entry.level != .normal { banners.show(entry) }
         case .decisionRequest(let request):
             store.receive(request.entry)
-            // Until the banners exist (step 6.3), red calls go straight back to Claude Code's prompt instead of
-            // waiting out the blocking timeout with nothing on screen
-            connection.send(.error(id: request.id, reason: "red banners are not available yet"))
-            connection.close()
+            banners.ask(request, connection: connection)
         default:
             break
         }
