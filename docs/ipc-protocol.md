@@ -44,5 +44,5 @@ Examples:
 ## The app's side
 
 - The server answers `hello`, `ping` and anything it cannot handle by itself. Another version gives `error` "unsupported protocol version N", an unknown type gives "unknown message type T", and a line that is not a message gives "not a message"; the connection stays open. Every other message goes to the app on one serial queue, in the order received.
-- A `decision_request` keeps its connection. The app answers on it whenever the user decides. If the hook goes away first (its timeout passed, or Claude Code stopped it), the server reports the closed connection, so the banner can stop waiting.
+- A `decision_request` keeps its connection. The app answers on it whenever the user decides: `decision` for Allow or Deny, or `error` ("its banner was closed") when the red banner is closed with ×, so the hook falls back to the terminal at once. If the hook goes away first (its timeout passed, or Claude Code stopped it), the server reports the closed connection, so the banner can stop waiting.
 - At start, a socket file left by a crash is replaced, but a live server on the same path makes the start fail (one app at a time). Anything other than a socket at that path is left alone. Stopping removes the socket file.
