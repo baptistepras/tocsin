@@ -12,7 +12,7 @@ TEST_FLAGS := -Xswiftc -F -Xswiftc "$(CLT_FRAMEWORKS)" \
               -Xlinker -rpath -Xlinker "$(CLT_FRAMEWORKS)"
 endif
 
-.PHONY: build test bench embed clean
+.PHONY: build test bench embed install uninstall clean
 
 # Compile every target (CONFIG=release for an optimized build).
 build: embed
@@ -32,6 +32,17 @@ bench: embed
 	$(SWIFT) build --configuration release --product tocsin-hook
 	python3 scripts/bench_inspect.py .build/release/tocsin-bench
 	python3 scripts/bench_hook.py .build/release/tocsin-hook
+
+# Copy the release hook into Application Support, self-test it, then add its entries to ~/.claude/settings.json
+# (with a backup and a printed diff). Read the emergency exit section of the README first.
+install: embed
+	$(SWIFT) build --configuration release --product tocsin-hook
+	sh scripts/install.sh .build/release/tocsin-hook
+
+# Remove the hook entries first, then Application Support/Tocsin (KEEP_LOGS=1 keeps the journals).
+KEEP_LOGS ?= 0
+uninstall:
+	KEEP_LOGS=$(KEEP_LOGS) sh scripts/uninstall.sh
 
 # Regenerate the Swift copy of Data/*.json compiled into TocsinCore.
 embed:

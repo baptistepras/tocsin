@@ -1,0 +1,37 @@
+#!/bin/sh
+# Uninstalls the hook (plan step 5.2; the app is added in 8.1). Removes the hook entries first, and stops there
+# if they are still in the settings: deleting the binary while it is registered would block every Bash call.
+# Then removes Application Support/Tocsin, keeping logs/ with KEEP_LOGS=1.
+set -eu
+
+REPO="$(cd "$(dirname "$0")/.." && pwd)"
+[ -n "${HOME:-}" ] || { echo "uninstall: HOME is not set" >&2; exit 1; }
+ROOT="$HOME/Library/Application Support/Tocsin"
+HOOK="$ROOT/bin/tocsin-hook"
+if [ -n "${CLAUDE_CONFIG_DIR:-}" ]; then
+    SETTINGS="$CLAUDE_CONFIG_DIR/settings.json"
+else
+    SETTINGS="$HOME/.claude/settings.json"
+fi
+
+# The binary when it runs, else the standalone script, which needs nothing but macOS
+if [ -x "$HOOK" ] && "$HOOK" uninstall-hooks; then
+    :
+else
+    sh "$REPO/scripts/tocsin-unhook" "$SETTINGS"
+fi
+if [ -f "$SETTINGS" ] && grep -q "tocsin-hook" "$SETTINGS"; then
+    echo "uninstall: $SETTINGS still mentions tocsin-hook, so no file was removed." >&2
+    echo "Remove the entries whose command contains tocsin-hook by hand, then run make uninstall again." >&2
+    exit 1
+fi
+
+if [ -d "$ROOT" ]; then
+    if [ "${KEEP_LOGS:-0}" = "1" ]; then
+        find "$ROOT" -mindepth 1 -maxdepth 1 ! -name logs -exec rm -rf {} +
+        echo "Removed $ROOT, except logs/."
+    else
+        rm -rf "$ROOT"
+        echo "Removed $ROOT."
+    fi
+fi

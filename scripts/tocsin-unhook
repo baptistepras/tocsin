@@ -1,57 +1,79 @@
 #!/bin/sh
-# Emergency exit: removes Tocsin's hook entries from a Claude Code settings file
-# without needing the tocsin-hook binary. Run it from a normal terminal.
-# Usage: tocsin-unhook [settings-file]   (default: ~/.claude/settings.json)
+# Emergency exit: removes Tocsin's hook entries from Claude Code's settings without needing the tocsin-hook binary.
+# Run it from a normal terminal. It gives the same file as `tocsin-hook uninstall-hooks`.
+# Usage: tocsin-unhook [settings-file]
+#   (default: $CLAUDE_CONFIG_DIR/settings.json when set, else ~/.claude/settings.json)
 set -eu
 
-FILE="${1:-$HOME/.claude/settings.json}"
+if [ -n "${CLAUDE_CONFIG_DIR:-}" ]; then
+    DEFAULT="$CLAUDE_CONFIG_DIR/settings.json"
+else
+    DEFAULT="$HOME/.claude/settings.json"
+fi
+FILE="${1:-$DEFAULT}"
 if [ ! -f "$FILE" ]; then
     echo "tocsin-unhook: $FILE not found, nothing to do." >&2
     exit 0
 fi
 
-BACKUP="$FILE.tocsin-backup-$(date +%Y%m%d-%H%M%S)"
-cp -p "$FILE" "$BACKUP"
-
 # JavaScript for Automation ships with every Mac: no other dependency
-/usr/bin/osascript -l JavaScript - "$FILE" "$BACKUP" <<'JS'
+/usr/bin/osascript -l JavaScript - "$FILE" "$(date +%Y%m%d-%H%M%S)" <<'JS'
 ObjC.import('Foundation');
 
 function run(argv) {
-    const [file, backup] = argv;
+    const manager = $.NSFileManager.defaultManager;
+    // A symlinked settings file (a dotfiles repository) is changed where it really is
+    const file = $(argv[0]).stringByResolvingSymlinksInPath.js;
     const text = $.NSString.stringWithContentsOfFileEncodingError(file, $.NSUTF8StringEncoding, null);
     if (text.isNil()) { return 'tocsin-unhook: cannot read ' + file; }
 
     let settings;
     try { settings = JSON.parse(text.js); }
-    catch (error) {
-        $.NSFileManager.defaultManager.removeItemAtPathError(backup, null);
-        return 'tocsin-unhook: ' + file + ' is not valid JSON, nothing changed. Edit it by hand.';
+    catch (error) { return 'tocsin-unhook: ' + file + ' is not valid JSON, nothing changed. Edit it by hand.'; }
+    if (settings === null || typeof settings !== 'object' || Array.isArray(settings)) {
+        return 'tocsin-unhook: ' + file + ' is not a JSON object, nothing changed. Edit it by hand.';
+    }
+    const hooks = settings.hooks;
+    if (hooks === undefined) { return 'tocsin-unhook: no Tocsin hook found in ' + file + ', nothing changed.'; }
+    if (hooks === null || typeof hooks !== 'object' || Array.isArray(hooks)) {
+        return 'tocsin-unhook: "hooks" in ' + file + ' is not a JSON object, nothing changed. Edit it by hand.';
     }
 
-    const isTocsin = (handler) => String(handler.command || '').includes('tocsin-hook');
+    // Only what removing Tocsin's handlers leaves empty goes; anything already empty stays
+    const isTocsin = (handler) => handler !== null && typeof handler === 'object' && typeof handler.command === 'string'
+        && handler.command.includes('tocsin-hook');
     let removed = 0;
-    const hooks = settings.hooks || {};
     for (const event of Object.keys(hooks)) {
-        const groups = Array.isArray(hooks[event]) ? hooks[event] : [];
+        if (!Array.isArray(hooks[event])) { continue; }
         const kept = [];
-        for (const group of groups) {
-            const handlers = Array.isArray(group.hooks) ? group.hooks : [];
+        let removedHere = 0;
+        for (const group of hooks[event]) {
+            const handlers = group !== null && typeof group === 'object' && Array.isArray(group.hooks) ? group.hooks : null;
+            if (handlers === null) { kept.push(group); continue; }
             const rest = handlers.filter((handler) => !isTocsin(handler));
-            removed += handlers.length - rest.length;
-            if (rest.length > 0 || handlers.length === 0) { kept.push(Object.assign({}, group, { hooks: rest })); }
+            removedHere += handlers.length - rest.length;
+            if (rest.length === handlers.length) { kept.push(group); }
+            else if (rest.length > 0) { group.hooks = rest; kept.push(group); }
         }
-        if (kept.length > 0) { hooks[event] = kept; } else { delete hooks[event]; }
+        removed += removedHere;
+        if (kept.length > 0 || removedHere === 0) { hooks[event] = kept; } else { delete hooks[event]; }
     }
-    if (settings.hooks && Object.keys(hooks).length === 0) { delete settings.hooks; }
+    if (removed === 0) { return 'tocsin-unhook: no Tocsin hook found in ' + file + ', nothing changed.'; }
+    if (Object.keys(hooks).length === 0) { delete settings.hooks; }
 
-    if (removed === 0) {
-        $.NSFileManager.defaultManager.removeItemAtPathError(backup, null);
-        return 'tocsin-unhook: no Tocsin hook found in ' + file + ', nothing changed.';
+    const backup = file + '.tocsin-backup-' + argv[1];
+    if (!manager.copyItemAtPathToPathError(file, backup, null)) {
+        return 'tocsin-unhook: cannot back up ' + file + ', nothing changed.';
     }
+    const attributes = manager.attributesOfItemAtPathError(file, null);
     const output = $(JSON.stringify(settings, null, 2) + '\n');
     if (!output.writeToFileAtomicallyEncodingError(file, true, $.NSUTF8StringEncoding, null)) {
         return 'tocsin-unhook: cannot write ' + file + '. Backup kept at ' + backup;
+    }
+    // An atomic write creates a new file: give it the old one's permissions back
+    if (!attributes.isNil()) {
+        const permissions = $.NSDictionary.dictionaryWithObjectForKey(attributes.objectForKey($.NSFilePosixPermissions), $.NSFilePosixPermissions);
+        manager.setAttributesOfItemAtPathError(permissions, file, null);
     }
     return 'tocsin-unhook: removed ' + removed + ' Tocsin hook(s) from ' + file + '. Backup: ' + backup;
 }
