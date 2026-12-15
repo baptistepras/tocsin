@@ -286,7 +286,7 @@ A larger panel (expanding the banner or as a sheet) with: full command, matched 
 
 ### 7.3 Queue
 
-- Banners stack in the chosen corner. At most N are visible (setting, default 4). Below them, a counter shows "+3 pending".
+- Banners stack in the chosen corner. At most N are visible (setting, default 4; **(amended)** default 3). Below them, a counter shows "+3 pending".
 - **No banner is ever skipped.** A banner's timer starts when it becomes **visible**, not when it arrives.
 - Red banners always sit at the top of the stack.
 - The stack grows downward when banners are at the top of the screen, and upward when they are at the bottom.

@@ -157,7 +157,7 @@ struct SettingsTests {
         #expect(defaults.launchAtLogin && defaults.dockIcon && defaults.desktopIcon && !defaults.menuBarIcon && !defaults.redSound)
         #expect(defaults.banners.yellowSeconds == 5 && defaults.banners.orangeSeconds == 5)
         #expect(defaults.banners.redTimeoutSeconds == 120 && defaults.redBlockingSeconds == 120)
-        #expect(defaults.banners.maxVisible == 4)
+        #expect(defaults.banners.maxVisible == 3)
         #expect(defaults.logs.retentionMonths == 6)
         #expect([defaults.banners.colors.red, defaults.banners.colors.orange, defaults.banners.colors.yellow].allSatisfy(LevelColors.isColor))
     }

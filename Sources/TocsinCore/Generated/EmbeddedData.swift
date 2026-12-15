@@ -865,7 +865,7 @@ enum EmbeddedData {
     "yellow_seconds": 5,
     "orange_seconds": 5,
     "red_timeout_seconds": 120,
-    "max_visible": 4,
+    "max_visible": 3,
     "position": "top-right",
     "custom_origin": null,
     "screen": null,

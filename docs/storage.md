@@ -46,7 +46,7 @@ Any key can be left out: it then takes its default. A value of the wrong type, o
     "yellow_seconds": 5,
     "orange_seconds": 5,
     "red_timeout_seconds": 120,
-    "max_visible": 4,
+    "max_visible": 3,
     "position": "top-right",
     "custom_origin": null,
     "screen": null,
