@@ -30,3 +30,21 @@ Default settings: yellow and orange banners stay 5 s, red ones block for 120 s, 
 7. **Damaged allowlist.** Put `{` in `allowlist.json`, then use Always allow: the banner says the file cannot be read and nothing was saved, and Allow and Deny still work. Restore the file.
 8. **Use count.** After step 2, each orange banner for that command adds one to `use_count` in `allowlist.json`.
 9. **Scripts are normal.** Ask Claude to run `python3 -c "print(1)"`: no banner. Then a script containing `os.system("mv a b")`: a yellow banner with `file:line mv`. Then `cat > /tmp/t.py <<'EOF' … EOF && python3 /tmp/t.py` for a new file: yellow, "not found, not analyzed".
+
+## Stop process (plan step 6.5)
+
+1. **Stop.** Ask Claude to run `sleep 600` in the background (the Bash tool's background option). A yellow banner shows Stop. Click it: "Looking for the process…", then "Stopped" after about 3 s. `pgrep -fl "sleep 600"` finds nothing.
+2. **Force.** Ask Claude to run `trap '' TERM; sleep 600` in the background. Stop: after 3 s, "Failed: still running" with Force. Force: "Stopped".
+3. **Several matches.** Ask Claude to start `sleep 601` in the background twice. Stop on either banner lists both by PID and start time; pick one, and only that one stops.
+4. **Already finished.** Ask Claude to run `sleep 5` in the background, wait 10 s, then Stop: "Already finished".
+5. **From the main window.** Start `sleep 602` in the background and let its banner go. In the main window, the call's row has Stop; the result shows under the row.
+6. **Banner holds still.** While "Looking for the process…" or the choice list shows, the banner does not go away, even with the pointer elsewhere.
+7. **Nothing else is touched.** During steps 1 to 5, Claude Code keeps running and other terminals are untouched.
+
+## Protections off (plan step 6.5b)
+
+1. **Off by default.** In the main window, "Protections off" is unchecked; `git push --dry-run` gives a red banner that waits.
+2. **On.** Check it: a red warning shows under it. Ask Claude for `git push --dry-run`: a red banner reading "Not blocked", gone after the yellow duration; the command ran without waiting. In the main window, its row says "Not blocked". `red.jsonl` has a decision `allow` from `protections-off`.
+3. **Tool protection still blocks.** With it on, ask Claude for `touch ~/.claude/settings.json`: the red banner waits for Allow or Deny. Deny it.
+4. **Back on.** Uncheck it: `git push --dry-run` waits again.
+

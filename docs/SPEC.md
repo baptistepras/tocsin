@@ -214,7 +214,7 @@ Secret paths (editable list): `~/.ssh/`, `~/.aws/`, `~/.netrc`, `~/.config/gh/`,
 - **Processes:** `kill`, `pkill`, `killall` (except the red `killall` targets above).
 - **Files inside the project:** `mv` without overwrite, `sed -i`, `perl -i`, `ln`, `chmod +x`, `patch`.
 - **Connections and containers:** `ssh`, `nc`, `docker` run/build/rm/stop (`docker system prune` is red).
-- **Script execution (any language).** **(amended 2026-12-16)** The interpreters and launchers below (`script.*` rules) are now normal: their content is inspected (5.9) and decides the level. Task runners and builds (`make`, `just`, `npm run`, `yarn <script>`, `pytest`, `go run`, `cargo run`, `dotnet run`) stay yellow.
+- **Script execution (any language).** **(amended 2026-12-16)** The interpreters and launchers below (`script.*` rules) and the task runners whose tasks are read (`make`, `just`, `npm run`, `npm test`, `yarn <script>`) are now normal: their content is inspected (5.9, 5.10) and decides the level. Builds and test tools whose code is not read (`pytest`, `go run`, `cargo run`, `dotnet run`, `swift run`, `tox`) stay yellow.
   - Python: `python`/`python3 file.py`, `python -m …` (pytest included), `python -c "…"`, `ipython`, `jupyter nbconvert --execute`, `papermill`, `torchrun`, `accelerate launch`, `deepspeed`, `uv run`, `mamba run`, `conda run`;
   - Shell: `bash`/`sh`/`zsh script.sh`, `source` or `. script`, `./anything`;
   - Others: `node`, `deno`, `bun run`, `tsx`, `ts-node`, `Rscript`, `julia`, `ruby`, `perl`, `php`, `lua`, `swift file.swift`, `java` / `java -jar`, `go run`, `cargo run`, `dotnet run`;
@@ -330,6 +330,7 @@ Tabs or sidebar:
 - Launch at login (`SMAppService`), on by default after onboarding.
 - Dock icon, desktop icon, menu bar icon toggles.
 - Optional sound for red banners, off by default.
+- **(amended 2026-12-16) Protections off**, off by default: red calls no longer block. They get a banner as long as a yellow one ("Not blocked"), keep their color, and are logged with the decision source `protections-off`; Claude Code's own permissions decide. Tool protection still blocks, so Tocsin cannot be removed without asking.
 
 ### 10.2 Banners
 
@@ -415,4 +416,5 @@ Prepare everything for a **public** repository, then give me the commands to run
 - Paths built in variables or computed at runtime may not be resolved. **(amended)** `cd` is followed through a command line (`cd /tmp && rm x` reads `/tmp/x`), but it is not scoped to subshells, and after `cd "$DIR"` relative paths are unknown. A symlink created earlier in the same command line is not seen. **(amended)** A quoted `~` is literal text, as in the shell. An unquoted `~` right after `name=` (`dd of=~/x`) is read as the home folder, as bash does even though zsh does not.
 - Rules are heuristics and will need tuning over the first days; the "Test a command" field and the editable rules exist for that.
 - Only Claude Code's tool calls are seen, not commands I type in my own terminals.
+- **(amended)** Stop process finds what still runs below Claude Code. A process the command detached from its shell (`nohup x &`, `setsid`, a daemon) is no longer below Claude Code once the shell ends, so it is not found: "Already finished".
 - Script inspection (5.9 to 5.11) is static analysis only. It sees literal commands; commands built at runtime, obfuscated code, code reached through more than one level of imports, files above 1 MB, compiled binaries and native file operations (unless their rule is enabled) are not fully analyzed.
