@@ -10,6 +10,7 @@ Everything Tocsin keeps lives in one folder, `~/Library/Application Support/Tocs
 | `logs/2026-12/…` | The journals, one folder per month ([format](log-format.md)). | the hook and the app |
 | `pending/` | Red calls handed back to Claude Code's prompt, until the terminal's answer is known ([hook](hook.md)). | the hook |
 | `tocsin.sock` | The socket between the hook and the app. | the app |
+| `app.lock` | Held by the running app, so a second copy shows the first one's window and quits. It holds the app's process id. | the app |
 | `bin/tocsin-hook`, `bin/tocsin-unhook` | The hook and the emergency exit. | `make install` |
 
 The folders are created readable by you only (`0700`), and the files `0600`.

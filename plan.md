@@ -262,6 +262,7 @@ scripts/                   helper scripts (data embedding, hook probe, unhook, i
 - **Files:** `Sources/Tocsin/App/*.swift`, `Resources/`, `scripts/make_icon.py`, `Makefile`.
 - **Done:** the app launches from `~/Applications`, and `codesign -dv` shows an ad-hoc signature.
 - **Verify:** open the app, then switch the language.
+- **Status:** done. AppKit runs the app (`NSApplicationDelegate`, menus built in code) and SwiftUI draws the window content, so the Dock icon, windows and later the banners stay under control. The bundle starts with `LSUIElement` and switches to a Dock icon at launch when the setting is on, so turning it off shows nothing at all. One app per Tocsin folder, through a `flock` on `app.lock`; a second copy asks the first to show its window. Opening the app again (Finder, Spotlight, Dock) shows the window, even without a Dock icon. Strings are looked up by the app itself (`StringsTable`), so the language changes live, menus included; AppKit's own texts follow at the next launch. The app quits cleanly on SIGTERM, which `make install` uses to replace a running copy. The icon is drawn by `scripts/make_icon.py` and committed. Extended attributes are stripped before signing and when copying to `~/Applications`, because iCloud Drive's Finder flags on `~/Documents` break a strict signature check. Measured: 31 MB of memory and 0 % CPU when idle (`top`).
 
 ### 6.2 Socket server, event store, badge
 

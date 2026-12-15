@@ -47,7 +47,7 @@ make install
 
 `make install` builds the app and the hook, copies `Tocsin.app` to `~/Applications`, and adds Tocsin's hooks to `~/.claude/settings.json`. It makes a timestamped backup of that file first, and prints exactly what changed. Your other settings are not touched.
 
-Until the app exists (phase 6 of the plan), `make install` installs the hook only: every command is logged, and red commands fall back to Claude Code's own prompt. To see whether the hooks are in place and the binary works, run `"$HOME/Library/Application Support/Tocsin/bin/tocsin-hook" check-hooks`.
+For now the app only shows a window with its language and Dock icon settings: banners arrive in the next steps of the plan. Meanwhile, every command is logged, and red commands fall back to Claude Code's own prompt. To see whether the hooks are in place and the binary works, run `"$HOME/Library/Application Support/Tocsin/bin/tocsin-hook" check-hooks`.
 
 The app is signed ad hoc for your own Mac. It is not notarized, which does not matter when you build it yourself.
 
