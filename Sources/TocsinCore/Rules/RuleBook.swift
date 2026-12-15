@@ -111,8 +111,9 @@ public struct RuleBook: Sendable {
     }
 
     /// Simple rules matching one command, given as its words (name first, already expanded by the caller).
-    /// When a normal rule matches, it wins: only the normal matches are returned.
-    public func matchSimpleRules(_ words: [String]) -> [SimpleRuleMatch] {
+    /// When a normal rule matches, it wins: only the normal matches are returned. Rules whose id matches `passive`
+    /// (the script runners, whose content is inspected instead) never win that way.
+    public func matchSimpleRules(_ words: [String], passive: [Glob] = []) -> [SimpleRuleMatch] {
         guard let name = words.first else { return [] }
         let arguments: [String] = Array(words.dropFirst())
         let base: String = CommandPattern.baseName(name)
@@ -127,7 +128,9 @@ public struct RuleBook: Sendable {
             let culprit: String = wordIndices.map { words[$0] }.joined(separator: " ")
             matches.append(SimpleRuleMatch(rule: compiled.rule, culprit: culprit, wordIndices: wordIndices))
         }
-        let normal: [SimpleRuleMatch] = matches.filter { $0.rule.level == .normal }
+        let normal: [SimpleRuleMatch] = matches.filter { match in
+            match.rule.level == .normal && !passive.contains { $0.matches(match.rule.id) }
+        }
         return normal.isEmpty ? matches : normal
     }
 }

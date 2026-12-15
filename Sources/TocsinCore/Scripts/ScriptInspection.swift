@@ -25,6 +25,14 @@ extension ShellAnalyzer {
             paths[index].map { snapshot.environment.fileSystem.kind(of: $0) == .file } ?? false
         }
         guard let target = catalog.target(for: texts, isFile: isFile, hasStandardInput: standardInput != nil) else {
+            // A script that does not exist yet, such as one the same command writes first, cannot be read: say so
+            if case .file(let index, _) = catalog.target(for: texts, isFile: { _ in true }, hasStandardInput: false),
+               let path = paths[index], environment.fileSystem.kind(of: path) == nil,
+               catalog.language(ofText: "", path: path) != nil || (index == 0 && texts[0].hasPrefix(".")) {
+                environment.addSmart(SmartRuleCatalog.scriptNotAnalyzed, culprit: texts[index], note: "not found, not analyzed",
+                                     into: &findings)
+                return
+            }
             inspectScriptRuleFile(texts, paths: paths, isFile: isFile, catalog: catalog, cwd: cwd, depth: depth)
             return
         }
@@ -56,7 +64,7 @@ extension ShellAnalyzer {
     private mutating func inspectScriptRuleFile(_ texts: [String], paths: WordPaths, isFile: (Int) -> Bool, catalog: ScriptCatalog,
                                                 cwd: String?, depth: Int) {
         guard !catalog.scriptRules.isEmpty, texts.count > 1, rules.mayMatch(texts[0], ruleIDs: catalog.scriptRules),
-              rules.matchSimpleRules(texts).contains(where: { match in catalog.scriptRules.contains { $0.matches(match.rule.id) } })
+              rules.matchSimpleRules(texts, passive: catalog.scriptRules).contains(where: { match in catalog.scriptRules.contains { $0.matches(match.rule.id) } })
         else { return }
         let files: [Int] = (1..<texts.count).filter { !texts[$0].hasPrefix("-") && isFile($0) }
         let known: Int? = files.first { index in paths[index].flatMap { catalog.language(ofText: "", path: $0) } != nil }

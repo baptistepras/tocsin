@@ -252,7 +252,7 @@ struct ClassifierCommandTests {
         ClassifierCase("bash <<'EOF'\nrm -rf build\nEOF", .red, has: ["fs.rm"]),
         ClassifierCase("bash <<< 'git push'", .red, has: ["git.push"]),
         ClassifierCase("$EDITOR notes.txt", .yellow, has: ["smart.dynamic-command"]),
-        ClassifierCase("bash script.sh", .yellow, has: ["script.shell"]),
+        ClassifierCase("bash script.sh", .yellow, has: ["script.shell", "smart.script-not-analyzed"]),
         ClassifierCase("python3 -m pip install requests", .red, has: ["pkg.pip"]),
         ClassifierCase("python -m pytest", .yellow, has: ["script.python"]),
         // Downloads, localhost, running downloaded code

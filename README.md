@@ -26,7 +26,7 @@ Tocsin registers [hooks](https://code.claude.com/docs/en/hooks) in your user-lev
 |---|---|---|---|
 | 🔴 Red | Can irreversibly harm your Mac or your projects: deletions, overwrites, `git push` / `reset`, downloads, package installs, system settings, writes outside the project, reading secrets | Stays until you decide, or until the timeout | Yes |
 | 🟠 Orange | A red command you chose to always allow | A few seconds | No |
-| 🟡 Yellow | Worth knowing: scripts, background jobs, reversible git operations, killing processes | A few seconds | No |
+| 🟡 Yellow | Worth knowing: scripts Tocsin cannot read, background jobs, reversible git operations, killing processes | A few seconds | No |
 | ⚪ Normal | Everything else | None, journal only | No |
 
 When a command runs a script (Python, JavaScript, shell, R, Julia, notebooks, Makefiles, `package.json` scripts and more), Tocsin reads the script and checks the commands it executes. A literal `rm -rf` on line 42 of `train.py` makes the whole command red, and the banner says `train.py:42 rm -rf`.

@@ -113,7 +113,7 @@ The details view shows two things:
 |---|---|---|---|
 | 🔴 Red | can irreversibly harm my Mac or projects | stays until I decide or the timeout expires | yes, always |
 | 🟠 Orange | a red command covered by "always allow" | default 5 s (configurable), then badge | no |
-| 🟡 Yellow | worth knowing (scripts, background jobs, reversible git, etc.) | default 5 s (configurable), then badge | no |
+| 🟡 Yellow | worth knowing (scripts that cannot be read, background jobs, reversible git, etc.) | default 5 s (configurable), then badge | no |
 | ⚪ Normal | everything else | none, journal only | no |
 
 ### 4.1 Precedence and parsing
@@ -123,6 +123,7 @@ The details view shows two things:
 3. **Transparent prefixes are skipped** and the real command is classified: `sudo` (recorded in the log, but `sudo ping` stays normal), `env VAR=… cmd`, `time`, `nice`, `nohup` (still marks background), `command`, `exec`, `xargs` (classify what xargs runs).
 4. **Background** (`run_in_background: true`, `nohup`, trailing `&`, `disown`, `setsid`, `screen -d…`, `tmux new -d`): yellow by default, **red if what runs in background is red**. Exception: `caffeinate` is always red.
 5. **Script execution is yellow, never red by itself.** It becomes red only through another rule (another part of the command, background content that is red, etc.).
+   **(amended 2026-12-16)** Running a script whose content Tocsin reads (5.9) is normal by itself: only what the script runs gives it a level. A script that cannot be read (missing, too large, binary) stays yellow.
 6. Use a real shell tokenizer (quotes, escapes, heredocs, redirections). Do not rely on naive regexes over the raw string. When the command cannot be parsed confidently, fall back to scanning tokens and lean towards the higher level.
 7. Every match records the **rule id** and the **culprit token** (for example `rm`, `git push`, `~/.zshrc`) to highlight in the banner.
 
@@ -213,7 +214,7 @@ Secret paths (editable list): `~/.ssh/`, `~/.aws/`, `~/.netrc`, `~/.config/gh/`,
 - **Processes:** `kill`, `pkill`, `killall` (except the red `killall` targets above).
 - **Files inside the project:** `mv` without overwrite, `sed -i`, `perl -i`, `ln`, `chmod +x`, `patch`.
 - **Connections and containers:** `ssh`, `nc`, `docker` run/build/rm/stop (`docker system prune` is red).
-- **Script execution (any language):**
+- **Script execution (any language).** **(amended 2026-12-16)** The interpreters and launchers below (`script.*` rules) are now normal: their content is inspected (5.9) and decides the level. Task runners and builds (`make`, `just`, `npm run`, `yarn <script>`, `pytest`, `go run`, `cargo run`, `dotnet run`) stay yellow.
   - Python: `python`/`python3 file.py`, `python -m …` (pytest included), `python -c "…"`, `ipython`, `jupyter nbconvert --execute`, `papermill`, `torchrun`, `accelerate launch`, `deepspeed`, `uv run`, `mamba run`, `conda run`;
   - Shell: `bash`/`sh`/`zsh script.sh`, `source` or `. script`, `./anything`;
   - Others: `node`, `deno`, `bun run`, `tsx`, `ts-node`, `Rscript`, `julia`, `ruby`, `perl`, `php`, `lua`, `swift file.swift`, `java` / `java -jar`, `go run`, `cargo run`, `dotnet run`;
@@ -232,7 +233,7 @@ When a command runs a script (python, node, bash, zsh, Rscript, ruby, perl, juli
 
 Levels:
 
-- A script is yellow and never blocking by default.
+- A script is yellow and never blocking by default. **(amended 2026-12-16)** A script Tocsin reads is normal unless something inside it is yellow or red; one it cannot read is yellow `smart.script-not-analyzed`, a missing one included ("not found, not analyzed"), since the same command may write it first.
 - A literal command found in a script that matches a red rule makes the whole command red (blocking). The banner shows the file, the line number and the culprit, for example `train.py:42 rm -rf`.
 - Always-allow entries apply to commands found in scripts exactly as to direct commands: a covered red command makes the script orange, not red.
 - A command built at runtime (variables, f-strings, concatenation) is yellow with the note "dynamic command, not analyzable". **(amended)** Only when the command name itself is unknown: otherwise the runtime parts are read as unknown values and the literal parts are classified, as `rm -rf "$DIR"` is in a shell. `os.system(f"rm -rf {path}")` is red `fs.rm`; `os.system(cmd)` is yellow.

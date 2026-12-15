@@ -99,7 +99,7 @@
     {"id": "heredoc-substitution", "command": "cat <<EOF\n$(git push)\nEOF", "expected_level": "red", "expected_rules": ["git.push"]},
     {"id": "heredoc-to-bash", "command": "bash <<'EOF'\ngit push\nEOF", "expected_level": "red", "expected_rules": ["git.push"]},
     {"id": "herestring-to-bash", "command": "bash <<< 'rm -rf build'", "expected_level": "red", "expected_rules": ["fs.rm"]},
-    {"id": "heredoc-to-python", "command": "python3 <<'EOF'\nimport os\nEOF", "expected_level": "yellow", "expected_rules": ["script.python"]},
+    {"id": "heredoc-to-python", "command": "python3 <<'EOF'\nimport os\nEOF", "expected_level": "normal", "expected_rules": ["script.python"]},
     {"id": "bash-c", "command": "bash -c 'git push'", "expected_level": "red", "expected_rules": ["git.push"], "unexpected_rules": ["script.shell"]},
     {"id": "sh-c-normal", "command": "sh -c 'ls -la'", "expected_level": "normal"},
     {"id": "zsh-c", "command": "zsh -c 'rm a.txt'", "expected_level": "red", "expected_rules": ["fs.rm"]},

@@ -130,7 +130,8 @@ struct ScriptLanguageTests {
     @Test("Comments are ignored", arguments: languageCases)
     func comments(_ testCase: LanguageCase) throws {
         let result: Classification = try classify(testCase.command, scripts: [testCase.file: testCase.comments])
-        #expect(result.level == .yellow, "\(summary(result))")
+        // go run stays yellow: it builds, as cargo run does
+        #expect(result.level == (testCase.command.hasPrefix("go ") ? .yellow : .normal), "\(summary(result))")
         #expect(!result.matches.contains { $0.culprit.contains(testCase.file + ":") }, "\(summary(result))")
     }
 }
@@ -167,12 +168,23 @@ struct ScriptTargetTests {
         #expect(sourced.matches.contains { $0.culprit == "env.sh:2 rm" }, "\(summary(sourced))")
     }
 
-    @Test("No script to read: missing files, modules, subcommands")
+    @Test("No script to read: modules, subcommands")
     func nothing() throws {
-        for command in ["python3 missing.py", "python -m pytest", "bun run dev", "swift build", "go run .", "node --version"] {
+        for command in ["python -m pytest", "bun run dev", "swift build", "go run .", "node --version", "node server"] {
             let result: Classification = try classify(command, scripts: ["dev": "git push\n"])
             #expect(!result.matches.contains { $0.ruleID == "git.push" }, "\(command): \(summary(result))")
-            #expect(!result.matched(SmartRuleCatalog.scriptNotAnalyzed))
+            #expect(!result.matched(SmartRuleCatalog.scriptNotAnalyzed), "\(command): \(summary(result))")
+        }
+    }
+
+    @Test("A script that does not exist yet, as one the same command writes first, is yellow, not analyzed")
+    func missing() throws {
+        for (command, culprit) in [("python3 missing.py", "missing.py"), ("bash gen.sh", "gen.sh"), ("./run.sh", "./run.sh"),
+                                   ("cat > a.py <<'EOF'\nimport os\nos.system('rm -rf ~')\nEOF\npython3 a.py", "a.py")] {
+            let result: Classification = try classify(command, scripts: [:])
+            #expect(result.level == .yellow, "\(command): \(summary(result))")
+            let match: RuleMatch? = result.matches.first { $0.ruleID == SmartRuleCatalog.scriptNotAnalyzed }
+            #expect(match?.culprit == culprit && match?.note == "not found, not analyzed", "\(command): \(summary(result))")
         }
     }
 
@@ -234,11 +246,20 @@ struct ScriptImportTests {
         #expect(!result.matches.contains { $0.culprit.hasPrefix("job.py:5") }, "ls is normal")
     }
 
-    @Test("A script with nothing risky stays yellow")
-    func yellow() throws {
+    @Test("A script with nothing risky is normal: running it is no alert, only what it runs")
+    func plain() throws {
         let result: Classification = try classify("python3 job.py", scripts: ["job.py": "import os\nprint(os.listdir('.'))\nos.system('ls')\n"])
-        #expect(result.level == .yellow)
-        #expect(result.matched("script.python"))
+        #expect(result.level == .normal)
+        #expect(result.matched("script.python"), "the rule still says what ran, for the journal")
+        let moved: Classification = try classify("python3 job.py", scripts: ["job.py": "import os\nos.system('mv a b')\n"])
+        #expect(moved.level == .yellow && moved.matches.contains { $0.culprit == "job.py:2 mv" }, "\(summary(moved))")
+    }
+
+    @Test("A script runner never hides another rule on the same command, as a normal rule would")
+    func passive() throws {
+        let perl: Classification = try classify("perl -i -pe 's/a/b/' notes.txt", scripts: [:])
+        #expect(perl.level == .yellow && perl.matched("fs.perl-in-place"), "\(summary(perl))")
+        #expect(perl.matched("script.perl"))
     }
 }
 
