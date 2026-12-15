@@ -1,0 +1,42 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/tmp/tocsin-probe/.probe/tocsin-hook",
+            "args": [
+              "--capture",
+              "/tmp/c"
+            ],
+            "timeout": 86400,
+            "onFailure": "block"
+          },
+          {
+            "type": "command",
+            "command": "~/bin/audit.sh"
+          }
+        ]
+      }
+    ],
+    "PermissionRequest": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/tmp/tocsin-probe/.probe/tocsin-hook",
+            "args": [
+              "--capture",
+              "/tmp/c"
+            ],
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  },
+  "model": "sonnet"
+}

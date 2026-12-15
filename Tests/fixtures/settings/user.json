@@ -1,0 +1,51 @@
+{
+  "model": "opus",
+  "enableWorkflows": true,
+  "effortLevel": "high",
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "effortLevel": "high",
+      "autoCompactWindow": "auto"
+    },
+    "claude-sonnet-5-5": {
+      "autoCompactWindow": 200000
+    },
+    "claude-fable-5-2": {
+      "autoCompactWindow": 200000
+    },
+    "claude-haiku-5-5": {
+      "autoCompactWindow": 200000
+    },
+    "claude-fable-5-1": {
+      "autoCompactWindow": 200000
+    },
+    "claude-sonnet-5": {
+      "autoCompactWindow": 200000
+    },
+    "claude-opus-5": {
+      "autoCompactWindow": 200000
+    },
+    "claude-fable-5": {
+      "autoCompactWindow": 200000
+    },
+    "claude-opus-4-8": {
+      "autoCompactWindow": 200000
+    },
+    "claude-opus-4-7": {
+      "autoCompactWindow": 200000
+    }
+  },
+  "skipDangerousModePermissionPrompt": true,
+  "editorMode": "normal",
+  "agentPushNotifEnabled": false,
+  "autoMode": {
+    "environment": [
+      "Trusted repo: the user's own projects",
+      "Source control: GitHub",
+      "Language: answer in French — é, ç, « »"
+    ]
+  },
+  "enabledPlugins": {
+    "swift-lsp@claude-plugins-official": true
+  }
+}
