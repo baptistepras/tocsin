@@ -279,6 +279,7 @@ Levels:
   - **Stop process**, when the process is still running (yellow, orange, and red after approval);
   - **×** to close.
 - Banners are **non-activating panels**: they never steal keyboard focus from my terminal.
+  **(amended 2026-12-16)** The command, its details and Claude's messages can be selected and copied with ⌘C. A banner takes the keyboard only when I click inside that text, never on its own and never for its buttons.
 - Hovering a banner pauses its timer.
 
 ### 7.2 Details view

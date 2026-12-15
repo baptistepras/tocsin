@@ -50,3 +50,10 @@ Default settings: yellow and orange banners stay 5 s, red ones block for 120 s, 
 8. **Stop goes away by itself.** Ask Claude to run `sleep 20` in the background. Its banner and its row show Stop; after 20 s, Stop is gone from the row without any click.
 9. **Running view.** Start `sleep 603` and `sleep 604` in the background. The main window's "Running (2)" view lists both, each with Stop. Stop one: it leaves the list and the count drops to 1. A foreground `sleep 10` appears there after about 2 s and leaves when it ends.
 
+## Copy and expand
+
+1. **Copy from a banner.** On any banner, drag over part of the command: it is selected. ⌘C, then paste in a text editor: the selected part only. ⌘A then ⌘C copies the whole visible line.
+2. **The terminal keeps the keyboard.** While a banner shows, click its buttons (Details, Allow, Deny): typing still goes to the terminal. Only a click inside the command text moves the keyboard to the banner; a click in the terminal brings it back.
+3. **Details.** Open Details: the full command, Claude's description and last message can be selected and copied the same way.
+4. **Main window.** Click a row: it opens on the details, with the full command. Select any part of it and copy with ⌘C. Click the row again to fold it.
+
