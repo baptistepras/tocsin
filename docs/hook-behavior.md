@@ -34,7 +34,7 @@ With the binary missing, every Bash call was blocked. Running `scripts/tocsin-un
 
 ## Timeout
 
-`"timeout": 86400` is accepted without complaint, and a 5 s hook is waited for. **Not yet verified:** that a hook running longer than the default 600 s is still waited for. This is deferred to step 5.1 (a test with the real hook waiting more than 10 minutes). If a cap shows up, the blocking timeout setting will be capped below it.
+`"timeout": 86400` is accepted without complaint, and a 5 s hook is waited for. **Verified in 5.1:** a hook running longer than the default 600 s is waited for. In the probe project, `echo PROBE_SLEEP_660` made the hook sleep 660 s; the call was written at 16:22:34.772 UTC, and its result, a success, at 16:33:35.369 UTC. The blocking timeout setting therefore keeps its 86,340 s maximum.
 
 ## Common fields
 
