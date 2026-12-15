@@ -2,15 +2,17 @@ import AppKit
 import SwiftUI
 import TocsinCore
 
-/// One banner (SPEC 7.1): a strip of the level's color, the project and tool, the command on one line with its
-/// culprit highlighted, and the buttons. Grey once a red call no longer waits.
+/// One banner (SPEC 7.1), in the manner of a macOS notification: a rounded card ringed inside by a thin line of the
+/// level's color, with an icon tile in that color, the project and tool above the command, the culprit highlighted in it, and the buttons below. Grey once a
+/// red call no longer waits. The close button shows under the pointer.
 struct BannerView: View {
     let id: String
     let center: BannerCenter
 
     var body: some View {
         if let banner = center.queue.banner(id), let content = center.contents[id] {
-            Card(banner: banner, entry: content.entry, isExpanded: center.expanded.contains(id), center: center)
+            Card(banner: banner, entry: content.entry, isExpanded: center.expanded.contains(id),
+                 isHovered: center.hovered.contains(id), center: center)
         }
     }
 }
@@ -19,108 +21,175 @@ private struct Card: View {
     let banner: BannerQueue.Banner
     let entry: JournalEntry
     let isExpanded: Bool
+    let isHovered: Bool
     let center: BannerCenter
 
     private var localizer: Localizer { center.model.localizer }
 
-    private var isGrey: Bool {
-        if case .grey = banner.state { return true }
-        return false
+    private var greyReason: BannerQueue.GreyReason? {
+        if case .grey(let reason) = banner.state { return reason }
+        return nil
     }
 
     private var color: Color {
-        if isGrey { return .gray }
+        if greyReason != nil { return Color(nsColor: .systemGray) }
         let colors: LevelColors = center.model.settings.banners.colors
         switch banner.level {
         case .red: return Color(hex: colors.red)
         case .orange: return Color(hex: colors.orange)
         case .yellow: return Color(hex: colors.yellow)
-        case .normal: return .gray
+        case .normal: return Color(nsColor: .systemGray)
+        }
+    }
+
+    /// Dark text on yellow, white on the others.
+    private var onColor: Color {
+        banner.level == .yellow && greyReason == nil ? Color.black.opacity(0.75) : .white
+    }
+
+    private var symbol: String {
+        switch greyReason {
+        case .timedOut: return "terminal.fill"
+        case .hookGone: return "minus"
+        case nil: break
+        }
+        switch banner.level {
+        case .red: return "hand.raised.fill"
+        case .orange: return "checkmark.shield.fill"
+        case .yellow: return "eye.fill"
+        case .normal: return "info"
         }
     }
 
     var body: some View {
         let culprit: String? = BannerText.culprit(of: entry)
         let line = BannerText.excerpt(BannerText.subject(of: entry), culprit: culprit)
-        HStack(spacing: 0) {
-            Rectangle().fill(color).frame(width: 6)
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
-                    Text(verbatim: title).font(.headline).lineLimit(1)
-                    if line.culprit == nil, let culprit {
-                        Text(highlighted(culprit, range: culprit.startIndex..<culprit.endIndex))
-                            .font(.system(.callout, design: .monospaced))
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .top, spacing: 10) {
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(color.gradient)
+                    .frame(width: 32, height: 32)
+                    .overlay(Image(systemName: symbol).font(.system(size: 15, weight: .semibold)).foregroundStyle(onColor))
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 6) {
+                        Text(verbatim: title)
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(.secondary)
                             .lineLimit(1)
+                        if line.culprit == nil, let culprit {
+                            Text(highlighted(culprit, range: culprit.startIndex..<culprit.endIndex))
+                                .font(.system(size: 11, design: .monospaced))
+                                .lineLimit(1)
+                        }
+                        Spacer(minLength: 4)
+                        status
+                        if isHovered {
+                            Button {
+                                center.close(banner.id)
+                            } label: {
+                                Image(systemName: "xmark")
+                                    .font(.system(size: 8, weight: .bold))
+                                    .foregroundStyle(.secondary)
+                                    .frame(width: 16, height: 16)
+                                    .background(Circle().fill(Color.primary.opacity(0.08)))
+                            }
+                            .buttonStyle(.plain)
+                            .help(localizer.tr("banner.close"))
+                        }
                     }
-                    Spacer(minLength: 4)
-                    status
-                    Button {
-                        center.close(banner.id)
-                    } label: {
-                        Image(systemName: "xmark").font(.caption.bold())
-                    }
-                    .buttonStyle(.borderless)
-                    .help(localizer.tr("banner.close"))
+                    .frame(height: 16)
+                    Text(highlighted(line.text, range: line.culprit))
+                        .font(.system(size: 13, design: .monospaced))
+                        .lineLimit(1)
+                        .truncationMode(.tail)
                 }
-                Text(highlighted(line.text, range: line.culprit))
-                    .font(.system(.body, design: .monospaced))
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                if isExpanded {
-                    Details(entry: entry, localizer: localizer)
-                }
-                Spacer(minLength: 0)
-                HStack {
-                    Button(isExpanded ? localizer.tr("banner.less") : localizer.tr("banner.details")) {
-                        center.toggleDetails(banner.id)
-                    }
-                    Spacer()
-                    if banner.isWaiting {
-                        Button(localizer.tr("banner.deny")) { center.answer(banner.id, allow: false) }
-                        Button(localizer.tr("banner.allow")) { center.answer(banner.id, allow: true) }
-                            .buttonStyle(.borderedProminent)
-                            .tint(color)
-                    }
-                }
-                .controlSize(.small)
             }
-            .padding(EdgeInsets(top: 8, leading: 10, bottom: 8, trailing: 10))
+            if isExpanded {
+                Details(entry: entry, localizer: localizer)
+                    .padding(.top, 10)
+            }
+            Spacer(minLength: 6)
+            HStack(spacing: 8) {
+                Button {
+                    center.toggleDetails(banner.id)
+                } label: {
+                    HStack(spacing: 3) {
+                        Text(isExpanded ? localizer.tr("banner.less") : localizer.tr("banner.details"))
+                        Image(systemName: isExpanded ? "chevron.up" : "chevron.down").font(.system(size: 8, weight: .bold))
+                    }
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                Spacer()
+                if banner.isWaiting {
+                    Button(localizer.tr("banner.deny")) { center.answer(banner.id, allow: false) }
+                        .buttonStyle(PillButtonStyle(fill: Color.primary.opacity(0.08), text: .primary))
+                    Button(localizer.tr("banner.allow")) { center.answer(banner.id, allow: true) }
+                        .buttonStyle(PillButtonStyle(fill: color, text: onColor))
+                }
+            }
+            .padding(.leading, 42)
         }
-        .background(Color(nsColor: .windowBackgroundColor))
-        .background(color.opacity(0.12))
-        .clipShape(RoundedRectangle(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(color.opacity(0.5)))
+        .padding(12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color(nsColor: .windowBackgroundColor)))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.primary.opacity(0.1), lineWidth: 0.5))
+        // A thin line of the level's color, set a little inside the edge
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(color.opacity(0.75), lineWidth: 1.5).padding(4))
         .environment(\.locale, Locale(identifier: center.model.language.rawValue))
     }
 
     private var title: String {
-        let source: String = entry.agentType.map { "\(entry.toolName) (\($0))" } ?? entry.toolName
-        return [entry.projectName, source].compactMap { $0 }.joined(separator: " · ")
+        let source: String = entry.agentType.map { "\(entry.toolName) · \($0)" } ?? entry.toolName
+        return ([entry.projectName, source].compactMap { $0 }).joined(separator: " · ")
     }
 
     @ViewBuilder private var status: some View {
-        switch banner.state {
-        case .waiting(let deadline):
-            if deadline > Date() {
-                Text(timerInterval: Date()...deadline, countsDown: true)
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
+        Group {
+            switch banner.state {
+            case .waiting(let deadline):
+                if deadline > Date() {
+                    Text(timerInterval: Date()...deadline, countsDown: true).monospacedDigit()
+                }
+            case .grey(.timedOut):
+                Text(localizer.tr("banner.terminal"))
+            case .grey(.hookGone):
+                Text(localizer.tr("banner.gone"))
+            case .informing:
+                EmptyView()
             }
-        case .grey(.timedOut):
-            Text(localizer.tr("banner.terminal")).foregroundStyle(.secondary)
-        case .grey(.hookGone):
-            Text(localizer.tr("banner.gone")).foregroundStyle(.secondary)
-        case .informing:
-            EmptyView()
         }
+        .font(.system(size: 11))
+        .foregroundStyle(.secondary)
+        .lineLimit(1)
     }
 
+    /// The culprit in bold, on a soft tint of the level's color.
     private func highlighted(_ text: String, range: Range<String.Index>?) -> AttributedString {
         guard let range else { return AttributedString(text) }
         var hit: AttributedString = AttributedString(String(text[range]))
-        hit.backgroundColor = color.opacity(0.35)
+        hit.backgroundColor = color.opacity(banner.level == .yellow ? 0.35 : 0.2)
         hit.inlinePresentationIntent = .stronglyEmphasized
         return AttributedString(String(text[..<range.lowerBound])) + hit + AttributedString(String(text[range.upperBound...]))
+    }
+}
+
+/// A small capsule button, as in notifications.
+private struct PillButtonStyle: ButtonStyle {
+    let fill: Color
+    let text: Color
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundStyle(text)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 4)
+            .background(Capsule().fill(fill))
+            .opacity(configuration.isPressed ? 0.7 : 1)
+            .contentShape(Capsule())
     }
 }
 
@@ -131,41 +200,56 @@ private struct Details: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 8) {
                 Text(verbatim: BannerText.subject(of: entry))
-                    .font(.system(.callout, design: .monospaced))
+                    .font(.system(size: 12, design: .monospaced))
                     .fixedSize(horizontal: false, vertical: true)
                 if let rules = entry.rules, !rules.isEmpty {
-                    Text(localizer.tr("banner.rules")).font(.caption.bold())
-                    ForEach(Array(rules.enumerated()), id: \.offset) { _, rule in
-                        Text(verbatim: "\(rule.ruleID): \(rule.culprit)" + (rule.note.map { " (\($0))" } ?? ""))
-                            .font(.system(.caption, design: .monospaced))
+                    section(localizer.tr("banner.rules")) {
+                        ForEach(Array(rules.enumerated()), id: \.offset) { _, rule in
+                            Text(verbatim: "\(rule.ruleID): \(rule.culprit)" + (rule.note.map { " (\($0))" } ?? ""))
+                                .font(.system(size: 11, design: .monospaced))
+                        }
                     }
                 }
                 if let description = entry.description {
-                    Text(localizer.tr("banner.description")).font(.caption.bold())
-                    Text(verbatim: description).font(.caption)
+                    section(localizer.tr("banner.description")) {
+                        Text(verbatim: description).font(.system(size: 11))
+                    }
                 }
                 if let cwd = entry.cwd {
-                    Text(localizer.tr("banner.folder")).font(.caption.bold())
-                    Text(verbatim: cwd).font(.system(.caption, design: .monospaced))
+                    section(localizer.tr("banner.folder")) {
+                        Text(verbatim: cwd).font(.system(size: 11, design: .monospaced))
+                    }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(10)
         }
-        .frame(height: BannerCenter.detailsHeight - 8)
+        .frame(height: BannerCenter.detailsHeight - 16)
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.primary.opacity(0.04)))
+    }
+
+    private func section(_ title: String, @ViewBuilder content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+            content()
+        }
     }
 }
 
-/// The "+3 pending" line under the stack.
+/// The "+3 pending" pill under the stack.
 struct PendingView: View {
     let center: BannerCenter
 
     var body: some View {
         Text(center.model.localizer.tr("banner.pending", center.queue.hiddenCount))
-            .font(.callout)
+            .font(.system(size: 11, weight: .medium))
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 4)
+            .background(Capsule().fill(Color(nsColor: .windowBackgroundColor)))
+            .overlay(Capsule().strokeBorder(Color.primary.opacity(0.1), lineWidth: 0.5))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color(nsColor: .windowBackgroundColor))
-            .clipShape(Capsule())
     }
 }

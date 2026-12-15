@@ -17,6 +17,8 @@ final class BannerCenter {
     private(set) var queue: BannerQueue
     private(set) var contents: [String: Content] = [:]
     private(set) var expanded: Set<String> = []
+    /// Banners under the pointer: they show their close button.
+    private(set) var hovered: Set<String> = []
     @ObservationIgnored let model: AppModel
     @ObservationIgnored private var panels: [String: BannerPanel] = [:]
     @ObservationIgnored private var counter: BannerPanel?
@@ -97,9 +99,11 @@ final class BannerCenter {
     private func forget(_ id: String) {
         contents[id] = nil
         expanded.remove(id)
+        hovered.remove(id)
     }
 
     private func setHovered(_ id: String, _ isHovered: Bool) {
+        if isHovered { hovered.insert(id) } else { hovered.remove(id) }
         queue.setHovered(id, isHovered, now: Date())
         schedule()
     }
@@ -134,6 +138,7 @@ final class BannerCenter {
             for (banner, frame) in zip(visible, frames.banners) {
                 let panel: BannerPanel = panels[banner.id] ?? makePanel(banner.id)
                 panel.setFrame(NSRect(x: frame.x, y: frame.y, width: frame.width, height: frame.height), display: true)
+                panel.invalidateShadow()
                 panel.orderFrontRegardless()
             }
             if let frame = frames.counter {
@@ -174,4 +179,15 @@ final class BannerCenter {
     private static func greyDuration(_ settings: Settings) -> TimeInterval? {
         settings.banners.yellowSeconds == 0 ? nil : TimeInterval(max(settings.banners.yellowSeconds, 5))
     }
+
+    #if DEBUG
+    /// Shows calls as banners without a hook, for `--snapshot-banners`.
+    func preview(_ entry: JournalEntry, deadline: Date?, grey: Bool = false, expanded isExpanded: Bool = false, hovered isHovered: Bool = false) {
+        contents[entry.id] = Content(entry: entry, connection: nil)
+        queue.add(id: entry.id, level: entry.level, duration: nil, deadline: deadline, now: Date())
+        if grey { queue.hookGone(entry.id, now: deadline ?? Date()) }
+        if isExpanded { expanded.insert(entry.id) }
+        if isHovered { hovered.insert(entry.id) }
+    }
+    #endif
 }

@@ -18,6 +18,8 @@ make test    # unit tests and the JSON test corpus
 make bench   # time script inspection in a release build (needs python3)
 make app     # assemble build/Tocsin.app (ad hoc signed)
 make icon    # draw Resources/AppIcon.icns again (needs python3)
+swift build --product Tocsin && .build/debug/Tocsin --snapshot-banners /tmp/banners.png [--dark]
+             # draw sample banners into an image, to work on their look (debug builds only)
 ```
 
 Tests use Swift Testing. In test files, write `@testable import TocsinTestSupport` instead of `import Foundation`. With the Command Line Tools alone, a direct `import Foundation` next to `import Testing` fails to compile, because the CLT do not ship the `_Testing_Foundation` module (see `Tests/TocsinTestSupport/TestSupport.swift`).
