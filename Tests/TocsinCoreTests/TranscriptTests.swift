@@ -84,6 +84,16 @@ struct TranscriptLookupTests {
         #expect(reader.outcome(of: "toolu_").value == .notFound)
     }
 
+    @Test("A subagent's calls are in its own transcript, next to the session's")
+    func subagentPath() {
+        let main: String = "/Users/user/.claude/projects/-Users-user-proj/abc.jsonl"
+        #expect(TranscriptReader.path(transcriptPath: main, agentID: nil) == main)
+        #expect(TranscriptReader.path(transcriptPath: main, agentID: "") == main)
+        #expect(TranscriptReader.path(transcriptPath: main, agentID: "a1556784dc55969f8")
+            == "/Users/user/.claude/projects/-Users-user-proj/abc/subagents/agent-a1556784dc55969f8.jsonl")
+        #expect(TranscriptReader.path(transcriptPath: main, agentID: "../x") == main)
+    }
+
     @Test("A missing file, a folder and an empty file give nothing, quietly")
     func missing() throws {
         let none: TranscriptReader = TranscriptReader(path: "/nonexistent/transcript.jsonl")

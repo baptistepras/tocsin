@@ -2,8 +2,8 @@ import Foundation
 
 /// The JSON coding shared by journal lines and IPC messages: sorted keys, unescaped slashes, and dates written
 /// `2026-12-08T14:03:12.345+01:00` (ISO 8601 with the time zone's offset, `Z` in UTC).
-enum JSONLines {
-    static func encoder(timeZone: TimeZone) -> JSONEncoder {
+public enum JSONLines {
+    public static func encoder(timeZone: TimeZone) -> JSONEncoder {
         let style: Date.ISO8601FormatStyle = timestampStyle(timeZone: timeZone, fractionalSeconds: true)
         let encoder: JSONEncoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
@@ -15,7 +15,7 @@ enum JSONLines {
     }
 
     /// Reads dates with or without fractional seconds, in any offset.
-    static func decoder(timeZone: TimeZone) -> JSONDecoder {
+    public static func decoder(timeZone: TimeZone) -> JSONDecoder {
         let precise: Date.ISO8601FormatStyle = timestampStyle(timeZone: timeZone, fractionalSeconds: true)
         let plain: Date.ISO8601FormatStyle = timestampStyle(timeZone: timeZone, fractionalSeconds: false)
         let decoder: JSONDecoder = JSONDecoder()

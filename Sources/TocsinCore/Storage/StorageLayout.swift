@@ -28,6 +28,8 @@ public struct StorageLayout: Sendable, Equatable {
     public var binFolder: String { root + "/bin" }
     public var hookBinary: String { binFolder + "/tocsin-hook" }
     public var unhookScript: String { binFolder + "/tocsin-unhook" }
+    /// Red calls handed back to Claude Code's prompt, waiting for what the user did in the terminal (SPEC 3.2.8).
+    public var pendingFolder: String { root + "/pending" }
 
     /// The journal folder for the month of `date` in the time zone (`logs/2026-12`).
     public func monthlyLogFolder(for date: Date, timeZone: TimeZone = .current) -> String {

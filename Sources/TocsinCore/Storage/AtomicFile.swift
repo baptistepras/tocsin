@@ -44,7 +44,7 @@ public enum AtomicFile {
     }
 
     /// Creates a folder and its missing parents, readable by the user only; existing folders are left alone.
-    static func createFolder(_ path: String) throws {
+    public static func createFolder(_ path: String) throws {
         var current: String = ""
         for component in PathTools.components(path) {
             current += "/" + component

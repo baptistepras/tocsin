@@ -140,6 +140,23 @@ public struct JournalEntry: Codable, Sendable, Equatable {
         return entry
     }
 
+    /// A decision or post event about the same call as this pre event: the shared fields are copied, `ref` points
+    /// here, and the fields only a pre event has are left out.
+    public func followUp(_ event: Event, at date: Date = Date()) -> JournalEntry {
+        var entry: JournalEntry = self
+        entry.id = UUID().uuidString
+        entry.timestamp = date
+        entry.event = event
+        entry.ref = id
+        entry.description = nil
+        entry.runInBackground = nil
+        entry.sudo = nil
+        entry.rules = nil
+        entry.allowedBy = nil
+        entry.issues = nil
+        return entry
+    }
+
     /// The pre event id of a call: a UUID derived from its session and `tool_use_id`, so every hook process finds
     /// the same one. Nil without a `tool_use_id`.
     public static func preID(_ context: EventContext) -> String? {

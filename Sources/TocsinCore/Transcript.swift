@@ -18,6 +18,13 @@ public struct TranscriptReader: Sendable {
         self.chunkBytes = chunkBytes
     }
 
+    /// The transcript holding a call: a subagent's calls are in its own file, `<session>/subagents/agent-<id>.jsonl`,
+    /// next to the session's transcript (verified with Claude Code 2.1.337).
+    public static func path(transcriptPath: String, agentID: String?) -> String {
+        guard let agentID, !agentID.isEmpty, !agentID.contains("/"), transcriptPath.hasSuffix(".jsonl") else { return transcriptPath }
+        return String(transcriptPath.dropLast(".jsonl".count)) + "/subagents/agent-" + agentID + ".jsonl"
+    }
+
     /// A search result, with how much of the file it took.
     public struct Lookup<Value: Sendable & Equatable>: Sendable, Equatable {
         public var value: Value

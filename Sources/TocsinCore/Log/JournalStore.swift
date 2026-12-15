@@ -95,6 +95,28 @@ public struct JournalStore: Sendable {
         return contents
     }
 
+    /// The entry with this `id`, searched backwards from the end of a journal in `date`'s month, then in the month
+    /// before. Only the last `maxBytes` of each file are read, so this is for recent entries, such as the pre event
+    /// of a call that just finished.
+    public func findEntry(id: String, in journal: JournalName, near date: Date = Date(), maxBytes: Int = 4 << 20) -> JournalEntry? {
+        let needle: Data = Data(("\"id\":\"" + id + "\"").utf8)
+        let decoder: JSONDecoder = JSONLines.decoder(timeZone: timeZone)
+        var months: [String] = [month(of: date)]
+        if let index = JournalStore.monthIndex(months[0]) {
+            months.append(String(format: "%04d-%02d", (index - 1) / 12, (index - 1) % 12 + 1))
+        }
+        for month in months {
+            guard var lines = BackwardLines(path: path(of: journal, month: month), maxBytes: maxBytes,
+                                            maxLineBytes: IPCMessage.maxLineBytes, chunkBytes: 64 << 10) else { continue }
+            while let line = lines.next() {
+                guard line.range(of: needle) != nil, let entry = try? decoder.decode(JournalEntry.self, from: line),
+                      entry.id == id else { continue }
+                return entry
+            }
+        }
+        return nil
+    }
+
     /// The month folders present, oldest first.
     public func months() -> [String] {
         let names: [String] = (try? FileManager.default.contentsOfDirectory(atPath: layout.logsFolder)) ?? []
