@@ -135,14 +135,7 @@ private struct CallRow: View {
         }
     }
 
-    private var color: Color {
-        switch call.level {
-        case .red: Color(hex: colors.red)
-        case .orange: Color(hex: colors.orange)
-        case .yellow: Color(hex: colors.yellow)
-        case .normal: Color.secondary.opacity(0.4)
-        }
-    }
+    private var color: Color { Color(level: call.level, colors: colors) }
 
     private var status: String? {
         if let code = call.post?.exitCode, code != 0 { return localizer.tr("call.failed", code) }
@@ -164,5 +157,17 @@ extension Color {
             return
         }
         self.init(red: Double(value >> 16 & 0xFF) / 255, green: Double(value >> 8 & 0xFF) / 255, blue: Double(value & 0xFF) / 255)
+    }
+}
+
+extension Color {
+    /// A level's color from the settings; normal is a faint grey.
+    init(level: Level, colors: LevelColors) {
+        switch level {
+        case .red: self.init(hex: colors.red)
+        case .orange: self.init(hex: colors.orange)
+        case .yellow: self.init(hex: colors.yellow)
+        case .normal: self = Color.secondary.opacity(0.4)
+        }
     }
 }

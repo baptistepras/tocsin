@@ -16,18 +16,26 @@ enum BannerSnapshot {
         let model: AppModel = AppModel(layout: StorageLayout(root: root))
         if arguments.contains("--fr") { model.update { $0.language = .french } }
         let center: BannerCenter = BannerCenter(model: model)
-        let samples: [(JournalEntry, Date?, Bool, Bool, Bool)] = [
-            (sample("git push origin main", level: .red, rule: ("git.push", "git push"), description: "Push the fix"), Date().addingTimeInterval(114), false, false, true),
-            (sample("cd ~/Documents/project && python3 scripts/train.py --epochs 40", level: .yellow, rule: ("script", "train.py:42 rm -rf")), nil, false, false, false),
-            (sample("npm install left-pad", level: .orange, rule: ("pkg.install", "npm install")), nil, false, false, false),
-            (sample("git reset --hard HEAD~3", level: .red, rule: ("git.reset-hard", "git reset --hard")), Date(), true, false, false),
-            (sample("rm -rf build dist", level: .red, rule: ("rm.recursive", "rm -rf"), description: "Clean the build folders"), Date().addingTimeInterval(80), false, true, false),
+        var push: JournalEntry = sample("git push origin main", level: .red, rule: ("git.push", "git push"), description: "Push the fix")
+        push.transcriptPath = "/x.jsonl"
+        var orange: JournalEntry = sample("npm install left-pad", level: .orange, rule: ("pkg.install", "npm install"))
+        orange.allowedBy = ["e1"]
+        let samples: [(JournalEntry, Date?, Bool, Bool, Bool, AllowScope?, String?)] = [
+            (push, Date().addingTimeInterval(114), false, false, true, nil, nil),
+            (sample("rm -rf build dist", level: .red, rule: ("rm.recursive", "rm -rf")), Date().addingTimeInterval(90), false, false, false, .exactCommand, nil),
+            (sample("cd ~/Documents/project && python3 scripts/train.py --epochs 40", level: .yellow, rule: ("script", "train.py:42 rm -rf")), nil, false, false, false, nil, nil),
+            (orange, nil, false, false, false, nil, nil),
+            (sample("git reset --hard HEAD~3", level: .red, rule: ("git.reset-hard", "git reset --hard")), Date(), true, false, false, nil, nil),
+            (push, Date().addingTimeInterval(80), false, true, false, nil, "I fixed the failing test. I will push the fix to main so the CI picks it up."),
         ]
         let width: Double = Double(model.settings.banners.width)
         var views: [AnyView] = []
-        for (entry, deadline, grey, expanded, hovered) in samples {
-            center.preview(entry, deadline: deadline, grey: grey, expanded: expanded, hovered: hovered)
-            let height: Double = Double(model.settings.banners.height) + (expanded ? BannerCenter.detailsHeight : 0)
+        for (index, sample) in samples.enumerated() {
+            let (_, deadline, grey, expanded, hovered, scope, message) = sample
+            var entry: JournalEntry = sample.0
+            if index == samples.count - 1 { entry.id = "details" }
+            let height: Double = center.preview(entry, deadline: deadline, grey: grey, expanded: expanded, hovered: hovered,
+                                                choosing: scope, message: message)
             views.append(AnyView(BannerView(id: entry.id, center: center).frame(width: width, height: height)))
         }
         views.append(AnyView(PendingView(center: center).frame(width: width, height: BannerCenter.counterHeight)))

@@ -286,6 +286,8 @@ scripts/                   helper scripts (data embedding, hook probe, unhook, i
 - **Files:** `Sources/Tocsin/Banners/Details*.swift`, `Sources/Tocsin/Allowlist/*.swift`.
 - **Done:** an always-allowed command comes back orange with Revoke.
 - **Verify:** the manual checklist.
+- **Status:** done. Details opens inside the banner: the full command with a copy button, each rule with a dot of its level, its culprit (`train.py:42 rm -rf` for a script finding) and note, Claude's description, Claude's last message (read from the transcript off the main thread, once per banner; a subagent's own transcript for its calls), project, folder, session, subagent, time, background, sudo and permission mode. "Always allow…" shows the three scopes inside the red banner, the exact command selected; confirming writes `allowlist.json` (read again first; a damaged file is never written over and the banner says so), then allows the call with `allowed_by` naming the entries. It is hidden for tool protection and for calls with no project. An orange banner has Revoke, which removes the entries that allowed it, and counts a use of them when it appears. The core rebuilds the call from the journaled entry (`JournalEntry.call`, `redMatches`, `canAlwaysAllow`, `Allowlist.allow(_ entry:)`), so the app compares exactly what the hook compares.
+- **Changed with it (2026-12-16):** running a script is no longer yellow by itself. The `script.*` rules are normal, so only what the script runs gives it a level; these rules never hide another rule on the same command, as normal rules otherwise do (`perl -i` stays yellow). A script that does not exist yet, such as one the same command writes first, is yellow `smart.script-not-analyzed`, "not found, not analyzed". Task runners and builds (`run.*`: `make`, `just`, `npm run`, `pytest`, `go run`, `cargo run`) stay yellow for now.
 
 ### 6.5 Stop process
 
@@ -335,10 +337,16 @@ scripts/                   helper scripts (data embedding, hook probe, unhook, i
 - **Goal:** watch `~/.claude/settings.json` (a `DispatchSource` file watch, no polling). If Tocsin's entries are missing or modified, show a warning with a Repair button. While the hooks are installed, also check at launch and on each settings change that the hook binary exists and runs (`self-test`). If not, show a red warning with two buttons: Repair (reinstall the binary) and Remove the hooks.
 - **Verify:** remove the hook entries by hand and watch the warning appear. Then rename the installed binary and watch the binary warning appear.
 
-### 8.3 Log retention
+### 8.3 Log retention, compression and size
 
-- **Goal:** delete month folders older than the retention period (default 6 months) at launch and on wake. No timer.
-- **Verify:** add a fake old month folder, then relaunch.
+- **Goal:** delete journals older than the retention period, and optionally compress older ones, at launch and on wake. No timer.
+- **Retention (decided 2026-12-15):** a whole number and a unit: hours, days, weeks or months. The same bounds for every unit (1 to 120). Default 6 months. Replaces `logs.retention_months`, which is still read from older settings files.
+- **Compression (decided 2026-12-15):** a checkbox, off means nothing is ever compressed. When on, its own whole number and unit, independent of the retention's (keep 3 days, compress after 48 hours is valid). Compressed journals are gzip, read back on demand by the history.
+- **Compression must come strictly before deletion.** Compare real durations, not numbers: 48 hours against 3 days is 2 days against 3. Months have no fixed length, so the check is conservative: the longest the compression delay can be (a month counted as 31 days) must be shorter than the shortest the retention can be (a month counted as 28 days). So 4 weeks before 1 month is refused, since February has exactly 4 weeks. Days are counted as 24 hours. The settings window refuses an invalid pair and says why; a hand-edited invalid pair turns compression off and reports it.
+- **Finer files:** hours and days cannot be removed from monthly files. Journals therefore need a finer rotation (one file per day, in the monthly folder, is the likely choice), or deletion trims lines from the oldest file. Decide here, and update `JournalStore`, `findEntry`, `docs/log-format.md` and `docs/storage.md`.
+- **Smaller entries (decided 2026-12-15):** decision and post entries stop copying the command, rules and other pre event fields: they keep `ref` and their own fields, and readers join them through `CallLog`. Measured on 2026-12-15: about 1 MB per hour of heavy use, a median entry of 1 KB and a mean of 2.7 KB, because a long command is written up to six times (pre, decision, post, and the color journal copies). Together with compression, six months of heavy use should drop from about 1 GB to about 50 MB.
+- **Settings UI:** the Logs section of the settings window (7.4) shows retention and compression with these rules.
+- **Verify:** add fake old journals, then relaunch: the oldest are deleted and the middle ones compressed. Try keep 3 days with compress after 48 hours (accepted) and keep 1 month with compress after 4 weeks (refused, with the reason).
 
 ### 8.4 Performance audit
 

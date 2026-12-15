@@ -105,32 +105,28 @@ private struct Card: View {
                 }
             }
             if isExpanded {
-                Details(entry: entry, localizer: localizer)
+                CallDetails(entry: entry, message: center.messages[banner.id], colors: center.model.settings.banners.colors, localizer: localizer)
+                    .frame(height: BannerCenter.detailsHeight - 12)
                     .padding(.top, 10)
             }
-            Spacer(minLength: 6)
-            HStack(spacing: 8) {
-                Button {
-                    center.toggleDetails(banner.id)
-                } label: {
-                    HStack(spacing: 3) {
-                        Text(isExpanded ? localizer.tr("banner.less") : localizer.tr("banner.details"))
-                        Image(systemName: isExpanded ? "chevron.up" : "chevron.down").font(.system(size: 8, weight: .bold))
-                    }
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(.secondary)
-                    .contentShape(Rectangle())
+            if banner.isWaiting, let scope = center.choosing[banner.id] {
+                AllowScopeChooser(entry: entry, selection: scope, color: color, localizer: localizer) { chosen in
+                    center.chooseScope(banner.id, chosen)
                 }
-                .buttonStyle(.plain)
-                Spacer()
-                if banner.isWaiting {
-                    Button(localizer.tr("banner.deny")) { center.answer(banner.id, allow: false) }
-                        .buttonStyle(PillButtonStyle(fill: Color.primary.opacity(0.08), text: .primary))
-                    Button(localizer.tr("banner.allow")) { center.answer(banner.id, allow: true) }
-                        .buttonStyle(PillButtonStyle(fill: color, text: onColor))
-                }
+                .padding(.top, 10)
+                .padding(.leading, 42)
             }
-            .padding(.leading, 42)
+            Spacer(minLength: 6)
+            if let note = center.notes[banner.id] {
+                Text(note)
+                    .font(.system(size: 11))
+                    .foregroundStyle(Color(nsColor: .systemRed))
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .padding(.leading, 42)
+                    .padding(.bottom, 4)
+            }
+            buttons
         }
         .padding(12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -139,6 +135,57 @@ private struct Card: View {
         // A thin line of the level's color, set a little inside the edge
         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(color.opacity(0.75), lineWidth: 1.5).padding(4))
         .environment(\.locale, Locale(identifier: center.model.language.rawValue))
+    }
+
+    /// Details on the left; on the right, what the banner can do: answer a red call, confirm its "Always allow"
+    /// scope, or revoke an orange call's entries.
+    private var buttons: some View {
+        HStack(spacing: 8) {
+            link(isExpanded ? localizer.tr("banner.less") : localizer.tr("banner.details"),
+                 symbol: isExpanded ? "chevron.up" : "chevron.down") {
+                center.toggleDetails(banner.id)
+            }
+            if banner.isWaiting, center.choosing[banner.id] == nil, entry.canAlwaysAllow {
+                link(localizer.tr("banner.always"), symbol: nil) { center.beginAlwaysAllow(banner.id) }
+            }
+            Spacer(minLength: 4)
+            if banner.isWaiting {
+                if center.choosing[banner.id] != nil {
+                    Button(localizer.tr("banner.cancel")) { center.cancelAlwaysAllow(banner.id) }
+                        .buttonStyle(PillButtonStyle(fill: Color.primary.opacity(0.08), text: .primary))
+                    Button(localizer.tr("banner.always.confirm")) { center.confirmAlwaysAllow(banner.id) }
+                        .buttonStyle(PillButtonStyle(fill: color, text: onColor))
+                } else {
+                    Button(localizer.tr("banner.deny")) { center.answer(banner.id, allow: false) }
+                        .buttonStyle(PillButtonStyle(fill: Color.primary.opacity(0.08), text: .primary))
+                    Button(localizer.tr("banner.allow")) { center.answer(banner.id, allow: true) }
+                        .buttonStyle(PillButtonStyle(fill: color, text: onColor))
+                }
+            } else if banner.level == .orange, greyReason == nil, !(entry.allowedBy ?? []).isEmpty {
+                if center.revoked.contains(banner.id) {
+                    Label(localizer.tr("banner.revoked"), systemImage: "checkmark")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(.secondary)
+                } else {
+                    Button(localizer.tr("banner.revoke")) { center.revoke(banner.id) }
+                        .buttonStyle(PillButtonStyle(fill: Color.primary.opacity(0.08), text: .primary))
+                }
+            }
+        }
+    }
+
+    private func link(_ title: String, symbol: String?, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 3) {
+                Text(title)
+                if let symbol { Image(systemName: symbol).font(.system(size: 8, weight: .bold)) }
+            }
+            .font(.system(size: 11, weight: .medium))
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     private var title: String {
@@ -185,56 +232,13 @@ private struct PillButtonStyle: ButtonStyle {
         configuration.label
             .font(.system(size: 12, weight: .semibold))
             .foregroundStyle(text)
-            .padding(.horizontal, 14)
+            .lineLimit(1)
+            .padding(.horizontal, 12)
             .padding(.vertical, 4)
+            .fixedSize()
             .background(Capsule().fill(fill))
             .opacity(configuration.isPressed ? 0.7 : 1)
             .contentShape(Capsule())
-    }
-}
-
-/// The full call, until step 6.4 brings the details view: command, rules, Claude's description, folder.
-private struct Details: View {
-    let entry: JournalEntry
-    let localizer: Localizer
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(verbatim: BannerText.subject(of: entry))
-                    .font(.system(size: 12, design: .monospaced))
-                    .fixedSize(horizontal: false, vertical: true)
-                if let rules = entry.rules, !rules.isEmpty {
-                    section(localizer.tr("banner.rules")) {
-                        ForEach(Array(rules.enumerated()), id: \.offset) { _, rule in
-                            Text(verbatim: "\(rule.ruleID): \(rule.culprit)" + (rule.note.map { " (\($0))" } ?? ""))
-                                .font(.system(size: 11, design: .monospaced))
-                        }
-                    }
-                }
-                if let description = entry.description {
-                    section(localizer.tr("banner.description")) {
-                        Text(verbatim: description).font(.system(size: 11))
-                    }
-                }
-                if let cwd = entry.cwd {
-                    section(localizer.tr("banner.folder")) {
-                        Text(verbatim: cwd).font(.system(size: 11, design: .monospaced))
-                    }
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(10)
-        }
-        .frame(height: BannerCenter.detailsHeight - 16)
-        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.primary.opacity(0.04)))
-    }
-
-    private func section(_ title: String, @ViewBuilder content: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
-            content()
-        }
     }
 }
 

@@ -13,6 +13,7 @@ final class AppModel {
     private(set) var settingsProblem: String?
     let localizer: Localizer
     let events: EventStore
+    let allowlist: AllowlistStore
     /// Why the socket could not be opened, so no command reaches the app; nil when it listens.
     var serverProblem: String?
     /// Called after each change, with the old and new settings, for what lies outside SwiftUI (menus, Dock).
@@ -27,6 +28,7 @@ final class AppModel {
         settingsProblem = loaded.issue
         localizer = Localizer(language: .resolved(chosen: loaded.value.language))
         events = EventStore(layout: layout)
+        allowlist = AllowlistStore(layout: layout)
     }
 
     /// The language shown: the one chosen, else the system's.

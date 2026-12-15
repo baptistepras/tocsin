@@ -51,6 +51,37 @@
 "banner.terminal" = "Répondez dans le terminal";
 "banner.gone" = "N'attend plus";
 "banner.pending" = "+%d en attente";
-"banner.rules" = "Règles";
-"banner.description" = "Description de Claude";
-"banner.folder" = "Dossier";
+"banner.always" = "Toujours autoriser…";
+"banner.always.confirm" = "Toujours autoriser";
+"banner.cancel" = "Annuler";
+"banner.revoke" = "Révoquer";
+"banner.revoked" = "Révoqué";
+
+/* Toujours autoriser */
+"allow.title" = "Toujours autoriser :";
+"allow.scope.exact" = "Cette commande exacte, dans %@";
+"allow.scope.rule-project" = "La règle %@, dans %@";
+"allow.scope.rules-project" = "Les règles %@, dans %@";
+"allow.scope.rule-everywhere" = "La règle %@, partout";
+"allow.scope.rules-everywhere" = "Les règles %@, partout";
+"allow.damaged" = "allowlist.json est illisible, rien n'a été enregistré : %@";
+"allow.refused" = "Cet appel ne peut pas être toujours autorisé.";
+"allow.not-saved" = "Enregistrement impossible : %@";
+
+/* Détails */
+"details.command" = "Commande";
+"details.copy" = "Copier";
+"details.rules" = "Règles";
+"details.locked" = "Protection des outils : ne peut jamais être toujours autorisée.";
+"details.description" = "Description de Claude";
+"details.message" = "Dernier message de Claude";
+"details.message.none" = "Introuvable dans la transcription.";
+"details.project" = "Projet";
+"details.folder" = "Dossier";
+"details.session" = "Session";
+"details.subagent" = "Sous-agent";
+"details.time" = "Heure";
+"details.background" = "Arrière-plan";
+"details.sudo" = "sudo";
+"details.mode" = "Mode";
+"details.yes" = "Oui";

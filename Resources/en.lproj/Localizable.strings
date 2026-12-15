@@ -51,6 +51,37 @@
 "banner.terminal" = "Answer in the terminal";
 "banner.gone" = "No longer waiting";
 "banner.pending" = "+%d pending";
-"banner.rules" = "Rules";
-"banner.description" = "Claude's description";
-"banner.folder" = "Folder";
+"banner.always" = "Always allow…";
+"banner.always.confirm" = "Always allow";
+"banner.cancel" = "Cancel";
+"banner.revoke" = "Revoke";
+"banner.revoked" = "Revoked";
+
+/* Always allow */
+"allow.title" = "Always allow:";
+"allow.scope.exact" = "This exact command, in %@";
+"allow.scope.rule-project" = "The rule %@, in %@";
+"allow.scope.rules-project" = "The rules %@, in %@";
+"allow.scope.rule-everywhere" = "The rule %@, everywhere";
+"allow.scope.rules-everywhere" = "The rules %@, everywhere";
+"allow.damaged" = "allowlist.json cannot be read, so nothing was saved: %@";
+"allow.refused" = "This call cannot be always allowed.";
+"allow.not-saved" = "Could not save: %@";
+
+/* Details */
+"details.command" = "Command";
+"details.copy" = "Copy";
+"details.rules" = "Rules";
+"details.locked" = "Tool protection: it can never be always allowed.";
+"details.description" = "Claude's description";
+"details.message" = "Claude's last message";
+"details.message.none" = "Not found in the transcript.";
+"details.project" = "Project";
+"details.folder" = "Folder";
+"details.session" = "Session";
+"details.subagent" = "Subagent";
+"details.time" = "Time";
+"details.background" = "Background";
+"details.sudo" = "sudo";
+"details.mode" = "Mode";
+"details.yes" = "Yes";

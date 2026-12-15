@@ -15,6 +15,18 @@ Default settings: yellow and orange banners stay 5 s, red ones block for 120 s, 
 7. **Red, timeout.** Set `"red_timeout_seconds": 15` in `~/Library/Application Support/Tocsin/settings.json`, then ask for `git push --dry-run` and do not answer. After 15 s, the banner turns grey ("Answer in the terminal") and the terminal asks. The grey banner goes 5 s later and the badge counts it. Put the setting back.
 8. **Interrupted.** Ask for `git push --dry-run`, then press Esc in Claude Code while the banner counts down: it turns grey, "No longer waiting".
 9. **Parallel red calls.** Ask Claude to run `git push --dry-run` and `git fetch --dry-run` in parallel, as two tool calls. Two red banners appear, each with its own countdown. Allow one and deny the other: each call gets its own answer.
-10. **Queue.** Ask Claude to run six yellow commands one after the other, quickly (for example `python3 -c "print(1)"` six times). Three banners show, with "+3 pending" below. Each one waiting starts its 5 s only when it gets a place. A red call arriving meanwhile goes to the top.
-11. **Details.** On any banner, Details shows the full command, the rules matched, Claude's description and the folder. Less folds it back.
+10. **Queue.** Ask Claude to run six yellow commands one after the other, quickly (for example `kill -0 $$` six times, which only checks that the shell exists). Three banners show, with "+3 pending" below. Each one waiting starts its 5 s only when it gets a place. A red call arriving meanwhile goes to the top.
+11. **Details.** On any banner, Details shows the full command, the rules matched, Claude's description and the folder. Less folds it back. Step 6.4 below covers the full details view.
 12. **Settings.** In `settings.json`, try `"position": "bottom-left"`, `"max_visible": 2` and `"width": 500`. Banners follow at the next one, after Tocsin reads the file again (on relaunch until the settings window exists in 7.4).
+
+## Details and Always allow (plan step 6.4)
+
+1. **Details.** Ask Claude to run `git push --dry-run`. Open Details on the red banner: the full command with a copy button, each rule with a dot of its level and its culprit, Claude's description, Claude's last message before the call (a spinner first, if the transcript is long), then project, folder, session, time and mode. A script finding reads `file:line culprit`, for example `train.py:42 rm -rf`.
+2. **Always allow, exact command.** Same command; click "Always allow…". Three scopes show, "This exact command, in <project>" selected. Confirm: the call runs, and `~/Library/Application Support/Tocsin/allowlist.json` has one `exact-command` entry. Ask for the same command again: an orange banner, not red, with Revoke.
+3. **Revoke.** Click Revoke on that orange banner: it reads "Revoked", the entry is gone from `allowlist.json`, and the next identical command is red again.
+4. **Rule scopes.** Always allow `git push --dry-run` with "The rule git.push, in <project>": `git push --dry-run origin main` is orange in this project and red in another. With "everywhere", it is orange in both. Revoke afterwards.
+5. **Cancel.** "Always allow…" then Cancel: back to Allow and Deny, nothing written.
+6. **Tool protection.** Ask Claude to run `touch ~/.claude/settings.json` (harmless: it only updates the date): the banner is red with no "Always allow…", and Details says tool protection can never be always allowed. Deny it.
+7. **Damaged allowlist.** Put `{` in `allowlist.json`, then use Always allow: the banner says the file cannot be read and nothing was saved, and Allow and Deny still work. Restore the file.
+8. **Use count.** After step 2, each orange banner for that command adds one to `use_count` in `allowlist.json`.
+9. **Scripts are normal.** Ask Claude to run `python3 -c "print(1)"`: no banner. Then a script containing `os.system("mv a b")`: a yellow banner with `file:line mv`. Then `cat > /tmp/t.py <<'EOF' … EOF && python3 /tmp/t.py` for a new file: yellow, "not found, not analyzed".

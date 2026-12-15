@@ -3,8 +3,9 @@ import Observation
 import TocsinCore
 
 /// The banners on screen (SPEC 7): one panel per visible banner, stacked in the chosen corner, and a "+N pending"
-/// line. Red calls wait here for Allow or Deny, which go back to the hook on the call's connection. One timer, set
-/// for the next deadline, drives expiry; with no banner, nothing runs.
+/// line. Red calls wait here for Allow, Deny or Always allow (SPEC 6), which go back to the hook on the call's
+/// connection; orange calls can be revoked. One timer, set for the next deadline, drives expiry; with no banner,
+/// nothing runs.
 @MainActor
 @Observable
 final class BannerCenter {
@@ -19,13 +20,23 @@ final class BannerCenter {
     private(set) var expanded: Set<String> = []
     /// Banners under the pointer: they show their close button.
     private(set) var hovered: Set<String> = []
+    /// Red banners showing the "Always allow" scopes, with the scope selected.
+    private(set) var choosing: [String: AllowScope] = [:]
+    /// Orange banners whose entries were revoked.
+    private(set) var revoked: Set<String> = []
+    /// A problem to show on a banner, such as an allowlist that could not be saved.
+    private(set) var notes: [String: String] = [:]
+    /// Claude's last message before each call whose details were opened.
+    private(set) var messages: [String: ClaudeMessage] = [:]
     @ObservationIgnored let model: AppModel
     @ObservationIgnored private var panels: [String: BannerPanel] = [:]
     @ObservationIgnored private var counter: BannerPanel?
     @ObservationIgnored private var timer: Timer?
 
     static let counterHeight: Double = 26
-    static let detailsHeight: Double = 200
+    static let detailsHeight: Double = 300
+    static let chooserHeight: Double = 92
+    static let noteHeight: Double = 18
 
     init(model: AppModel) {
         self.model = model
@@ -36,8 +47,9 @@ final class BannerCenter {
         }
     }
 
-    /// A yellow or orange call: shown for its level's duration.
+    /// A yellow or orange call: shown for its level's duration. An orange call counts a use of its entries.
     func show(_ entry: JournalEntry) {
+        if entry.level == .orange { model.allowlist.recordUse(entry.allowedBy ?? []) }
         let banners: BannerSettings = model.settings.banners
         let seconds: Int = entry.level == .orange ? banners.orangeSeconds : banners.yellowSeconds
         add(entry, connection: nil, duration: seconds == 0 ? nil : TimeInterval(seconds), deadline: nil)
@@ -66,7 +78,58 @@ final class BannerCenter {
     }
 
     func toggleDetails(_ id: String) {
-        if expanded.contains(id) { expanded.remove(id) } else { expanded.insert(id) }
+        if expanded.contains(id) {
+            expanded.remove(id)
+        } else {
+            expanded.insert(id)
+            loadMessage(id)
+        }
+        refresh()
+    }
+
+    /// "Always allow…": shows the scopes, the most prudent one selected.
+    func beginAlwaysAllow(_ id: String) {
+        guard queue.banner(id)?.isWaiting == true, contents[id]?.entry.canAlwaysAllow == true else { return }
+        choosing[id] = .exactCommand
+        notes[id] = nil
+        refresh()
+    }
+
+    func chooseScope(_ id: String, _ scope: AllowScope) {
+        guard choosing[id] != nil else { return }
+        choosing[id] = scope
+    }
+
+    func cancelAlwaysAllow(_ id: String) {
+        choosing[id] = nil
+        refresh()
+    }
+
+    /// Saves the entries, then allows the call, naming them so the journal records what allowed it.
+    func confirmAlwaysAllow(_ id: String) {
+        guard let scope = choosing[id], queue.banner(id)?.isWaiting == true, let content = contents[id],
+              let connection = content.connection else { return }
+        switch model.allowlist.allow(content.entry, scope: scope) {
+        case .success(let ids):
+            connection.send(.decision(DecisionReply(id: id, verdict: .allow, allowedBy: ids)))
+            dismiss(id)
+        case .failure(let failure):
+            choosing[id] = nil
+            notes[id] = describe(failure)
+            refresh()
+        }
+    }
+
+    /// Revoke on an orange banner: the entries that allowed it go, from now on.
+    func revoke(_ id: String) {
+        guard let entry = contents[id]?.entry, !revoked.contains(id) else { return }
+        switch model.allowlist.revoke(entry.allowedBy ?? []) {
+        case .success:
+            revoked.insert(id)
+            notes[id] = nil
+        case .failure(let failure):
+            notes[id] = describe(failure)
+        }
         refresh()
     }
 
@@ -100,6 +163,46 @@ final class BannerCenter {
         contents[id] = nil
         expanded.remove(id)
         hovered.remove(id)
+        choosing[id] = nil
+        revoked.remove(id)
+        notes[id] = nil
+        messages[id] = nil
+    }
+
+    /// Reads Claude's last message off the main thread, once per banner.
+    private func loadMessage(_ id: String) {
+        guard messages[id] == nil, let entry = contents[id]?.entry else { return }
+        guard let transcript = entry.transcriptPath else {
+            messages[id] = .notFound
+            return
+        }
+        messages[id] = .loading
+        let path: String = TranscriptReader.path(transcriptPath: transcript, agentID: entry.agentID)
+        let toolUseID: String? = entry.toolUseID
+        Task { [weak self] in
+            let text: String? = await Task.detached(priority: .userInitiated) {
+                TranscriptReader(path: path).lastAssistantText(before: toolUseID).value
+            }.value
+            guard let self, self.messages[id] == .loading else { return }
+            self.messages[id] = text.map(ClaudeMessage.found) ?? .notFound
+        }
+    }
+
+    private func describe(_ failure: AllowlistStore.Failure) -> String {
+        switch failure {
+        case .damaged(let reason): model.localizer.tr("allow.damaged", reason)
+        case .refused: model.localizer.tr("allow.refused")
+        case .notSaved(let reason): model.localizer.tr("allow.not-saved", reason)
+        }
+    }
+
+    /// A banner's height: the setting, plus the details, the scopes and a note when they show.
+    private func height(of banner: BannerQueue.Banner) -> Double {
+        var height: Double = Double(model.settings.banners.height)
+        if expanded.contains(banner.id) { height += BannerCenter.detailsHeight }
+        if choosing[banner.id] != nil && banner.isWaiting { height += BannerCenter.chooserHeight }
+        if notes[banner.id] != nil { height += BannerCenter.noteHeight }
+        return height
     }
 
     private func setHovered(_ id: String, _ isHovered: Bool) {
@@ -130,7 +233,7 @@ final class BannerCenter {
         let screen: NSScreen? = NSScreen.screens.first { $0.localizedName == settings.screen } ?? NSScreen.main ?? NSScreen.screens.first
         if let screen, !visible.isEmpty {
             let area: NSRect = screen.visibleFrame
-            let heights: [Double] = visible.map { Double(settings.height) + (expanded.contains($0.id) ? BannerCenter.detailsHeight : 0) }
+            let heights: [Double] = visible.map(height(of:))
             let frames = BannerLayout.frames(heights: heights, width: Double(settings.width),
                                              counterHeight: queue.hiddenCount > 0 ? BannerCenter.counterHeight : nil,
                                              position: settings.position, customOrigin: settings.customOrigin,
@@ -182,12 +285,16 @@ final class BannerCenter {
 
     #if DEBUG
     /// Shows calls as banners without a hook, for `--snapshot-banners`.
-    func preview(_ entry: JournalEntry, deadline: Date?, grey: Bool = false, expanded isExpanded: Bool = false, hovered isHovered: Bool = false) {
+    func preview(_ entry: JournalEntry, deadline: Date?, grey: Bool = false, expanded isExpanded: Bool = false,
+                 hovered isHovered: Bool = false, choosing scope: AllowScope? = nil, message: String? = nil) -> Double {
         contents[entry.id] = Content(entry: entry, connection: nil)
         queue.add(id: entry.id, level: entry.level, duration: nil, deadline: deadline, now: Date())
         if grey { queue.hookGone(entry.id, now: deadline ?? Date()) }
         if isExpanded { expanded.insert(entry.id) }
         if isHovered { hovered.insert(entry.id) }
+        choosing[entry.id] = scope
+        messages[entry.id] = message.map(ClaudeMessage.found)
+        return queue.banner(entry.id).map(height(of:)) ?? 0
     }
     #endif
 }
