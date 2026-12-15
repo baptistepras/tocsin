@@ -47,4 +47,6 @@ Default settings: yellow and orange banners stay 5 s, red ones block for 120 s, 
 2. **On.** Check it: a red warning shows under it. Ask Claude for `git push --dry-run`: a red banner reading "Not blocked", gone after the yellow duration; the command ran without waiting. In the main window, its row says "Not blocked". `red.jsonl` has a decision `allow` from `protections-off`.
 3. **Tool protection still blocks.** With it on, ask Claude for `touch ~/.claude/settings.json`: the red banner waits for Allow or Deny. Deny it.
 4. **Back on.** Uncheck it: `git push --dry-run` waits again.
+8. **Stop goes away by itself.** Ask Claude to run `sleep 20` in the background. Its banner and its row show Stop; after 20 s, Stop is gone from the row without any click.
+9. **Running view.** Start `sleep 603` and `sleep 604` in the background. The main window's "Running (2)" view lists both, each with Stop. Stop one: it leaves the list and the count drops to 1. A foreground `sleep 10` appears there after about 2 s and leaves when it ends.
 

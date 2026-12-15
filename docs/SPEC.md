@@ -304,6 +304,7 @@ A larger panel (expanding the banner or as a sheet) with: full command, matched 
 - On click: send SIGTERM, wait about 3 s, check again.
 - Show the result as a **small message under the banner** (not a new banner, which would disturb the queue): **Stopped**, **Already finished**, or **Failed: still running** with a **Force** button (SIGKILL). If the banner is already gone (click from history), show the result in the history row.
 - Process scanning happens **only on demand** (click, or while the Running processes view is open, refreshing every few seconds only while it is visible).
+- **(amended 2026-12-16)** To hide Stop once a process has ended, the app looks for a call's process once: when the call goes to the background, or 2 s after it starts if it has not finished (a short command costs nothing). It then asks the kernel to report the exit (a process source), so nothing polls and the Running view needs no refresh. Stop goes away when the process ends, and the call leaves the Running view.
 
 ## 8. Presence: Dock, desktop, menu bar
 
