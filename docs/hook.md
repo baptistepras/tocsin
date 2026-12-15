@@ -13,7 +13,7 @@ It reads `rules.json`, `allowlist.json` and `settings.json` itself on each call 
 5. A red call is journaled, then sent to the app as a `decision_request`. The hook waits for the answer for as long as the blocking timeout set in `settings.json` (120 s by default; 0 means 86,340 s, just under the hook's 86,400 s timeout in Claude Code's settings):
    - **Allow** in the app prints `allow` ("Allowed by the user in Tocsin").
    - **Deny** prints `deny` ("Denied by the user in Tocsin"), which Claude sees.
-   - **No answer in time**, or **no app**, prints `ask`. Claude Code then shows its own prompt in the terminal, in every permission mode. The decision is journaled as `timeout-fallback` or `app-unreachable`.
+   - **No answer in time**, **no app**, or an app that answers with an error, prints `ask`. Claude Code then shows its own prompt in the terminal, in every permission mode. The decision is journaled as `timeout-fallback` or `app-unreachable`. The reason says which: "got no answer in the app in time", "the Tocsin app is not running", or "the Tocsin app could not ask you: …". Until the banners exist (plan step 6.3), the app answers every red call with that error, so the terminal asks at once.
 
 The answer looks like this:
 

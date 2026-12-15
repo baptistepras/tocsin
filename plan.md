@@ -270,6 +270,7 @@ scripts/                   helper scripts (data embedding, hook probe, unhook, i
 - **Files:** `Sources/Tocsin/Model/*.swift`.
 - **Done:** running commands in Claude Code updates the badge.
 - **Verify:** run a yellow command in Claude Code and watch the badge.
+- **Status:** done. `CallLog` (in `TocsinCore`) joins each call's pre event, latest decision and post event by the pre event's id, keeps the last 1,000 calls, and rebuilds a month of calls from `all.jsonl` and `files-web.jsonl` for the history. The app starts the socket at launch and removes it on quit. A red, orange or yellow pre event counts as unseen on the Dock badge, unless the main window is the key window; bringing it to the front marks everything seen. Until then, the main window lists the last 100 calls under its settings. Red calls: until the banners exist (6.3), the app answers each `decision_request` with an error, so the hook hands the call to the terminal at once (in 35 ms) instead of waiting out the blocking timeout with nothing on screen. The hook says so in its reason ("the Tocsin app could not ask you: …"). Unseen alerts are not kept across a restart.
 
 ### 6.3 Banners and queue
 
