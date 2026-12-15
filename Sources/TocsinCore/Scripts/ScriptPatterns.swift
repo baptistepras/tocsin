@@ -11,6 +11,9 @@ public struct ScriptPatternSet: Codable, Sendable, Equatable {
     public var taskRunners: [TaskRunnerSyntax]?
     /// Rule ids (globs) of commands whose file argument is inspected when no interpreter matches (`torchrun train.py`).
     public var scriptRules: [String]?
+    /// Rule ids (globs) of task runners whose tasks are inspected (`make`, `npm run`). Like `script_rules`, these
+    /// rules are normal and never hide another rule on the same command.
+    public var runnerRules: [String]?
     public var languages: [LanguageSyntax]
 
     enum CodingKeys: String, CodingKey, CaseIterable {
@@ -18,6 +21,7 @@ public struct ScriptPatternSet: Codable, Sendable, Equatable {
         case maxFileBytes = "max_file_bytes"
         case taskRunners = "task_runners"
         case scriptRules = "script_rules"
+        case runnerRules = "runner_rules"
     }
 }
 

@@ -7,10 +7,11 @@ private func defaults() throws -> RuleBook {
     try RuleBook.loadDefaults(check: .full)
 }
 
-/// Matches a command line's first command, with words taken from the shell parser.
-private func matches(_ command: String, in book: RuleBook) -> [SimpleRuleMatch] {
+/// Matches a command line's first command, with words taken from the shell parser, as the classifier does: the
+/// script and runner rules never hide another rule.
+private func matches(_ command: String, in book: RuleBook) throws -> [SimpleRuleMatch] {
     let words: [String] = ShellParser.parse(command).commands.first?.words.map(\.text) ?? []
-    return book.matchSimpleRules(words)
+    return book.matchSimpleRules(words, passive: try ScriptCatalog.loadDefaults().passiveRules)
 }
 
 /// The problems a rule set has, or an empty list when it is valid.
@@ -210,17 +211,17 @@ struct DefaultLevelTests {
         RuleCase("swift test", .yellow),
         RuleCase("swift build", nil),
         RuleCase("swift script.swift", .normal),
-        RuleCase("make", .yellow),
+        RuleCase("make", .normal),
         RuleCase("make --version", nil),
-        RuleCase("npm run build", .yellow),
-        RuleCase("yarn build", .yellow),
+        RuleCase("npm run build", .normal),
+        RuleCase("yarn build", .normal),
         RuleCase("uv run pytest", .normal),
         RuleCase("ls -la", nil),
     ]
 
     @Test("Highest level and culprit", arguments: cases)
     func level(_ testCase: RuleCase) throws {
-        let found: [SimpleRuleMatch] = matches(testCase.command, in: try defaults())
+        let found: [SimpleRuleMatch] = try matches(testCase.command, in: try defaults())
         let highest: Level? = found.map(\.rule.level).max()
         #expect(highest == testCase.level)
         if let culprit = testCase.culprit {

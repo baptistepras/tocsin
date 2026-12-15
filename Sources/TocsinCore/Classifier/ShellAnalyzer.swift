@@ -32,7 +32,7 @@ struct ShellAnalyzer {
                                               note: "could not be parsed reliably", into: &analyzer.findings)
                 // Lean towards the higher level: any token naming a red command counts
                 for token in Set(ShellParser.scanTokens(source)) {
-                    for match in analyzer.rules.matchSimpleRules([token], passive: analyzer.environment.scripts?.scriptRules ?? []) where match.rule.level == .red {
+                    for match in analyzer.rules.matchSimpleRules([token], passive: analyzer.environment.scripts?.passiveRules ?? []) where match.rule.level == .red {
                         analyzer.findings.add(RuleMatch(ruleID: match.rule.id, level: .red, culprit: token, note: "found in an unparsed command"))
                     }
                 }
@@ -152,7 +152,7 @@ struct ShellAnalyzer {
 
     /// Simple-rule matches for one command level, after the localhost exception.
     private mutating func addSimpleMatches(_ texts: [String], name: String) {
-        var matches: [SimpleRuleMatch] = rules.matchSimpleRules(texts, passive: environment.scripts?.scriptRules ?? [])
+        var matches: [SimpleRuleMatch] = rules.matchSimpleRules(texts, passive: environment.scripts?.passiveRules ?? [])
         if let localhost = rules.enabledSmartRule(SmartRuleCatalog.localhost),
            rules.parameter("commands", of: localhost.id).contains(name), targetsOnlyLocalhost(texts, name: name) {
             matches.removeAll()

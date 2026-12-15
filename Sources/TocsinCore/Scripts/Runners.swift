@@ -15,7 +15,15 @@ extension ShellAnalyzer {
         guard case .runs(let request) = match else { return true }
         guard let cwd else { return false }
         let directory: String = request.directory.map { environment.absolute($0, from: cwd) } ?? cwd
-        guard let path = projectFile(runner, request: request, directory: directory) else { return false }
+        guard let path = projectFile(runner, request: request, directory: directory) else {
+            // A Makefile or justfile the same command may write first cannot be read. A package.json is left out:
+            // without one, `bun run file.ts` runs a file, which other detection reads.
+            if runner.syntax.format != .packageScripts {
+                environment.addSmart(SmartRuleCatalog.scriptNotAnalyzed, culprit: request.file ?? runner.syntax.files.last ?? texts[0],
+                                     note: "not found, not analyzed", into: &findings)
+            }
+            return false
+        }
         let display: String = environment.display(path)
         guard let text = readScript(path, display: display, catalog: catalog) else { return true }
         scriptLevel += 1

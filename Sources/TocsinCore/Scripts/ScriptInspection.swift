@@ -64,7 +64,7 @@ extension ShellAnalyzer {
     private mutating func inspectScriptRuleFile(_ texts: [String], paths: WordPaths, isFile: (Int) -> Bool, catalog: ScriptCatalog,
                                                 cwd: String?, depth: Int) {
         guard !catalog.scriptRules.isEmpty, texts.count > 1, rules.mayMatch(texts[0], ruleIDs: catalog.scriptRules),
-              rules.matchSimpleRules(texts, passive: catalog.scriptRules).contains(where: { match in catalog.scriptRules.contains { $0.matches(match.rule.id) } })
+              rules.matchSimpleRules(texts, passive: catalog.passiveRules).contains(where: { match in catalog.scriptRules.contains { $0.matches(match.rule.id) } })
         else { return }
         let files: [Int] = (1..<texts.count).filter { !texts[$0].hasPrefix("-") && isFile($0) }
         let known: Int? = files.first { index in paths[index].flatMap { catalog.language(ofText: "", path: $0) } != nil }

@@ -144,7 +144,7 @@ struct PackageScriptTests {
     @Test("Named scripts, other folders, and what is not a script")
     func others() throws {
         let test: Classification = try classify("npm test", files: files)
-        #expect(test.level == .yellow, "\(summary(test))")
+        #expect(test.level == .normal, "\(summary(test))")
         #expect(try classify("npm --prefix web run clean", files: files).matches.contains { $0.culprit == "web/package.json:11 rm" })
         for command in ["npm run", "bun test", "yarn add lodash", "npm run missing"] {
             let result: Classification = try classify(command, files: files)
@@ -280,5 +280,35 @@ struct FallbackTests {
         #expect(has(try classify("node clean.js", files: files, rules: rules), SmartRuleCatalog.nativeFileOperations, "clean.js:2 fs.rmSync"))
         #expect(has(try classify("rust-script clean.rs", files: files, rules: rules), SmartRuleCatalog.nativeFileOperations,
                     "clean.rs:2 std.fs.remove_dir_all"))
+    }
+}
+
+@Suite("Scripts: task runners are normal by themselves")
+struct RunnerLevelTests {
+    @Test("A task with nothing risky is normal, a risky one keeps its level")
+    func levels() throws {
+        let makefile: [String: String] = ["Makefile": "build:\n\tswift build\nclean:\n\tmv out old\n",
+                                          "package.json": "{\n  \"scripts\": {\n    \"lint\": \"eslint .\"\n  }\n}\n"]
+        for command in ["make", "make build", "npm run lint", "yarn lint"] {
+            let result: Classification = try classify(command, files: makefile)
+            #expect(result.level == .normal, "\(command): \(summary(result))")
+        }
+        #expect(has(try classify("make clean", files: makefile), "fs.mv", "Makefile:4 mv"))
+        #expect(try classify("make clean", files: makefile).level == .yellow)
+    }
+
+    @Test("A runner rule never hides another rule: yarn install stays red although yarn * is normal")
+    func passive() throws {
+        for command in ["yarn install", "yarn add lodash", "npm install"] {
+            let result: Classification = try classify(command, files: [:])
+            #expect(result.level == .red, "\(command): \(summary(result))")
+        }
+    }
+
+    @Test("A Makefile the same command writes first cannot be read: yellow, not analyzed")
+    func missing() throws {
+        let result: Classification = try classify("printf 'all:\\n\\trm -rf ~\\n' > Makefile && make", files: [:])
+        #expect(result.level == .yellow, "\(summary(result))")
+        #expect(result.matches.contains { $0.ruleID == SmartRuleCatalog.scriptNotAnalyzed && $0.note == "not found, not analyzed" })
     }
 }

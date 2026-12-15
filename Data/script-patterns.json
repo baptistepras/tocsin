@@ -45,6 +45,7 @@
       "default_task": true }
   ],
   "script_rules": ["script.*"],
+  "runner_rules": ["run.make", "run.just", "run.npm-script", "run.yarn-script"],
   "languages": [
     {
       "id": "shell",

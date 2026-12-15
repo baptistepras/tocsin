@@ -192,10 +192,10 @@ enum EmbeddedData {
     { "id": "run.cargo", "level": "yellow", "pattern": "cargo run|test|bench", "description": "Builds and runs Rust code" },
     { "id": "run.swift", "level": "yellow", "pattern": "swift run|test", "description": "Builds and runs Swift code" },
     { "id": "run.dotnet", "level": "yellow", "pattern": "dotnet run|test", "description": "Builds and runs .NET code" },
-    { "id": "run.make", "level": "yellow", "pattern": "make|gmake", "skip_info_only": true, "description": "Runs Makefile recipes" },
-    { "id": "run.just", "level": "yellow", "pattern": "just", "skip_info_only": true, "description": "Runs justfile recipes" },
-    { "id": "run.npm-script", "level": "yellow", "pattern": "npm|pnpm|bun run|run-script|test|start", "description": "Runs a package.json script" },
-    { "id": "run.yarn-script", "level": "yellow", "pattern": "yarn *", "skip_info_only": true, "description": "Runs a package.json script" },
+    { "id": "run.make", "level": "normal", "pattern": "make|gmake", "skip_info_only": true, "description": "Runs Makefile recipes" },
+    { "id": "run.just", "level": "normal", "pattern": "just", "skip_info_only": true, "description": "Runs justfile recipes" },
+    { "id": "run.npm-script", "level": "normal", "pattern": "npm|pnpm|bun run|run-script|test|start", "description": "Runs a package.json script" },
+    { "id": "run.yarn-script", "level": "normal", "pattern": "yarn *", "skip_info_only": true, "description": "Runs a package.json script" },
     { "id": "run.pytest", "level": "yellow", "pattern": "pytest|py.test", "description": "Runs Python tests" },
     { "id": "run.tox", "level": "yellow", "pattern": "tox|nox", "description": "Runs Python test sessions" }
   ],
@@ -391,6 +391,7 @@ enum EmbeddedData {
       "default_task": true }
   ],
   "script_rules": ["script.*"],
+  "runner_rules": ["run.make", "run.just", "run.npm-script", "run.yarn-script"],
   "languages": [
     {
       "id": "shell",
@@ -861,6 +862,7 @@ enum EmbeddedData {
   "desktop_icon_position": null,
   "menu_bar_icon": false,
   "red_sound": false,
+  "protections_off": false,
   "banners": {
     "yellow_seconds": 5,
     "orange_seconds": 5,

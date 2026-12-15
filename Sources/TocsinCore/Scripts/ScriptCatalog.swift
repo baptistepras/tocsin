@@ -8,6 +8,8 @@ public struct ScriptCatalog: Sendable {
     let runners: [CompiledInterpreter]
     let taskRunners: [CompiledTaskRunner]
     let scriptRules: [Glob]
+    /// The script and runner rules: normal rules that never hide another rule matching the same command.
+    let passiveRules: [Glob]
     private let interpreterNames: NameIndex
     private let runnerNames: NameIndex
     private let taskRunnerNames: NameIndex
@@ -55,6 +57,7 @@ public struct ScriptCatalog: Sendable {
         runners = set.runners.map { CompiledInterpreter($0, language: nil) }
         taskRunners = (set.taskRunners ?? []).map(CompiledTaskRunner.init)
         scriptRules = (set.scriptRules ?? []).map(Glob.init)
+        passiveRules = scriptRules + (set.runnerRules ?? []).map(Glob.init)
         interpreterNames = NameIndex(interpreters.map(\.names))
         runnerNames = NameIndex(runners.map(\.names))
         taskRunnerNames = NameIndex(taskRunners.map(\.names))
@@ -431,6 +434,7 @@ enum ScriptPatternValidation {
             if runner.files.isEmpty || runner.files.contains("") { add(at, "needs non-empty file names") }
         }
         for rule in set.scriptRules ?? [] where rule.isEmpty { add("script_rules", "empty rule id") }
+        for rule in set.runnerRules ?? [] where rule.isEmpty { add("runner_rules", "empty rule id") }
         if set.languages.filter({ $0.resolvedKind == .generic }).count > 1 { add("languages", "at most one language may be generic") }
         var seen: Set<String> = []
         for (index, language) in set.languages.enumerated() {

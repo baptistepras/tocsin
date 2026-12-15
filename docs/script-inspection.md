@@ -95,11 +95,12 @@ What keeps the cost down:
   "runners": [ { "command": "uv run", "options_with_value": ["--with", "--python"] } ],
   "task_runners": [ { "command": "make|gmake", "format": "make", "files": ["GNUmakefile", "makefile", "Makefile"], … } ],
   "script_rules": ["script.*"],
+  "runner_rules": ["run.make", "run.just", "run.npm-script", "run.yarn-script"],
   "languages": [ { "id": "python", "name": "Python", "extensions": [".py"], "shebangs": ["python3"], "interpreters": [ … ], … } ]
 }
 ```
 
-`script_rules` lists rule ids (globs) whose commands get a file argument inspected when no interpreter entry matches.
+`script_rules` lists rule ids (globs) whose commands get a file argument inspected when no interpreter entry matches. `runner_rules` lists the rules of the task runners whose tasks are read. The rules in both lists are normal, since what they run is inspected, and unlike other normal rules they never hide another rule matching the same command (`yarn install` stays red although `yarn *` is normal).
 
 ### Interpreters and runners
 
