@@ -1,0 +1,33 @@
+/* Menu de l'app */
+"app.about" = "À propos de Tocsin";
+"app.hide" = "Masquer Tocsin";
+"app.hide-others" = "Masquer les autres";
+"app.show-all" = "Tout afficher";
+"app.quit" = "Quitter Tocsin";
+
+/* Menu Édition */
+"edit.menu" = "Édition";
+"edit.undo" = "Annuler";
+"edit.redo" = "Rétablir";
+"edit.cut" = "Couper";
+"edit.copy" = "Copier";
+"edit.paste" = "Coller";
+"edit.select-all" = "Tout sélectionner";
+
+/* Menu Fenêtre */
+"window.menu" = "Fenêtre";
+"window.close" = "Fermer";
+"window.minimize" = "Placer dans le Dock";
+"window.zoom" = "Réduire/agrandir";
+"window.main" = "Fenêtre de Tocsin";
+"window.front" = "Tout ramener au premier plan";
+
+/* Fenêtre principale */
+"main.version" = "Version %@";
+"main.in-development" = "Tocsin est encore en construction. Les bannières, l'historique et les réglages complets arrivent dans les prochaines étapes. En attendant, le hook journalise chaque commande, et les commandes rouges retombent sur la demande habituelle de Claude Code.";
+
+/* Réglages */
+"settings.language" = "Langue";
+"settings.dock-icon" = "Afficher dans le Dock";
+"settings.dock-icon.hint" = "Pour retrouver cette fenêtre, rouvrez Tocsin depuis votre dossier Applications.";
+"settings.problem" = "settings.json n'a pas pu être utilisé : %@";

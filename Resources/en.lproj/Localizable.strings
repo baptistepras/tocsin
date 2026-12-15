@@ -1,0 +1,33 @@
+/* App menu */
+"app.about" = "About Tocsin";
+"app.hide" = "Hide Tocsin";
+"app.hide-others" = "Hide Others";
+"app.show-all" = "Show All";
+"app.quit" = "Quit Tocsin";
+
+/* Edit menu */
+"edit.menu" = "Edit";
+"edit.undo" = "Undo";
+"edit.redo" = "Redo";
+"edit.cut" = "Cut";
+"edit.copy" = "Copy";
+"edit.paste" = "Paste";
+"edit.select-all" = "Select All";
+
+/* Window menu */
+"window.menu" = "Window";
+"window.close" = "Close";
+"window.minimize" = "Minimize";
+"window.zoom" = "Zoom";
+"window.main" = "Tocsin Window";
+"window.front" = "Bring All to Front";
+
+/* Main window */
+"main.version" = "Version %@";
+"main.in-development" = "Tocsin is still being built. Banners, the history and the full settings come in the next steps. Meanwhile, the hook logs every command, and red ones fall back to Claude Code's own prompt.";
+
+/* Settings */
+"settings.language" = "Language";
+"settings.dock-icon" = "Show in the Dock";
+"settings.dock-icon.hint" = "To bring this window back, open Tocsin again from your Applications folder.";
+"settings.problem" = "settings.json could not be used: %@";

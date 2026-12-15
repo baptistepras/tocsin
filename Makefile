@@ -12,7 +12,7 @@ TEST_FLAGS := -Xswiftc -F -Xswiftc "$(CLT_FRAMEWORKS)" \
               -Xlinker -rpath -Xlinker "$(CLT_FRAMEWORKS)"
 endif
 
-.PHONY: build test bench embed install uninstall clean
+.PHONY: build test bench embed app icon install uninstall clean
 
 # Compile every target (CONFIG=release for an optimized build).
 build: embed
@@ -33,13 +33,22 @@ bench: embed
 	python3 scripts/bench_inspect.py .build/release/tocsin-bench
 	python3 scripts/bench_hook.py .build/release/tocsin-hook
 
-# Copy the release hook into Application Support, self-test it, then add its entries to ~/.claude/settings.json
-# (with a backup and a printed diff). Read the emergency exit section of the README first.
-install: embed
-	$(SWIFT) build --configuration release --product tocsin-hook
-	sh scripts/install.sh .build/release/tocsin-hook
+# Assemble build/Tocsin.app from the release build and sign it ad hoc.
+app: embed
+	$(SWIFT) build --configuration release --product Tocsin
+	sh scripts/make_app.sh .build/release/Tocsin
 
-# Remove the hook entries first, then Application Support/Tocsin (KEEP_LOGS=1 keeps the journals).
+# Draw the app icon again (Resources/AppIcon.icns is committed, so this is only needed after changing it).
+icon:
+	python3 scripts/make_icon.py
+
+# Copy the release hook into Application Support, self-test it, add its entries to ~/.claude/settings.json (with a
+# backup and a printed diff), then copy Tocsin.app to ~/Applications. Read the README's emergency exit section first.
+install: app
+	$(SWIFT) build --configuration release --product tocsin-hook
+	sh scripts/install.sh .build/release/tocsin-hook build/Tocsin.app
+
+# Remove the hook entries first, then the app and Application Support/Tocsin (KEEP_LOGS=1 keeps the journals).
 KEEP_LOGS ?= 0
 uninstall:
 	KEEP_LOGS=$(KEEP_LOGS) sh scripts/uninstall.sh
