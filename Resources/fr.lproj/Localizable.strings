@@ -85,3 +85,23 @@
 "details.sudo" = "sudo";
 "details.mode" = "Mode";
 "details.yes" = "Oui";
+
+/* Arrêter le processus */
+"process.stop" = "Arrêter";
+"process.searching" = "Recherche du processus…";
+"process.choose" = "Plusieurs correspondent. Lequel ?";
+"process.item" = "PID %d, lancé à %@";
+"process.stopping" = "Arrêt en cours…";
+"process.stopped" = "Arrêté";
+"process.finished" = "Déjà terminé";
+"process.still-running" = "Échec : tourne toujours";
+"process.force" = "Forcer";
+"process.forcing" = "Arrêt forcé…";
+"process.failed" = "Impossible de l'arrêter";
+
+/* Protections désactivées */
+"settings.protections-off" = "Désactiver les protections";
+"settings.protections-off.hint" = "Les appels rouges ne bloquent plus : ils ont une bannière comme un jaune et sont journalisés comme avant. La protection des outils bloque toujours.";
+"settings.protections-off.warning" = "Protections désactivées : les appels rouges passent sans vous demander.";
+"banner.not-blocked" = "Non bloqué";
+"decision.not-blocked" = "Non bloqué";

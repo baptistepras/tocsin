@@ -117,6 +117,13 @@ private struct Card: View {
                 .padding(.leading, 42)
             }
             Spacer(minLength: 6)
+            if let state = center.model.processes.states[banner.id] {
+                StopResult(state: state, color: color, localizer: localizer,
+                           choose: { center.model.processes.choose(banner.id, $0) },
+                           force: { center.model.processes.force(banner.id) })
+                    .padding(.leading, 42)
+                    .padding(.bottom, 4)
+            }
             if let note = center.notes[banner.id] {
                 Text(note)
                     .font(.system(size: 11))
@@ -149,6 +156,11 @@ private struct Card: View {
                 link(localizer.tr("banner.always"), symbol: nil) { center.beginAlwaysAllow(banner.id) }
             }
             Spacer(minLength: 4)
+            if !banner.isWaiting, greyReason == nil, center.model.processes.states[banner.id] == nil,
+               ProcessStopper.canStop(center.model.events.log.record(id: entry.id), entry: entry) {
+                Button(localizer.tr("process.stop")) { center.stopProcess(banner.id) }
+                    .buttonStyle(PillButtonStyle(fill: Color.primary.opacity(0.08), text: .primary))
+            }
             if banner.isWaiting {
                 if center.choosing[banner.id] != nil {
                     Button(localizer.tr("banner.cancel")) { center.cancelAlwaysAllow(banner.id) }
@@ -205,7 +217,7 @@ private struct Card: View {
             case .grey(.hookGone):
                 Text(localizer.tr("banner.gone"))
             case .informing:
-                EmptyView()
+                if banner.level == .red { Text(localizer.tr("banner.not-blocked")) }
             }
         }
         .font(.system(size: 11))
@@ -224,7 +236,7 @@ private struct Card: View {
 }
 
 /// A small capsule button, as in notifications.
-private struct PillButtonStyle: ButtonStyle {
+struct PillButtonStyle: ButtonStyle {
     let fill: Color
     let text: Color
 

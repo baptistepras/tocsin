@@ -88,13 +88,26 @@ private struct MainView: View {
                         }
                     }
                 }
+                Section {
+                    Toggle(isOn: Binding(
+                        get: { model.settings.protectionsOff },
+                        set: { off in model.update { $0.protectionsOff = off } }
+                    )) {
+                        Text(localizer.tr("settings.protections-off"))
+                        Text(localizer.tr("settings.protections-off.hint"))
+                    }
+                    if model.settings.protectionsOff {
+                        Label(localizer.tr("settings.protections-off.warning"), systemImage: "exclamationmark.triangle")
+                            .foregroundStyle(Color(nsColor: .systemRed))
+                    }
+                }
                 Section(localizer.tr("main.recent")) {
                     let calls: [CallRecord] = model.events.recent(100)
                     if calls.isEmpty {
                         Text(localizer.tr("main.recent.empty")).foregroundStyle(.secondary)
                     }
                     ForEach(calls) { call in
-                        CallRow(call: call, colors: model.settings.banners.colors, localizer: localizer)
+                        CallRow(call: call, colors: model.settings.banners.colors, localizer: localizer, processes: model.processes)
                     }
                 }
             }
@@ -111,10 +124,22 @@ private struct CallRow: View {
     let call: CallRecord
     let colors: LevelColors
     let localizer: Localizer
+    let processes: ProcessStopper
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            line
+            if let state = processes.states[call.id] {
+                StopResult(state: state, color: color, localizer: localizer,
+                           choose: { processes.choose(call.id, $0) }, force: { processes.force(call.id) })
+                    .padding(.leading, 16)
+            }
+        }
+    }
+
+    private var line: some View {
         let entry: JournalEntry = call.entry
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
+        return HStack(alignment: .firstTextBaseline, spacing: 8) {
             Circle()
                 .fill(color)
                 .frame(width: 8, height: 8)
@@ -132,6 +157,10 @@ private struct CallRow: View {
             if let status {
                 Text(status).foregroundStyle(.secondary)
             }
+            if processes.states[call.id] == nil, ProcessStopper.canStop(call, entry: entry), let command = entry.command {
+                Button(localizer.tr("process.stop")) { processes.stop(call.id, command: command) }
+                    .controlSize(.small)
+            }
         }
     }
 
@@ -140,6 +169,7 @@ private struct CallRow: View {
     private var status: String? {
         if let code = call.post?.exitCode, code != 0 { return localizer.tr("call.failed", code) }
         switch call.decision?.decision {
+        case .allow where call.decision?.decisionSource == .protectionsOff: return localizer.tr("decision.not-blocked")
         case .allow: return localizer.tr("decision.allow")
         case .deny: return localizer.tr("decision.deny")
         case .ask: return localizer.tr("decision.ask")

@@ -37,10 +37,13 @@ final class BannerCenter {
     static let detailsHeight: Double = 300
     static let chooserHeight: Double = 92
     static let noteHeight: Double = 18
+    static let stopHeight: Double = 26
+    static let stopChoiceHeight: Double = 20
 
     init(model: AppModel) {
         self.model = model
         queue = BannerQueue(maxVisible: model.settings.banners.maxVisible, greyDuration: BannerCenter.greyDuration(model.settings))
+        model.processes.onChange = { [weak self] id in self?.stopChanged(id) }
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil,
                                                queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.refresh() }
@@ -118,6 +121,19 @@ final class BannerCenter {
             notes[id] = describe(failure)
             refresh()
         }
+    }
+
+    /// Stop process: looks for the call's process and stops it. The result shows under the banner.
+    func stopProcess(_ id: String) {
+        guard let command = contents[id]?.entry.command else { return }
+        model.processes.stop(id, command: command)
+    }
+
+    /// While a stop is under way or waits for the user, the banner holds still, as under the pointer.
+    private func stopChanged(_ id: String) {
+        guard queue.banner(id) != nil else { return }
+        queue.setHovered(id, hovered.contains(id) || model.processes.states[id]?.isBusy == true, now: Date())
+        refresh()
     }
 
     /// Revoke on an orange banner: the entries that allowed it go, from now on.
@@ -202,12 +218,17 @@ final class BannerCenter {
         if expanded.contains(banner.id) { height += BannerCenter.detailsHeight }
         if choosing[banner.id] != nil && banner.isWaiting { height += BannerCenter.chooserHeight }
         if notes[banner.id] != nil { height += BannerCenter.noteHeight }
+        switch model.processes.states[banner.id] {
+        case .choosing(let options): height += BannerCenter.stopHeight + Double(options.count) * BannerCenter.stopChoiceHeight
+        case .some: height += BannerCenter.stopHeight
+        case nil: break
+        }
         return height
     }
 
     private func setHovered(_ id: String, _ isHovered: Bool) {
         if isHovered { hovered.insert(id) } else { hovered.remove(id) }
-        queue.setHovered(id, isHovered, now: Date())
+        queue.setHovered(id, isHovered || model.processes.states[id]?.isBusy == true, now: Date())
         schedule()
     }
 

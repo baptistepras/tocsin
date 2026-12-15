@@ -85,3 +85,23 @@
 "details.sudo" = "sudo";
 "details.mode" = "Mode";
 "details.yes" = "Yes";
+
+/* Stop process */
+"process.stop" = "Stop";
+"process.searching" = "Looking for the process…";
+"process.choose" = "Several match. Which one?";
+"process.item" = "PID %d, started at %@";
+"process.stopping" = "Stopping…";
+"process.stopped" = "Stopped";
+"process.finished" = "Already finished";
+"process.still-running" = "Failed: still running";
+"process.force" = "Force";
+"process.forcing" = "Forcing…";
+"process.failed" = "Could not stop it";
+
+/* Protections off */
+"settings.protections-off" = "Protections off";
+"settings.protections-off.hint" = "Red calls no longer block: they show a banner like a yellow one and are logged as before. Tool protection still blocks.";
+"settings.protections-off.warning" = "Protections are off: red calls run without asking you.";
+"banner.not-blocked" = "Not blocked";
+"decision.not-blocked" = "Not blocked";
