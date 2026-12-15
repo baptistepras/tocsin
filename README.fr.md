@@ -47,6 +47,8 @@ make install
 
 `make install` compile l'app et le hook, copie `Tocsin.app` dans `~/Applications` et ajoute les hooks de Tocsin à `~/.claude/settings.json`. Une sauvegarde horodatée de ce fichier est faite avant, et la commande affiche exactement ce qui a changé. Vos autres réglages ne sont pas modifiés.
 
+Tant que l'app n'existe pas (phase 6 du plan), `make install` n'installe que le hook : toutes les commandes sont journalisées, et les commandes rouges retombent sur la demande habituelle de Claude Code. Pour vérifier que les hooks sont en place et que le binaire fonctionne, lancez `"$HOME/Library/Application Support/Tocsin/bin/tocsin-hook" check-hooks`.
+
 L'app est signée ad hoc pour votre propre Mac. Elle n'est pas notariée, ce qui ne pose pas de problème quand vous la compilez vous-même.
 
 ## Désinstallation
@@ -71,6 +73,8 @@ Par sécurité, Tocsin demande à Claude Code de bloquer une commande si le hook
 # ou, depuis votre copie de ce dépôt
 sh scripts/tocsin-unhook
 ```
+
+Les deux ne retirent que les entrées de Tocsin, gardent une copie du fichier précédent à côté (`settings.json.tocsin-backup-<date>`), et ne changent rien si le fichier n'est pas un JSON valide. Une session Claude Code en cours prend le changement en compte immédiatement, sans redémarrage.
 
 3. À la main : ouvrez `~/.claude/settings.json` dans un éditeur de texte et supprimez les entrées de hooks dont la `command` contient `tocsin-hook`. Pour couper rapidement et temporairement, vous pouvez à la place ajouter `"disableAllHooks": true` au premier niveau (cela désactive tous vos hooks, pas seulement ceux de Tocsin).
 

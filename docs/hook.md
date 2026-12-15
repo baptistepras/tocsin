@@ -55,3 +55,25 @@ Non-red events must take under 30 ms (SPEC 13). `make bench` runs the release bi
 - `tocsin-hook --version` prints the version.
 - `tocsin-hook --root <folder>` uses another folder than `~/Library/Application Support/Tocsin/`. Tests and `make bench` use it. It is an argument, not an environment variable, so a project's settings cannot redirect the hook to another allowlist.
 - `tocsin-hook --capture <folder>` records raw payloads ([hook-behavior.md](hook-behavior.md)).
+
+## Installing and removing the hooks
+
+`make install` copies the release binary and `tocsin-unhook` to `~/Library/Application Support/Tocsin/bin/` (under a temporary name, then renamed), runs `tocsin-hook self-test` from there, and only then runs `tocsin-hook install-hooks`. `make uninstall` runs `uninstall-hooks` (or `tocsin-unhook` if the binary does not run), checks that the settings no longer mention `tocsin-hook`, and only then deletes the files.
+
+- `install-hooks` adds Tocsin's entries to `~/.claude/settings.json` (`$CLAUDE_CONFIG_DIR/settings.json` when that variable is set), after the groups already there. It replaces older Tocsin entries, and changes nothing when the current ones are in place. It refuses to register a binary that is missing.
+- `uninstall-hooks` removes every handler whose `command` contains `tocsin-hook`, and the groups and events left empty by that. `tocsin-unhook` does the same without the binary, and writes the same file.
+- `check-hooks` says whether the entries are installed, outdated or missing, and whether the binary is there. It exits 0 only when both are fine.
+- `self-test` runs the hook on a normal and a red command in a throwaway folder, and reports problems in the real rules, allowlist and settings files.
+- `--settings <file>` makes the first three work on another file.
+
+Each change prints a diff and keeps the previous file as `settings.json.tocsin-backup-<date>`. A file that is not valid JSON, or whose `hooks` is not an object, is left untouched. Keys keep their order and numbers keep their form, so removing the hooks gives back the file as it was before the install.
+
+The entries:
+
+| Event | Matcher | Timeout | On failure |
+|---|---|---|---|
+| `PreToolUse` | `Bash\|Write\|Edit\|MultiEdit\|NotebookEdit\|Read\|Grep\|Glob\|WebFetch\|WebSearch` | 86400 s | block |
+| `PostToolUse`, `PostToolUseFailure` | `Bash` | 30 s | (default) |
+| `UserPromptSubmit`, `Stop`, `SessionEnd` | none | 30 s | (default) |
+
+Each handler is `{"type": "command", "command": "<path to tocsin-hook>", "args": ["hook"]}`. With `args`, Claude Code starts the binary directly, without a shell, so the space in `Application Support` needs no quoting.
