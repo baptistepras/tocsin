@@ -65,6 +65,8 @@ The `pre` event's `id` is derived from `session_id` and `tool_use_id` (a version
 | `decision_source` | `user` (in the banner), `always-allow`, `timeout-fallback`, `app-unreachable`, `terminal` (answered in the terminal after a fallback) or `hook-error` (the hook failed and answered `ask`). |
 | `wait_ms` | How long the hook waited for the decision. |
 
+A red call has its `ask` decision, then, once the answer in the terminal is known, a second decision with the source `terminal`: `allow` (it ran), `deny` (refused at the prompt) or `not-executed`. [hook.md](hook.md) explains how the hook finds out. An orange call has no decision event: its pre event carries `allowed_by`.
+
 ### Post events
 
 | Key | Meaning |
@@ -73,3 +75,5 @@ The `pre` event's `id` is derived from `session_id` and `tool_use_id` (a version
 | `duration_ms` | As reported by Claude Code. For a background task, this is the launch time only. |
 | `interrupted` | Whether the command was interrupted. |
 | `background_task_id`, `background_output_path` | For a background task: its id and the file its output goes to. No event marks its end. |
+
+A post event has the level of its pre event. When the pre event cannot be found, the call is classified again, and `issues` says so.

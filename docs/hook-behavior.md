@@ -84,6 +84,7 @@ Every event carried: `session_id`, `transcript_path`, `cwd`, `scratchpad_dir`, `
 - `timestamp` values are UTC (`…Z`).
 - **Consequence for Tocsin:** read backwards from the end, find the `tool_use` block with the hook's `tool_use_id`, then the nearest earlier `assistant` line with a `text` block. Skip other line types without parsing them, and cap the bytes read, because single lines can be very large.
 - User lines that are not tool results are typed prompts (`promptSource: "typed"` or `"queued"`), compaction summaries (`isCompactSummary`) and interruptions (`[Request interrupted by user for tool use]`). Each starts a new turn, so the search for Claude's text stops there.
+- **A subagent's calls are not in the session's transcript.** They are in `<session>/subagents/agent-<agent_id>.jsonl`, next to it (the payload's `transcript_path` still names the session's file). Found in 5.1, on the 1.2 probe session.
 - Implemented by `TranscriptReader` (`Sources/TocsinCore/Transcript.swift`).
 
 ## Timing

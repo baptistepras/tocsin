@@ -20,7 +20,7 @@ Tocsin offre un **mode semi-automatique** : Claude continue de travailler seul, 
 
 ## Fonctionnement
 
-Tocsin enregistre des [hooks](https://code.claude.com/docs/en/hooks) dans vos réglages Claude Code au niveau utilisateur. Avant chaque appel d'outil, un petit binaire compilé (`tocsin-hook`) classe la commande avec des règles locales, l'écrit dans le journal et prévient l'app. Seules les commandes rouges attendent votre réponse. Pour toutes les autres, le hook ne rend aucune décision : le fonctionnement normal des permissions de Claude Code ne change pas.
+Tocsin enregistre des [hooks](https://code.claude.com/docs/en/hooks) dans vos réglages Claude Code au niveau utilisateur. Avant chaque appel d'outil, un petit binaire compilé (`tocsin-hook`) classe la commande avec des règles locales, l'écrit dans le journal et prévient l'app. Seules les commandes rouges attendent votre réponse. Pour toutes les autres, le hook ne rend aucune décision : le fonctionnement normal des permissions de Claude Code ne change pas ([fonctionnement du hook](docs/hook.md), en anglais).
 
 | Niveau | Signification | Bannière | Bloque |
 |---|---|---|---|
