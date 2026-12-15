@@ -86,6 +86,9 @@ struct Hook {
             return answer.verdict == .allow
                 ? .allow(reason: "Allowed by the user in Tocsin")
                 : .deny(reason: "Denied by the user in Tocsin")
+        case .message(.error(_, let reason)):
+            return fallBack(pre, decision: decision, source: .appUnreachable,
+                            reason: "Tocsin flagged this call as red (\(culprits(pre))), and the Tocsin app could not ask you: \(reason).")
         case .timedOut:
             return fallBack(pre, decision: decision, source: .timeoutFallback,
                             reason: "Tocsin flagged this call as red (\(culprits(pre))) and got no answer in the app in time.")
