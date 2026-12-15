@@ -1,7 +1,8 @@
 #!/bin/sh
-# Uninstalls the hook (plan step 5.2; the app is added in 8.1). Removes the hook entries first, and stops there
-# if they are still in the settings: deleting the binary while it is registered would block every Bash call.
-# Then removes Application Support/Tocsin, keeping logs/ with KEEP_LOGS=1.
+# Uninstalls Tocsin (plan steps 5.2 and 6.1; the launch-at-login item is added in 8.1). Removes the hook entries
+# first, and stops there if they are still in the settings: deleting the binary while it is registered would block
+# every Bash call. Then quits and removes Tocsin.app, and removes Application Support/Tocsin, keeping logs/ with
+# KEEP_LOGS=1.
 set -eu
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
@@ -24,6 +25,13 @@ if [ -f "$SETTINGS" ] && grep -q "tocsin-hook" "$SETTINGS"; then
     echo "uninstall: $SETTINGS still mentions tocsin-hook, so no file was removed." >&2
     echo "Remove the entries whose command contains tocsin-hook by hand, then run make uninstall again." >&2
     exit 1
+fi
+
+APP="$HOME/Applications/Tocsin.app"
+pkill -TERM -f "^$APP/Contents/MacOS/Tocsin" 2>/dev/null || true
+if [ -d "$APP" ]; then
+    rm -rf "$APP"
+    echo "Removed $APP."
 fi
 
 if [ -d "$ROOT" ]; then
