@@ -118,10 +118,22 @@ public struct Allowlist: Codable, Sendable, Equatable {
     @discardableResult
     public mutating func allow(_ classification: Classification, subject: String, scope: AllowScope,
                                now: Date = Date(), makeID: () -> String = { UUID().uuidString }) throws(AllowlistError) -> [AllowEntry] {
-        let red: [RuleMatch] = classification.matches(at: .red)
+        try allow(red: classification.matches(at: .red), subject: subject, projectRoot: classification.project.root,
+                  scope: scope, now: now, makeID: makeID)
+    }
+
+    /// The same, from a journaled pre event, as the app has it when the user clicks "Always allow…".
+    @discardableResult
+    public mutating func allow(_ entry: JournalEntry, scope: AllowScope, now: Date = Date(),
+                               makeID: () -> String = { UUID().uuidString }) throws(AllowlistError) -> [AllowEntry] {
+        guard let call = entry.call, let root = entry.projectRoot else { throw .nothingToAllow }
+        return try allow(red: entry.redMatches, subject: call.subject, projectRoot: root, scope: scope, now: now, makeID: makeID)
+    }
+
+    private mutating func allow(red: [RuleMatch], subject: String, projectRoot root: String, scope: AllowScope,
+                                now: Date, makeID: () -> String) throws(AllowlistError) -> [AllowEntry] {
         let locked: [String] = red.filter(\.isLocked).map(\.ruleID)
         guard locked.isEmpty else { throw .locked(ruleIDs: Array(Set(locked)).sorted()) }
-        let root: String = classification.project.root
         let uncovered: [RuleMatch] = red.filter { coveringEntry(for: $0, subject: subject, projectRoot: root) == nil }
         guard !uncovered.isEmpty else {
             if red.isEmpty { throw .nothingToAllow }
@@ -182,5 +194,34 @@ public struct Allowlist: Codable, Sendable, Equatable {
         encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         return try encoder.encode(self)
+    }
+}
+
+extension JournalEntry {
+    /// The call this entry is about, rebuilt from its fields; nil when a field it needs is missing.
+    public var call: ToolCall? {
+        switch toolName {
+        case "Bash": command.map { .bash(command: $0, runInBackground: runInBackground ?? false) }
+        case "Write", "Edit", "MultiEdit", "NotebookEdit": filePath.map { .fileEdit(tool: toolName, path: $0) }
+        case "Read": filePath.map { .read(path: $0) }
+        case "Grep", "Glob": .search(tool: toolName, path: filePath)
+        case "WebFetch": url.map { .webFetch(url: $0) }
+        case "WebSearch": query.map { .webSearch(query: $0) }
+        default: .other(tool: toolName)
+        }
+    }
+
+    /// The red rules matched, as the classifier gave them. An orange call keeps the red rules "always allow" covered.
+    public var redMatches: [RuleMatch] {
+        (rules ?? []).filter { $0.level == .red }.map {
+            RuleMatch(ruleID: $0.ruleID, level: $0.level, culprit: $0.culprit, note: $0.note, isLocked: $0.locked ?? false)
+        }
+    }
+
+    /// Whether "Always allow…" applies: a red call with no tool protection rule (SPEC 6), whose command and project
+    /// are known.
+    public var canAlwaysAllow: Bool {
+        let red: [RuleMatch] = redMatches
+        return level == .red && !red.isEmpty && !red.contains(where: \.isLocked) && call != nil && projectRoot != nil
     }
 }

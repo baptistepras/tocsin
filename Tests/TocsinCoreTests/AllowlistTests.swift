@@ -222,3 +222,67 @@ struct AllowStorageTests {
         #expect(try Allowlist(json: data) == allowlist)
     }
 }
+
+/// The pre event of a classified call, after a trip through JSON as over the socket.
+private func preEntry(_ call: ToolCall, in project: String = app, with allowlist: Allowlist = Allowlist()) throws -> JournalEntry {
+    let classification: Classification = allowlist.apply(to: try classify(call, in: project), subject: call.subject)
+    let entry: JournalEntry = JournalEntry.pre(call: call, classification: classification,
+                                               context: EventContext(sessionID: "s", toolUseID: "t", cwd: project))
+    let encoder: JSONEncoder = JSONLines.encoder(timeZone: .current)
+    return try JSONLines.decoder(timeZone: .current).decode(JournalEntry.self, from: encoder.encode(entry))
+}
+
+@Suite("Always allow: from a journaled call, as the app does")
+struct AllowFromEntryTests {
+    @Test("The call is rebuilt from the entry, so the exact command matches what the hook compares")
+    func calls() throws {
+        let calls: [ToolCall] = [.bash(command: "  git push origin main\n", runInBackground: false), .fileEdit(tool: "Write", path: "/etc/hosts"),
+                                 .fileEdit(tool: "NotebookEdit", path: "/tmp/n.ipynb"), .read(path: "/Users/user/.ssh/id_rsa"),
+                                 .webFetch(url: "https://example.com"), .webSearch(query: "tocsin"), .search(tool: "Grep", path: nil)]
+        for call in calls {
+            let entry: JournalEntry = JournalEntry(event: .pre, call: call, level: .red, project: nil, context: EventContext())
+            #expect(entry.call == call)
+            #expect(entry.call?.subject == call.subject)
+        }
+    }
+
+    @Test("Always allow from the entry turns the same call orange, in the chosen scope")
+    func scopes() throws {
+        let push: ToolCall = .bash(command: "git push origin main", runInBackground: false)
+        let entry: JournalEntry = try preEntry(push)
+        #expect(entry.canAlwaysAllow)
+        var exact: Allowlist = Allowlist()
+        let created: [AllowEntry] = try exact.allow(entry, scope: .exactCommand, makeID: counter())
+        #expect(created.map(\.id) == ["e1"] && created[0].command == "git push origin main")
+        #expect(try level("git push origin main", with: exact) == .orange)
+        #expect(try level("git push origin dev", with: exact) == .red)
+        var everywhere: Allowlist = Allowlist()
+        try everywhere.allow(entry, scope: .ruleEverywhere, makeID: counter())
+        #expect(try level("git push origin dev", in: lib, with: everywhere) == .orange)
+
+        // The orange call keeps its red rules and names the entry, so the banner can revoke it
+        let orange: JournalEntry = try preEntry(push, with: exact)
+        #expect(orange.level == .orange && orange.allowedBy == ["e1"])
+        #expect(!orange.redMatches.isEmpty && !orange.canAlwaysAllow)
+        let revoked: Bool = exact.revoke("e1")
+        #expect(revoked)
+        #expect(try level("git push origin main", with: exact) == .red)
+    }
+
+    @Test("Tool protection cannot be always allowed, and a call that is not red has nothing to allow")
+    func refused() throws {
+        let locked: JournalEntry = try preEntry(.bash(command: "rm ~/.claude/settings.json", runInBackground: false))
+        #expect(locked.level == .red && !locked.canAlwaysAllow)
+        let touched: JournalEntry = try preEntry(.bash(command: "touch ~/.claude/settings.json", runInBackground: false))
+        #expect(touched.level == .red && !touched.canAlwaysAllow, "the manual test's harmless locked command")
+        var allowlist: Allowlist = Allowlist()
+        #expect(throws: AllowlistError.locked(ruleIDs: ["smart.tool-protection"])) { try allowlist.allow(locked, scope: .exactCommand) }
+        let plain: JournalEntry = try preEntry(.bash(command: "ls", runInBackground: false))
+        #expect(!plain.canAlwaysAllow)
+        #expect(throws: AllowlistError.nothingToAllow) { try allowlist.allow(plain, scope: .exactCommand) }
+        var noProject: JournalEntry = try preEntry(.bash(command: "git push", runInBackground: false))
+        noProject.projectRoot = nil
+        #expect(!noProject.canAlwaysAllow)
+        #expect(allowlist.entries.isEmpty)
+    }
+}
