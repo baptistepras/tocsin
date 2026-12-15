@@ -37,23 +37,18 @@ final class ProcessStopper {
     static let termWait: Duration = .seconds(3)
     static let killWait: Duration = .seconds(1)
 
-    init(scanner: any ProcessScanner = DarwinProcessScanner()) {
+    init(scanner: any ProcessScanner) {
         self.scanner = scanner
     }
 
-    /// Whether a call may still have a process: a Bash call not finished yet, or one that went to the background.
-    static func canStop(_ call: CallRecord?, entry: JournalEntry) -> Bool {
-        guard entry.toolName == "Bash", entry.command != nil else { return false }
-        guard let post = call?.post else { return true }
-        return entry.runInBackground == true || post.backgroundTaskID != nil
-    }
-
-    func stop(_ id: String, command: String) {
+    /// Stops a call's process: the one the tracker knows, else the ones matching its command.
+    func stop(_ id: String, command: String, known: ProcessSnapshot?) {
         guard states[id]?.isBusy != true else { return }
         set(id, .searching)
         Task {
             let table: [ProcessSnapshot] = await scan()
-            let found: [ProcessSnapshot] = ProcessFinder.matches(for: command, in: table)
+            let tracked: [ProcessSnapshot] = known.map { ProcessFinder.stillAlive([$0], in: table) } ?? []
+            let found: [ProcessSnapshot] = known == nil ? ProcessFinder.matches(for: command, in: table) : tracked
             switch found.count {
             case 0: set(id, .alreadyFinished)
             case 1: await terminate(id, found[0], table: table)

@@ -157,7 +157,7 @@ private struct Card: View {
             }
             Spacer(minLength: 4)
             if !banner.isWaiting, greyReason == nil, center.model.processes.states[banner.id] == nil,
-               ProcessStopper.canStop(center.model.events.log.record(id: entry.id), entry: entry) {
+               center.model.tracker.canStop(center.model.events.log.record(id: entry.id), entry: entry) {
                 Button(localizer.tr("process.stop")) { center.stopProcess(banner.id) }
                     .buttonStyle(PillButtonStyle(fill: Color.primary.opacity(0.08), text: .primary))
             }

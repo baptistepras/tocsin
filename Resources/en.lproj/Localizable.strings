@@ -105,3 +105,5 @@
 "settings.protections-off.warning" = "Protections are off: red calls run without asking you.";
 "banner.not-blocked" = "Not blocked";
 "decision.not-blocked" = "Not blocked";
+"main.running" = "Running (%d)";
+"main.running.empty" = "Nothing Claude Code started is still running.";

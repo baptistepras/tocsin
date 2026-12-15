@@ -34,6 +34,7 @@ final class EventServer {
         switch message {
         case .event(let entry):
             store.receive(entry)
+            banners.model.tracker.observe(entry)
             if entry.event == .pre, entry.level != .normal { banners.show(entry) }
         case .decisionRequest(let request):
             store.receive(request.entry)

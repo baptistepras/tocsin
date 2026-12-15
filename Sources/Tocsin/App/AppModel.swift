@@ -14,7 +14,8 @@ final class AppModel {
     let localizer: Localizer
     let events: EventStore
     let allowlist: AllowlistStore
-    let processes: ProcessStopper = ProcessStopper()
+    let processes: ProcessStopper
+    let tracker: ProcessTracker
     /// Why the socket could not be opened, so no command reaches the app; nil when it listens.
     var serverProblem: String?
     /// Called after each change, with the old and new settings, for what lies outside SwiftUI (menus, Dock).
@@ -30,6 +31,9 @@ final class AppModel {
         localizer = Localizer(language: .resolved(chosen: loaded.value.language))
         events = EventStore(layout: layout)
         allowlist = AllowlistStore(layout: layout)
+        let scanner: DarwinProcessScanner = DarwinProcessScanner()
+        processes = ProcessStopper(scanner: scanner)
+        tracker = ProcessTracker(scanner: scanner, store: events)
     }
 
     /// The language shown: the one chosen, else the system's.

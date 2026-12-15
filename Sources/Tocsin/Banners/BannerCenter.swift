@@ -126,7 +126,7 @@ final class BannerCenter {
     /// Stop process: looks for the call's process and stops it. The result shows under the banner.
     func stopProcess(_ id: String) {
         guard let command = contents[id]?.entry.command else { return }
-        model.processes.stop(id, command: command)
+        model.processes.stop(id, command: command, known: model.tracker.process(of: id))
     }
 
     /// While a stop is under way or waits for the user, the banner holds still, as under the pointer.

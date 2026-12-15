@@ -45,6 +45,7 @@ final class MainWindow: NSObject, NSWindowDelegate {
 
 private struct MainView: View {
     let model: AppModel
+    @State private var showsRunning: Bool = false
 
     var body: some View {
         let localizer: Localizer = model.localizer
@@ -101,14 +102,23 @@ private struct MainView: View {
                             .foregroundStyle(Color(nsColor: .systemRed))
                     }
                 }
-                Section(localizer.tr("main.recent")) {
-                    let calls: [CallRecord] = model.events.recent(100)
+                Section {
+                    let calls: [CallRecord] = showsRunning ? model.tracker.running : model.events.recent(100)
                     if calls.isEmpty {
-                        Text(localizer.tr("main.recent.empty")).foregroundStyle(.secondary)
+                        Text(showsRunning ? localizer.tr("main.running.empty") : localizer.tr("main.recent.empty")).foregroundStyle(.secondary)
                     }
                     ForEach(calls) { call in
-                        CallRow(call: call, colors: model.settings.banners.colors, localizer: localizer, processes: model.processes)
+                        CallRow(call: call, colors: model.settings.banners.colors, localizer: localizer, model: model)
                     }
+                } header: {
+                    Picker(selection: $showsRunning) {
+                        Text(localizer.tr("main.recent")).tag(false)
+                        Text(localizer.tr("main.running", model.tracker.running.count)).tag(true)
+                    } label: {
+                        EmptyView()
+                    }
+                    .pickerStyle(.segmented)
+                    .fixedSize()
                 }
             }
             .formStyle(.grouped)
@@ -124,14 +134,14 @@ private struct CallRow: View {
     let call: CallRecord
     let colors: LevelColors
     let localizer: Localizer
-    let processes: ProcessStopper
+    let model: AppModel
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             line
-            if let state = processes.states[call.id] {
+            if let state = model.processes.states[call.id] {
                 StopResult(state: state, color: color, localizer: localizer,
-                           choose: { processes.choose(call.id, $0) }, force: { processes.force(call.id) })
+                           choose: { model.processes.choose(call.id, $0) }, force: { model.processes.force(call.id) })
                     .padding(.leading, 16)
             }
         }
@@ -157,8 +167,10 @@ private struct CallRow: View {
             if let status {
                 Text(status).foregroundStyle(.secondary)
             }
-            if processes.states[call.id] == nil, ProcessStopper.canStop(call, entry: entry), let command = entry.command {
-                Button(localizer.tr("process.stop")) { processes.stop(call.id, command: command) }
+            if model.processes.states[call.id] == nil, model.tracker.canStop(call, entry: entry), let command = entry.command {
+                Button(localizer.tr("process.stop")) {
+                    model.processes.stop(call.id, command: command, known: model.tracker.process(of: call.id))
+                }
                     .controlSize(.small)
             }
         }
