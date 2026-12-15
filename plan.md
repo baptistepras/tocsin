@@ -309,6 +309,7 @@ scripts/                   helper scripts (data embedding, hook probe, unhook, i
 - **Goal:** SPEC 8: a desktop-level borderless window with a badge colored by the highest unseen level, draggable with its position remembered, an optional menu bar icon (off by default), and the three toggles.
 - **Files:** `Sources/Tocsin/Presence/*.swift`.
 - **Verify:** the manual checklist.
+- **Status:** done. The desktop icon is a borderless window one level above the desktop icons (so it takes clicks) and below every other window, on every Space. It shows the app icon, "Tocsin" and the unseen badge, whose color is the highest unseen level (`EventStore.highestUnseen`). A click opens the main window; past 3 points of movement it is a drag, and the place is saved in `desktop_icon_position` (back to the top right corner if that place is on no screen any more). The menu bar icon, off by default, is a bell with the unseen count in the same color, and a menu to open Tocsin or quit. The Dock, desktop and menu bar toggles are in the main window until the settings window (7.4). Nothing polls: the badges follow the unseen alerts.
 
 ## Phase 7: main window and settings
 
@@ -330,6 +331,7 @@ scripts/                   helper scripts (data embedding, hook probe, unhook, i
 ### 7.4 Settings
 
 - **Goal:** SPEC 10.1, 10.2 and 10.4: general settings, banners (durations, blocking timeout, max visible, position presets, the Place ghost banner, screen choice from `NSScreen`, size with live preview, colors per level), sound, and logs (location, retention, export).
+- **Script inspection settings (decided 2026-12-16):** the size above which a script is not read (today `max_file_bytes` in `Data/script-patterns.json`, 1 MB, about 25,000 to 30,000 lines of Python) becomes a setting, and so does how many levels of local imports are followed (today 1, at most 50 imports per file). Store them where the hook already reads on every call (`rules.json`, with the compiled-in values as defaults), show them in the Rules or Settings window with their cost, and measure the hook at the largest allowed values (SPEC 13: under 10 ms for typical scripts). Installed packages (site-packages, `node_modules`, the standard library) stay unread.
 - **Verify:** the manual checklist.
 
 ## Phase 8: onboarding, robustness, release
