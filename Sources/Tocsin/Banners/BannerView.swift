@@ -98,14 +98,13 @@ private struct Card: View {
                         }
                     }
                     .frame(height: 16)
-                    Text(highlighted(line.text, range: line.culprit))
-                        .font(.system(size: 13, design: .monospaced))
-                        .lineLimit(1)
-                        .truncationMode(.tail)
+                    SelectableText(text: line.text, font: .monospacedSystemFont(ofSize: 13, weight: .regular),
+                                   highlight: line.culprit, highlightColor: NSColor(highlightTint), singleLine: true)
                 }
             }
             if isExpanded {
-                CallDetails(entry: entry, message: center.messages[banner.id], colors: center.model.settings.banners.colors, localizer: localizer)
+                CallDetails(entry: entry, message: center.model.messages[banner.id], colors: center.model.settings.banners.colors,
+                            localizer: localizer, scrolls: true)
                     .frame(height: BannerCenter.detailsHeight - 12)
                     .padding(.top, 10)
             }
@@ -225,11 +224,16 @@ private struct Card: View {
         .lineLimit(1)
     }
 
+    /// The soft tint of the level's color behind a culprit.
+    private var highlightTint: Color {
+        color.opacity(banner.level == .yellow ? 0.35 : 0.2)
+    }
+
     /// The culprit in bold, on a soft tint of the level's color.
     private func highlighted(_ text: String, range: Range<String.Index>?) -> AttributedString {
         guard let range else { return AttributedString(text) }
         var hit: AttributedString = AttributedString(String(text[range]))
-        hit.backgroundColor = color.opacity(banner.level == .yellow ? 0.35 : 0.2)
+        hit.backgroundColor = highlightTint
         hit.inlinePresentationIntent = .stronglyEmphasized
         return AttributedString(String(text[..<range.lowerBound])) + hit + AttributedString(String(text[range.upperBound...]))
     }

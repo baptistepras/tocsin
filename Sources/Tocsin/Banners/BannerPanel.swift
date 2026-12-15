@@ -1,8 +1,9 @@
 import AppKit
 import SwiftUI
 
-/// A floating panel that never takes the keyboard (SPEC 7.1): it cannot become key, so typing stays in the
-/// terminal, yet its buttons answer the first click. It shows on every Space, over full-screen apps too.
+/// A floating panel that leaves the keyboard to the terminal (SPEC 7.1): it becomes key only when a click lands in
+/// selectable text, to copy it, never for its buttons, which answer the first click. It shows on every Space, over
+/// full-screen apps too.
 final class BannerPanel: NSPanel {
     init(rootView: some View, onHover: @escaping (Bool) -> Void) {
         super.init(contentRect: NSRect(x: 0, y: 0, width: 380, height: 96), styleMask: [.nonactivatingPanel, .borderless],
@@ -13,6 +14,7 @@ final class BannerPanel: NSPanel {
         hidesOnDeactivate = false
         isReleasedWhenClosed = false
         isMovable = false
+        becomesKeyOnlyIfNeeded = true
         backgroundColor = .clear
         isOpaque = false
         hasShadow = true
@@ -22,7 +24,7 @@ final class BannerPanel: NSPanel {
         contentView = host
     }
 
-    override var canBecomeKey: Bool { false }
+    override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
 }
 

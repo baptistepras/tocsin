@@ -26,8 +26,6 @@ final class BannerCenter {
     private(set) var revoked: Set<String> = []
     /// A problem to show on a banner, such as an allowlist that could not be saved.
     private(set) var notes: [String: String] = [:]
-    /// Claude's last message before each call whose details were opened.
-    private(set) var messages: [String: ClaudeMessage] = [:]
     @ObservationIgnored let model: AppModel
     @ObservationIgnored private var panels: [String: BannerPanel] = [:]
     @ObservationIgnored private var counter: BannerPanel?
@@ -85,7 +83,7 @@ final class BannerCenter {
             expanded.remove(id)
         } else {
             expanded.insert(id)
-            loadMessage(id)
+            if let entry = contents[id]?.entry { model.messages.load(entry) }
         }
         refresh()
     }
@@ -182,26 +180,6 @@ final class BannerCenter {
         choosing[id] = nil
         revoked.remove(id)
         notes[id] = nil
-        messages[id] = nil
-    }
-
-    /// Reads Claude's last message off the main thread, once per banner.
-    private func loadMessage(_ id: String) {
-        guard messages[id] == nil, let entry = contents[id]?.entry else { return }
-        guard let transcript = entry.transcriptPath else {
-            messages[id] = .notFound
-            return
-        }
-        messages[id] = .loading
-        let path: String = TranscriptReader.path(transcriptPath: transcript, agentID: entry.agentID)
-        let toolUseID: String? = entry.toolUseID
-        Task { [weak self] in
-            let text: String? = await Task.detached(priority: .userInitiated) {
-                TranscriptReader(path: path).lastAssistantText(before: toolUseID).value
-            }.value
-            guard let self, self.messages[id] == .loading else { return }
-            self.messages[id] = text.map(ClaudeMessage.found) ?? .notFound
-        }
     }
 
     private func describe(_ failure: AllowlistStore.Failure) -> String {
@@ -314,7 +292,7 @@ final class BannerCenter {
         if isExpanded { expanded.insert(entry.id) }
         if isHovered { hovered.insert(entry.id) }
         choosing[entry.id] = scope
-        messages[entry.id] = message.map(ClaudeMessage.found)
+        model.messages.preview(entry.id, message.map(ClaudeMessage.found))
         return queue.banner(entry.id).map(height(of:)) ?? 0
     }
     #endif

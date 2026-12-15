@@ -135,10 +135,20 @@ private struct CallRow: View {
     let colors: LevelColors
     let localizer: Localizer
     let model: AppModel
+    @State private var isExpanded: Bool = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             line
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    isExpanded.toggle()
+                    if isExpanded { model.messages.load(call.entry) }
+                }
+            if isExpanded {
+                CallDetails(entry: call.entry, message: model.messages[call.id], colors: colors, localizer: localizer, scrolls: false)
+                    .padding(.leading, 16)
+            }
             if let state = model.processes.states[call.id] {
                 StopResult(state: state, color: color, localizer: localizer,
                            choose: { model.processes.choose(call.id, $0) }, force: { model.processes.force(call.id) })
@@ -150,6 +160,10 @@ private struct CallRow: View {
     private var line: some View {
         let entry: JournalEntry = call.entry
         return HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
+                .font(.system(size: 9, weight: .semibold))
+                .foregroundStyle(.secondary)
+                .frame(width: 10)
             Circle()
                 .fill(color)
                 .frame(width: 8, height: 8)

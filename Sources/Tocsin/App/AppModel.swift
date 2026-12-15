@@ -16,6 +16,7 @@ final class AppModel {
     let allowlist: AllowlistStore
     let processes: ProcessStopper
     let tracker: ProcessTracker
+    let messages: ClaudeMessages = ClaudeMessages()
     /// Why the socket could not be opened, so no command reaches the app; nil when it listens.
     var serverProblem: String?
     /// Called after each change, with the old and new settings, for what lies outside SwiftUI (menus, Dock).
