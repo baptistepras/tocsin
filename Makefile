@@ -25,10 +25,13 @@ test: embed
 		"$$(cat Tests/corpus/*.json | grep -o '"expected_level"' | wc -l | tr -d ' ')" \
 		"$$(ls Tests/corpus/*.json | wc -l | tr -d ' ')"
 
-# Time script inspection on typical scripts in a release build (SPEC 5.11: under 10 ms each).
+# Release timings: script inspection on typical scripts (SPEC 5.11: under 10 ms each), then the hook
+# on non-red events, one process per event as Claude Code runs it (SPEC 13: p95 under 30 ms).
 bench: embed
 	$(SWIFT) build --configuration release --product tocsin-bench
+	$(SWIFT) build --configuration release --product tocsin-hook
 	python3 scripts/bench_inspect.py .build/release/tocsin-bench
+	python3 scripts/bench_hook.py .build/release/tocsin-hook
 
 # Regenerate the Swift copy of Data/*.json compiled into TocsinCore.
 embed:
