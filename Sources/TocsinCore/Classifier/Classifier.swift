@@ -8,19 +8,22 @@ public struct Classifier: Sendable {
     public let scripts: ScriptCatalog?
     /// Asked only for `kill` with a process id, to find Tocsin.
     public let processes: any ProcessProbe
+    /// Times the script inspection budget.
+    public let clock: any InspectionClock
 
     public init(rules: RuleBook, fileSystem: any FileSystemProbe = LocalFileSystem(), scripts: ScriptCatalog? = nil,
-                processes: any ProcessProbe = LocalProcesses()) {
+                processes: any ProcessProbe = LocalProcesses(), clock: any InspectionClock = UptimeClock()) {
         self.rules = rules
         self.fileSystem = fileSystem
         self.scripts = scripts
         self.processes = processes
+        self.clock = clock
     }
 
     /// Classifies one tool call.
     public func classify(_ call: ToolCall, context: ClassificationContext) -> Classification {
         let environment: ClassifierEnvironment = ClassifierEnvironment(rules: rules, fileSystem: fileSystem, context: context,
-                                                                       scripts: scripts, processes: processes)
+                                                                       scripts: scripts, processes: processes, clock: clock)
         var findings: Findings = Findings()
         var journal: Journal = .none
         switch call {
@@ -90,12 +93,15 @@ struct ClassifierEnvironment {
     let personalConfigPaths: PathSet
     let protectedPaths: PathSet
     let processes: any ProcessProbe
+    /// The files script inspection read for this command, and its budgets.
+    let inspection: InspectionBudget
     private let scriptsOverride: ScriptCatalog?
 
     init(rules: RuleBook, fileSystem: any FileSystemProbe, context: ClassificationContext, scripts: ScriptCatalog? = nil,
-         processes: any ProcessProbe = FixedProcesses()) {
+         processes: any ProcessProbe = FixedProcesses(), clock: any InspectionClock = UptimeClock()) {
         self.rules = rules
         self.processes = processes
+        inspection = InspectionBudget(limits: rules.inspectionLimits, clock: clock)
         let fileSystem: CachedFileSystem = CachedFileSystem(fileSystem)
         self.fileSystem = fileSystem
         scriptsOverride = scripts

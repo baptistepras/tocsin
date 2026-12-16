@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "script_inspection": { "import_depth": 1, "time_budget_ms": 100, "total_bytes": 16777216, "max_files": 200, "max_file_bytes": 1048576 },
   "simple_rules": [
     { "id": "fs.rm", "level": "red", "pattern": "rm", "description": "Deletes files" },
     { "id": "fs.rmdir", "level": "red", "pattern": "rmdir", "description": "Deletes folders" },

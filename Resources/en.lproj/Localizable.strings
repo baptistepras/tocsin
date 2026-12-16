@@ -24,7 +24,6 @@
 
 /* Main window */
 "main.version" = "Version %@";
-"main.in-development" = "Tocsin is still being built: the full settings come in a next step.";
 
 /* Settings */
 "settings.language" = "Language";
@@ -230,3 +229,80 @@
 "rules.test.no-rule" = "No rule matches.";
 "rules.test.allowed" = "Always allowed, so orange";
 "rules.test.invalid" = "Fix the problems shown at the bottom before testing.";
+
+"app.settings" = "Settings…";
+"main.banners" = "Banners";
+"main.logs" = "Logs";
+
+"rules.scripts" = "Script inspection";
+"rules.scripts.hint" = "Tocsin reads the scripts a command runs, and the local files they import, to see what they run. Installed packages are never read. Each budget counts per command, and 0 means unlimited. When a budget runs out, reading stops and the command is yellow, \"not fully analyzed\".";
+"rules.scripts.depth" = "Import depth";
+"rules.scripts.depth.hint" = "Levels of imports, sourced files and scripts run by scripts followed past the first script. Each file is read once per command, so import loops end.";
+"rules.scripts.unlimited" = "Unlimited";
+"rules.scripts.time" = "Time budget";
+"rules.scripts.time.hint" = "Typical scripts take under 10 ms. Reading 1 MB of Python takes about 120 ms, so 100 ms reads about 800 KB.";
+"rules.scripts.time.warning" = "No time limit: a command may wait as long as reading takes.";
+"rules.scripts.total" = "Total size";
+"rules.scripts.total.hint" = "Bytes read across all the files of one command. 16 MB of Python takes about 3 s to read.";
+"rules.scripts.files" = "Files";
+"rules.scripts.files.hint" = "Files read for one command, imports and task files included.";
+"rules.scripts.file-size" = "Largest file";
+"rules.scripts.file-size.hint" = "A larger file is skipped: yellow, \"too large, not analyzed\". 1 MB is about 25,000 lines of Python.";
+"rules.scripts.file-size.warning" = "No size limit: a huge file is loaded whole into memory.";
+"rules.scripts.defaults" = "Default budgets";
+"rules.scripts.ms" = "ms";
+"rules.scripts.mb" = "MB";
+
+"banners.durations" = "Durations";
+"banners.yellow" = "Yellow banners";
+"banners.orange" = "Orange banners";
+"banners.seconds" = "s";
+"banners.durations.hint" = "0 keeps the banner until you close it. The time only runs while the banner is visible and not under the pointer.";
+"banners.red-timeout" = "Red blocking timeout";
+"banners.red-timeout.hint" = "How long a red call waits for your answer before the terminal asks instead. 0 waits as long as Claude Code allows (24 hours).";
+"banners.sound" = "Play a sound for red banners";
+"banners.sound.play" = "Play";
+"banners.stack" = "Stack";
+"banners.max-visible" = "At most %d banners at once";
+"banners.max-visible.hint" = "The others wait below, as \"+N pending\". Red banners always come first.";
+"banners.position" = "Position";
+"banners.preset" = "Preset";
+"banners.position.top-left" = "Top left";
+"banners.position.top-center" = "Top center";
+"banners.position.top-right" = "Top right";
+"banners.position.bottom-left" = "Bottom left";
+"banners.position.bottom-center" = "Bottom center";
+"banners.position.bottom-right" = "Bottom right";
+"banners.position.custom" = "Placed by hand";
+"banners.place" = "Place…";
+"banners.place.about" = "Or put a sample banner exactly where you want them.";
+"banners.place.hint" = "Drag the sample banner where banners should appear, on any screen.";
+"banners.place.cancel" = "Cancel";
+"banners.place.done" = "Done";
+"banners.place.drag" = "Drag me";
+"banners.screen" = "Screen";
+"banners.screen.main" = "Main screen";
+"banners.screen.absent" = "%@ (not connected)";
+"banners.size" = "Size";
+"banners.width" = "Width";
+"banners.height" = "Height";
+"banners.colors" = "Colors";
+"banners.colors.reset" = "Default colors";
+
+"logs.location" = "Location";
+"logs.usage" = "%d months of journals, %@.";
+"logs.usage.empty" = "No journal yet.";
+"logs.open" = "Open in Finder";
+"logs.retention" = "Retention";
+"logs.retention.keep" = "Keep";
+"logs.month" = "1 month";
+"logs.months" = "%d months";
+"logs.retention.hint" = "Older months are deleted when Tocsin starts and once a day, whole months at a time.";
+"logs.retention.confirm" = "Delete older journals?";
+"logs.retention.message" = "%d months of journals, from %@ to %@, will be deleted now. This cannot be undone.";
+"logs.retention.delete" = "Delete";
+"logs.export" = "Export";
+"logs.export.hint" = "A zip of every journal, as JSON lines. The History page exports what its filters keep, as CSV or Markdown.";
+"logs.export.action" = "Export all journals…";
+"logs.export.done" = "Saved %@.";
+"logs.export.failed" = "The export failed (ditto ended with %d).";

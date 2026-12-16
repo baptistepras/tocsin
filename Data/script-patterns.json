@@ -1,6 +1,5 @@
 {
   "version": 1,
-  "max_file_bytes": 1048576,
   "runners": [
     { "command": "uv run", "options_with_value": ["--with", "--with-requirements", "--python", "-p", "--directory", "--project", "--group", "--extra", "--env-file", "--package", "--index", "--index-url"] },
     { "command": "poetry|pipenv|pdm|hatch run", "options_with_value": ["-C", "--directory", "--project", "-e", "--env"] },

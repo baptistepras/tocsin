@@ -3,11 +3,13 @@ import AppKit
 /// The menu bar menus, built in code (there is no nib) and built again when the language changes.
 @MainActor
 enum MainMenu {
-    static func install(_ localizer: Localizer, showMainWindow: Selector) {
+    static func install(_ localizer: Localizer, showMainWindow: Selector, showSettings: Selector) {
         let bar: NSMenu = NSMenu()
 
         let app: NSMenu = NSMenu()
         app.addItem(item(localizer.tr("app.about"), #selector(NSApplication.orderFrontStandardAboutPanel(_:))))
+        app.addItem(.separator())
+        app.addItem(item(localizer.tr("app.settings"), showSettings, ","))
         app.addItem(.separator())
         app.addItem(item(localizer.tr("app.hide"), #selector(NSApplication.hide(_:)), "h"))
         app.addItem(item(localizer.tr("app.hide-others"), #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]))

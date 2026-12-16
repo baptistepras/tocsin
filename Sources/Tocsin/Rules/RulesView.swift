@@ -1,8 +1,8 @@
 import SwiftUI
 import TocsinCore
 
-/// The rules editor (SPEC 10.3): test a command, simple rules in Red, Yellow and Normal columns, smart rules, and
-/// the safe and secret paths. Changes stay in a draft until saved.
+/// The rules editor (SPEC 10.3): test a command, simple rules in Red, Yellow and Normal columns, smart rules, how
+/// much of the scripts is read, and the safe and secret paths. Changes stay in a draft until saved.
 struct RulesView: View {
     let model: AppModel
     /// A command tested on appearance, for the debug snapshot.
@@ -20,6 +20,7 @@ struct RulesView: View {
                     CommandTestView(model: model, sampleCommand: sampleCommand)
                     simpleRules(store: store, localizer: localizer)
                     SmartRulesList(model: model)
+                    ScriptLimitsView(model: model)
                     paths(localizer: localizer)
                 }
                 .padding(20)

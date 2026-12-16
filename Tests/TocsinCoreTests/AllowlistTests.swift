@@ -15,7 +15,7 @@ private let lib: String = "/Users/user/lib"
 
 /// Classifies a call in a project.
 private func classify(_ call: ToolCall, in project: String) throws -> Classification {
-    let classifier: Classifier = Classifier(rules: try RuleBook.loadDefaults(), fileSystem: disk)
+    let classifier: Classifier = Classifier(rules: try RuleBook.loadDefaults(), fileSystem: disk, clock: FrozenClock())
     let context: ClassificationContext = ClassificationContext(cwd: project, home: "/Users/user", temporaryDirectory: nil)
     return classifier.classify(call, context: context)
 }

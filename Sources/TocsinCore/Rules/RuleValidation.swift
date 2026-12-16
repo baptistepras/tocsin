@@ -37,6 +37,9 @@ enum RuleFileDecoder {
                 issues += check(rule, allowed: allowed, at: "\(key)[\(index)]\(id)")
             }
         }
+        if let limits = top["script_inspection"] as? [String: Any] {
+            issues += check(limits, allowed: ScriptInspectionLimits.CodingKeys.allCases.map(\.rawValue), at: "script_inspection")
+        }
         for (name, syntax) in (top["commands"] as? [String: Any]) ?? [:] {
             guard let syntax = syntax as? [String: Any] else { continue }
             issues += check(syntax, allowed: CommandSyntax.CodingKeys.allCases.map(\.rawValue), at: "commands.\(name)")
@@ -237,10 +240,13 @@ struct RuleCompiler {
         return patterns
     }
 
-    /// Checks the version, the info arguments and the command syntax table.
+    /// Checks the version, the script inspection limits, the info arguments and the command syntax table.
     mutating func checkTopLevel(_ ruleSet: RuleSet) {
         if ruleSet.version != RuleSet.currentVersion {
             report("version", "unsupported version \(ruleSet.version) (expected \(RuleSet.currentVersion))")
+        }
+        for issue in ruleSet.scriptInspection?.issues() ?? [] {
+            report("script_inspection.\(issue.key)", issue.message)
         }
         for (index, argument) in ruleSet.infoArguments.enumerated() where argument.isEmpty || argument.contains(where: \.isWhitespace) {
             report("info_arguments[\(index)]", "not a single argument")

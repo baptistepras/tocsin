@@ -31,6 +31,7 @@ enum EmbeddedData {
     static let rulesJSON: String = #"""
 {
   "version": 1,
+  "script_inspection": { "import_depth": 1, "time_budget_ms": 100, "total_bytes": 16777216, "max_files": 200, "max_file_bytes": 1048576 },
   "simple_rules": [
     { "id": "fs.rm", "level": "red", "pattern": "rm", "description": "Deletes files" },
     { "id": "fs.rmdir", "level": "red", "pattern": "rmdir", "description": "Deletes folders" },
@@ -371,7 +372,6 @@ enum EmbeddedData {
     static let scriptPatternsJSON: String = #"""
 {
   "version": 1,
-  "max_file_bytes": 1048576,
   "runners": [
     { "command": "uv run", "options_with_value": ["--with", "--with-requirements", "--python", "-p", "--directory", "--project", "--group", "--extra", "--env-file", "--package", "--index", "--index-url"] },
     { "command": "poetry|pipenv|pdm|hatch run", "options_with_value": ["-C", "--directory", "--project", "-e", "--env"] },

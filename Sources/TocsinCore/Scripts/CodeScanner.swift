@@ -167,15 +167,28 @@ struct CodeScanner {
     private var i: Int = 0
     private var line: Int = 1
     private var tokens: [CodeToken] = []
+    /// Asked every few thousand tokens; true ends the scan early.
+    private let shouldStop: (() -> Bool)?
+    /// Whether `shouldStop` ended the scan before the end of the text.
+    private(set) var wasStopped: Bool = false
 
-    init(_ text: Substring, language: CompiledLanguage) {
+    init(_ text: Substring, language: CompiledLanguage, shouldStop: (() -> Bool)? = nil) {
         self.language = language
         s = Array(text.unicodeScalars)
+        self.shouldStop = shouldStop
     }
 
     /// Every token, comments left out.
     mutating func scan() -> [CodeToken] {
+        var nextCheck: Int = InspectionBudget.tokensBetweenClockChecks
         while i < s.count {
+            if let shouldStop, tokens.count >= nextCheck {
+                nextCheck = tokens.count + InspectionBudget.tokensBetweenClockChecks
+                if shouldStop() {
+                    wasStopped = true
+                    break
+                }
+            }
             let c: Unicode.Scalar = s[i]
             if c == "\n" {
                 tokens.append(CodeToken(kind: .newline, line: line))

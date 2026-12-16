@@ -69,6 +69,11 @@ public struct RuleBook: Sendable {
         try RuleBook(json: Data(EmbeddedData.rulesJSON.utf8), check: check)
     }
 
+    /// How much of the scripts behind a command is read.
+    public var inspectionLimits: ScriptInspectionLimits {
+        ruleSet.scriptInspection ?? .defaults
+    }
+
     /// The smart rule with this id, if the rule set has it.
     public func smartRule(_ id: String) -> SmartRule? {
         smartRuleIndices[id].map { ruleSet.smartRules[$0] }

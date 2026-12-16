@@ -147,7 +147,7 @@ struct CorpusTests {
     func run(_ testCase: CorpusCase) throws {
         let disk: VirtualFileSystem = VirtualFileSystem(files: testCase.files, symlinks: testCase.symlinks, contents: testCase.contents)
         let classifier: Classifier = Classifier(rules: try RuleBook.loadDefaults(), fileSystem: disk,
-                                                processes: FixedProcesses(tocsin: testCase.tocsinProcesses))
+                                                processes: FixedProcesses(tocsin: testCase.tocsinProcesses), clock: FrozenClock())
         let context: ClassificationContext = ClassificationContext(cwd: testCase.cwd, home: testCase.home,
                                                                    temporaryDirectory: testCase.temporaryDirectory,
                                                                    projectRoot: testCase.projectRoot)

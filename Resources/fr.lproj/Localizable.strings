@@ -24,7 +24,6 @@
 
 /* Fenêtre principale */
 "main.version" = "Version %@";
-"main.in-development" = "Tocsin est encore en construction : les réglages complets arrivent dans une prochaine étape.";
 
 /* Réglages */
 "settings.language" = "Langue";
@@ -230,3 +229,80 @@
 "rules.test.no-rule" = "Aucune règle ne correspond.";
 "rules.test.allowed" = "Toujours autorisée, donc orange";
 "rules.test.invalid" = "Corrige d'abord les problèmes signalés en bas.";
+
+"app.settings" = "Réglages…";
+"main.banners" = "Bannières";
+"main.logs" = "Journaux";
+
+"rules.scripts" = "Lecture des scripts";
+"rules.scripts.hint" = "Tocsin lit les scripts que lance une commande, et les fichiers locaux qu'ils importent, pour voir ce qu'ils exécutent. Les paquets installés ne sont jamais lus. Chaque budget compte par commande, et 0 veut dire illimité. Quand un budget est atteint, la lecture s'arrête et la commande est jaune, « pas entièrement analysé ».";
+"rules.scripts.depth" = "Profondeur d'import";
+"rules.scripts.depth.hint" = "Niveaux d'imports, de fichiers chargés avec source et de scripts lancés par des scripts suivis après le premier script. Chaque fichier est lu une seule fois par commande, donc les boucles d'import s'arrêtent.";
+"rules.scripts.unlimited" = "Illimitée";
+"rules.scripts.time" = "Budget de temps";
+"rules.scripts.time.hint" = "Un script courant prend moins de 10 ms. Lire 1 Mo de Python prend environ 120 ms, donc 100 ms en lisent environ 800 Ko.";
+"rules.scripts.time.warning" = "Sans limite de temps, une commande peut attendre aussi longtemps que dure la lecture.";
+"rules.scripts.total" = "Taille totale";
+"rules.scripts.total.hint" = "Octets lus dans tous les fichiers d'une commande. Lire 16 Mo de Python prend environ 3 s.";
+"rules.scripts.files" = "Fichiers";
+"rules.scripts.files.hint" = "Fichiers lus pour une commande, imports et fichiers de tâches compris.";
+"rules.scripts.file-size" = "Plus gros fichier";
+"rules.scripts.file-size.hint" = "Un fichier plus gros est ignoré : jaune, « trop gros, non analysé ». 1 Mo fait environ 25 000 lignes de Python.";
+"rules.scripts.file-size.warning" = "Sans limite de taille, un énorme fichier est chargé entier en mémoire.";
+"rules.scripts.defaults" = "Budgets par défaut";
+"rules.scripts.ms" = "ms";
+"rules.scripts.mb" = "Mo";
+
+"banners.durations" = "Durées";
+"banners.yellow" = "Bannières jaunes";
+"banners.orange" = "Bannières orange";
+"banners.seconds" = "s";
+"banners.durations.hint" = "0 garde la bannière jusqu'à ce que tu la fermes. Le temps ne s'écoule que quand la bannière est visible et pas sous le pointeur.";
+"banners.red-timeout" = "Délai de blocage rouge";
+"banners.red-timeout.hint" = "Combien de temps un appel rouge attend ta réponse avant que le terminal demande à la place. 0 attend aussi longtemps que Claude Code le permet (24 heures).";
+"banners.sound" = "Jouer un son pour les bannières rouges";
+"banners.sound.play" = "Écouter";
+"banners.stack" = "Pile";
+"banners.max-visible" = "Au plus %d bannières à la fois";
+"banners.max-visible.hint" = "Les autres attendent en dessous, en « +N en attente ». Les rouges passent toujours en premier.";
+"banners.position" = "Position";
+"banners.preset" = "Prédéfinie";
+"banners.position.top-left" = "En haut à gauche";
+"banners.position.top-center" = "En haut au centre";
+"banners.position.top-right" = "En haut à droite";
+"banners.position.bottom-left" = "En bas à gauche";
+"banners.position.bottom-center" = "En bas au centre";
+"banners.position.bottom-right" = "En bas à droite";
+"banners.position.custom" = "Placée à la main";
+"banners.place" = "Placer…";
+"banners.place.about" = "Ou pose une bannière d'exemple exactement où tu les veux.";
+"banners.place.hint" = "Glisse la bannière d'exemple là où les bannières doivent apparaître, sur n'importe quel écran.";
+"banners.place.cancel" = "Annuler";
+"banners.place.done" = "Terminé";
+"banners.place.drag" = "Glisse-moi";
+"banners.screen" = "Écran";
+"banners.screen.main" = "Écran principal";
+"banners.screen.absent" = "%@ (non branché)";
+"banners.size" = "Taille";
+"banners.width" = "Largeur";
+"banners.height" = "Hauteur";
+"banners.colors" = "Couleurs";
+"banners.colors.reset" = "Couleurs par défaut";
+
+"logs.location" = "Emplacement";
+"logs.usage" = "%d mois de journaux, %@.";
+"logs.usage.empty" = "Aucun journal pour l'instant.";
+"logs.open" = "Ouvrir dans le Finder";
+"logs.retention" = "Conservation";
+"logs.retention.keep" = "Garder";
+"logs.month" = "1 mois";
+"logs.months" = "%d mois";
+"logs.retention.hint" = "Les mois plus anciens sont supprimés au lancement de Tocsin et une fois par jour, par mois entiers.";
+"logs.retention.confirm" = "Supprimer les anciens journaux ?";
+"logs.retention.message" = "%d mois de journaux, de %@ à %@, vont être supprimés maintenant. C'est définitif.";
+"logs.retention.delete" = "Supprimer";
+"logs.export" = "Export";
+"logs.export.hint" = "Un zip de tous les journaux, en lignes JSON. La page Historique exporte ce que gardent ses filtres, en CSV ou Markdown.";
+"logs.export.action" = "Exporter tous les journaux…";
+"logs.export.done" = "%@ enregistré.";
+"logs.export.failed" = "L'export a échoué (ditto a fini avec le code %d).";

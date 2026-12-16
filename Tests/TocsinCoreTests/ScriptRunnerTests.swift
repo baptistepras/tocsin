@@ -21,7 +21,7 @@ private func classify(_ command: String, files: [String: String], rules: RuleBoo
     var contents: [String: String] = [:]
     for (name, text) in files { contents[name.hasPrefix("/") ? name : project + "/" + name] = text }
     let disk: VirtualFileSystem = VirtualFileSystem(files: [project + "/.git/"], contents: contents)
-    let classifier: Classifier = Classifier(rules: try rules ?? RuleBook.loadDefaults(), fileSystem: disk)
+    let classifier: Classifier = Classifier(rules: try rules ?? RuleBook.loadDefaults(), fileSystem: disk, clock: FrozenClock())
     let context: ClassificationContext = ClassificationContext(cwd: project, home: "/Users/user", temporaryDirectory: "/var/folders/ab/T/")
     return classifier.classify(command: command, context: context)
 }

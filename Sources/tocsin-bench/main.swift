@@ -2,7 +2,8 @@ import Foundation
 import TocsinCore
 
 // Times the classifier on the real disk, for scripts/bench_inspect.py. Not shipped.
-// Reads {"cwd", "home", "tmpdir", "runs", "commands": [...]} on standard input and prints one JSON object.
+// Reads {"cwd", "home", "tmpdir", "runs", "commands": [...], "unlimited"} on standard input and prints one JSON object.
+// With "unlimited": true, script inspection has no budget and follows imports to any depth.
 
 struct Request: Decodable {
     let cwd: String
@@ -10,6 +11,7 @@ struct Request: Decodable {
     let tmpdir: String?
     let runs: Int
     let commands: [String]
+    let unlimited: Bool?
 }
 
 struct Timing: Encodable {
@@ -55,7 +57,13 @@ guard let rules else {
     FileHandle.standardError.write(Data("tocsin-bench: the default rules do not load\n".utf8))
     exit(2)
 }
-let classifier: Classifier = Classifier(rules: rules)
+var limited: RuleBook = rules
+if request.unlimited == true {
+    var ruleSet: RuleSet = rules.ruleSet
+    ruleSet.scriptInspection = ScriptInspectionLimits(importDepth: nil, timeBudgetMilliseconds: 0, totalBytes: 0, maxFiles: 0, maxFileBytes: 0)
+    limited = (try? RuleBook(ruleSet)) ?? rules
+}
+let classifier: Classifier = Classifier(rules: limited)
 let context: ClassificationContext = ClassificationContext(cwd: request.cwd, home: request.home, temporaryDirectory: request.tmpdir)
 var timings: [Timing] = []
 for command in request.commands {

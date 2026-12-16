@@ -424,7 +424,6 @@ enum ScriptPatternValidation {
         var issues: [RuleIssue] = []
         func add(_ location: String, _ message: String) { issues.append(RuleIssue(location: location, message: message)) }
         if set.version != 1 { add("version", "unsupported version \(set.version) (expected 1)") }
-        if set.maxFileBytes <= 0 { add("max_file_bytes", "must be positive") }
         for (index, runner) in set.runners.enumerated() {
             checkInterpreter(runner, at: "runners[\(index)]", add: add)
         }

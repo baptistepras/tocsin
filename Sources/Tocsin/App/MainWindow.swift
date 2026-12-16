@@ -2,9 +2,9 @@ import AppKit
 import SwiftUI
 import TocsinCore
 
-/// The main window, created on first use and kept when closed: the general settings (until the settings window,
-/// plan 7.4), the history, what still runs, the file and web calls, the always allowed list and the rules. It opens
-/// on General. While it is the key window, alerts count as seen.
+/// The main window, created on first use and kept when closed: the general settings, the history, what still runs,
+/// the file and web calls, the always allowed list, the rules, and the banner and log settings. It opens on General.
+/// While it is the key window, alerts count as seen.
 @MainActor
 final class MainWindow: NSObject, NSWindowDelegate {
     private let window: NSWindow
@@ -52,34 +52,31 @@ final class MainWindow: NSObject, NSWindowDelegate {
     }
 }
 
-/// The main window's pages.
-private enum Page: Hashable {
-    case general, history, running, filesAndWeb, allowed, rules
-}
-
 private struct MainView: View {
     let model: AppModel
-    @State private var page: Page
     /// A command the Rules page tests on appearance, for the debug snapshot.
     private let sampleCommand: String?
 
-    init(model: AppModel, page: Page = .general, sampleCommand: String? = nil) {
+    init(model: AppModel, sampleCommand: String? = nil) {
         self.model = model
         self.sampleCommand = sampleCommand
-        _page = State(initialValue: page)
     }
 
     var body: some View {
         let localizer: Localizer = model.localizer
+        let page: Binding<MainPage> = Binding(get: { model.mainPage }, set: { model.mainPage = $0 })
         HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 2) {
-                SidebarRow(title: localizer.tr("main.general"), symbol: "gearshape", page: .general, selection: $page)
-                SidebarRow(title: localizer.tr("main.history"), symbol: "clock", page: .history, selection: $page)
+                SidebarRow(title: localizer.tr("main.general"), symbol: "gearshape", page: .general, selection: page)
+                SidebarRow(title: localizer.tr("main.history"), symbol: "clock", page: .history, selection: page)
                 SidebarRow(title: localizer.tr("main.running", model.tracker.running.count + model.claudeProcesses.others.count),
-                           symbol: "play.circle", page: .running, selection: $page)
-                SidebarRow(title: localizer.tr("main.files-web"), symbol: "doc.text.magnifyingglass", page: .filesAndWeb, selection: $page)
-                SidebarRow(title: localizer.tr("main.allowed"), symbol: "checkmark.shield", page: .allowed, selection: $page)
-                SidebarRow(title: localizer.tr("main.rules"), symbol: "list.bullet.rectangle", page: .rules, selection: $page)
+                           symbol: "play.circle", page: .running, selection: page)
+                SidebarRow(title: localizer.tr("main.files-web"), symbol: "doc.text.magnifyingglass", page: .filesAndWeb, selection: page)
+                SidebarRow(title: localizer.tr("main.allowed"), symbol: "checkmark.shield", page: .allowed, selection: page)
+                SidebarRow(title: localizer.tr("main.rules"), symbol: "list.bullet.rectangle", page: .rules, selection: page)
+                Divider().padding(.vertical, 6)
+                SidebarRow(title: localizer.tr("main.banners"), symbol: "rectangle.stack", page: .banners, selection: page)
+                SidebarRow(title: localizer.tr("main.logs"), symbol: "tray.full", page: .logs, selection: page)
                 Spacer()
             }
             .padding(10)
@@ -88,13 +85,15 @@ private struct MainView: View {
             Divider()
             VStack(spacing: 0) {
                 problems(localizer: localizer)
-                switch page {
+                switch model.mainPage {
                 case .general: GeneralView(model: model)
                 case .history: HistoryView(model: model, history: model.history, onlyFilesAndWeb: false)
                 case .running: RunningView(model: model)
                 case .filesAndWeb: HistoryView(model: model, history: model.history, onlyFilesAndWeb: true)
                 case .allowed: AllowedView(model: model)
                 case .rules: RulesView(model: model, sampleCommand: sampleCommand)
+                case .banners: BannerSettingsView(model: model)
+                case .logs: LogsView(model: model)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -124,8 +123,8 @@ private struct MainView: View {
 private struct SidebarRow: View {
     let title: String
     let symbol: String
-    let page: Page
-    @Binding var selection: Page
+    let page: MainPage
+    @Binding var selection: MainPage
 
     var body: some View {
         Button { selection = page } label: {
@@ -140,7 +139,7 @@ private struct SidebarRow: View {
     }
 }
 
-/// The settings that exist so far, until the settings window (plan 7.4).
+/// The general settings (SPEC 10.1): language, where Tocsin shows, and protections off.
 private struct GeneralView: View {
     let model: AppModel
 
@@ -157,9 +156,6 @@ private struct GeneralView: View {
                         Text(localizer.tr("main.version", Tocsin.version)).foregroundStyle(.secondary)
                     }
                 }
-                Text(localizer.tr("main.in-development"))
-                    .fixedSize(horizontal: false, vertical: true)
-                    .foregroundStyle(.secondary)
             }
             Section {
                 Picker(localizer.tr("settings.language"), selection: Binding(
@@ -208,7 +204,8 @@ private struct GeneralView: View {
 
 #if DEBUG
 extension MainWindow {
-    /// `Tocsin --snapshot-main <file.png> [--dark] [--fr] [--allowed|--files|--rules] [--height N]`, in a debug build:
+    /// `Tocsin --snapshot-main <file.png> [--dark] [--fr] [--allowed|--files|--rules|--banners|--logs|--general] [--height N]`,
+    /// in a debug build:
     /// draws the main window with sample calls (the history, else the page asked for) into an image, without opening
     /// anything on screen. The rules page moves git push to yellow and tests it.
     static func snapshot(arguments: [String]) -> Bool {
@@ -251,12 +248,14 @@ extension MainWindow {
                                               project: Project(root: "/Users/user/Tocsin"),
                                               context: EventContext(sessionID: "session-0", toolUseID: "edit", cwd: "/Users/user/Tocsin"))
         model.events.receive(edit)
-        let page: Page = arguments.contains("--allowed") ? .allowed : arguments.contains("--files") ? .filesAndWeb
-            : arguments.contains("--rules") ? .rules : .history
+        let pages: [(String, MainPage)] = [("--allowed", .allowed), ("--files", .filesAndWeb), ("--rules", .rules),
+                                           ("--banners", .banners), ("--logs", .logs), ("--general", .general)]
+        let page: MainPage = pages.first { arguments.contains($0.0) }?.1 ?? .history
+        model.mainPage = page
         if page == .rules { model.rules.draft.move("git.push", to: .yellow) }
         let height: CGFloat = arguments.firstIndex(of: "--height").flatMap { arguments.indices.contains($0 + 1) ? Double(arguments[$0 + 1]) : nil }
             .map { CGFloat($0) } ?? 520
-        let host: NSHostingView = NSHostingView(rootView: MainView(model: model, page: page, sampleCommand: page == .rules ? "git push --force" : nil)
+        let host: NSHostingView = NSHostingView(rootView: MainView(model: model, sampleCommand: page == .rules ? "git push --force" : nil)
             .frame(width: 980, height: height))
         host.frame = NSRect(x: 0, y: 0, width: 980, height: height)
         let window: NSWindow = NSWindow(contentRect: host.frame, styleMask: .borderless, backing: .buffered, defer: false)

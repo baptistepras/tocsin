@@ -195,6 +195,7 @@ struct JournalFileTests {
             try AtomicFile.createFolder(store.layout.logsFolder + "/" + name)
         }
         let now: Date = try #require(ISO8601DateFormatter().date(from: "2026-12-15T12:00:00Z"))
+        #expect(store.expiredMonths(retentionMonths: 1, now: now).count == 11, "what a shorter retention would delete")
         #expect(try store.prune(retentionMonths: 6, now: now) == ["2025-11", "2026-01", "2026-02", "2026-03", "2026-04", "2026-05"])
         #expect(store.months() == (6...12).map { String(format: "2026-%02d", $0) })
         let left: [String] = try FileManager.default.contentsOfDirectory(atPath: store.layout.logsFolder)

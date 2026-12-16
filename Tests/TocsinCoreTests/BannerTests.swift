@@ -123,6 +123,18 @@ struct BannerLayoutTests {
         #expect(lower.banners == [BannerRect(x: 700, y: 100, width: 300, height: 100), BannerRect(x: 700, y: 208, width: 300, height: 100)])
     }
 
+    @Test("A banner placed by hand gives back a custom origin that puts it at the same place")
+    func placed() {
+        let area: BannerRect = BannerRect(x: 1440, y: 25, width: 1000, height: 800)
+        for frame in [BannerRect(x: 1540, y: 525, width: 300, height: 100), BannerRect(x: 2000, y: 60, width: 300, height: 100)] {
+            let origin: Settings.Point = BannerLayout.customOrigin(of: frame, in: area)
+            let placed = BannerLayout.frames(heights: [100], width: 300, counterHeight: nil, position: .custom, customOrigin: origin, in: area)
+            #expect(placed.banners == [frame])
+        }
+        // Dropped partly off screen: the origin stays within the screen
+        #expect(BannerLayout.customOrigin(of: BannerRect(x: 0, y: 900, width: 300, height: 100), in: area) == Settings.Point(x: 0, y: 0))
+    }
+
     @Test("The culprit stays in sight and is found in the one-line text")
     func excerpt() {
         let short = BannerText.excerpt("cd app &&\ngit push origin main", culprit: "git push")

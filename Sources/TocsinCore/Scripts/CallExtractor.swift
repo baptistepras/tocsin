@@ -20,6 +20,8 @@ struct Extraction: Sendable {
     var imports: [ImportReference] = []
     /// Calls that delete or move files with the language's own functions (`shutil.rmtree`).
     var fileOperations: [(line: Int, call: String)] = []
+    /// Whether the time budget ended the extraction before the last token.
+    var wasStopped: Bool = false
 }
 
 /// Finds command-running calls and imports in a token stream, following a language's call patterns.
@@ -65,11 +67,20 @@ struct CallExtractor {
         self.closes = closes
     }
 
-    /// Every command-running call, executing string and import, in source order.
-    func extract() -> Extraction {
+    /// Every command-running call, executing string and import, in source order. `shouldStop` is asked every
+    /// few thousand tokens; true ends the extraction there.
+    func extract(shouldStop: (() -> Bool)? = nil) -> Extraction {
         var result: Extraction = Extraction()
         var i: Int = 0
+        var nextCheck: Int = InspectionBudget.tokensBetweenClockChecks
         while i < t.count {
+            if let shouldStop, i >= nextCheck {
+                nextCheck = i + InspectionBudget.tokensBetweenClockChecks
+                if shouldStop() {
+                    result.wasStopped = true
+                    break
+                }
+            }
             switch t[i].kind {
             case .string(let string) where string.executes:
                 result.commands.append(ExtractedCommand(line: t[i].line, call: "`…`", text: shellText(string.pieces)))

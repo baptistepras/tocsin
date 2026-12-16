@@ -15,7 +15,7 @@ enum BannerSnapshot {
         defer { try? FileManager.default.removeItem(atPath: root) }
         let model: AppModel = AppModel(layout: StorageLayout(root: root))
         if arguments.contains("--fr") { model.update { $0.language = .french } }
-        let center: BannerCenter = BannerCenter(model: model)
+        let center: BannerCenter = BannerCenter(model: model, isPreview: true)
         var push: JournalEntry = sample("git push origin main", level: .red, rule: ("git.push", "git push"), description: "Push the fix")
         push.transcriptPath = "/x.jsonl"
         var orange: JournalEntry = sample("npm install left-pad", level: .orange, rule: ("pkg.install", "npm install"))

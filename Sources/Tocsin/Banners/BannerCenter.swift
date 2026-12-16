@@ -32,6 +32,8 @@ final class BannerCenter {
     @ObservationIgnored private var panels: [String: BannerPanel] = [:]
     @ObservationIgnored private var counter: BannerPanel?
     @ObservationIgnored private var timer: Timer?
+    /// A center that only draws sample banners inside other views: it opens no panel and answers nothing.
+    @ObservationIgnored private let isPreview: Bool
 
     static let counterHeight: Double = 26
     static let detailsHeight: Double = 300
@@ -45,9 +47,11 @@ final class BannerCenter {
     static let stopHeight: Double = 26
     static let stopChoiceHeight: Double = 20
 
-    init(model: AppModel) {
+    init(model: AppModel, isPreview: Bool = false) {
         self.model = model
+        self.isPreview = isPreview
         queue = BannerQueue(maxVisible: model.settings.banners.maxVisible, greyDuration: BannerCenter.greyDuration(model.settings))
+        guard !isPreview else { return }
         model.processes.onChange = { [weak self] id in self?.stopChanged(id) }
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil,
                                                queue: .main) { [weak self] _ in
@@ -249,6 +253,7 @@ final class BannerCenter {
 
     /// Places the panels of the visible banners, removes the others, and sets the timer.
     private func refresh() {
+        guard !isPreview else { return }
         let visible: [BannerQueue.Banner] = Array(queue.visible)
         let ids: Set<String> = Set(visible.map(\.id))
         for (id, panel) in panels where !ids.contains(id) {
@@ -309,8 +314,7 @@ final class BannerCenter {
         settings.banners.yellowSeconds == 0 ? nil : TimeInterval(max(settings.banners.yellowSeconds, 5))
     }
 
-    #if DEBUG
-    /// Shows calls as banners without a hook, for `--snapshot-banners`.
+    /// Shows calls as banners without a hook, in a preview center (the banner settings, `--snapshot-banners`).
     func preview(_ entry: JournalEntry, deadline: Date?, grey: Bool = false, expanded isExpanded: Bool = false,
                  hovered isHovered: Bool = false, choosing scope: AllowScope? = nil, message: String? = nil,
                  confirming isConfirming: Bool = false) -> Double {
@@ -321,8 +325,9 @@ final class BannerCenter {
         if isHovered { hovered.insert(entry.id) }
         choosing[entry.id] = scope
         if isConfirming { confirming.insert(entry.id) }
+        #if DEBUG
         model.messages.preview(entry.id, message.map(ClaudeMessage.found))
+        #endif
         return queue.banner(entry.id).map(height(of:)) ?? 0
     }
-    #endif
 }

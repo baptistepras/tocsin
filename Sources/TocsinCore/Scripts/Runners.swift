@@ -25,7 +25,8 @@ extension ShellAnalyzer {
             return false
         }
         let display: String = environment.display(path)
-        guard let text = readScript(path, display: display, catalog: catalog) else { return true }
+        // A task file is read again for each command that runs it, since each runs other tasks
+        guard let text = readScript(path, display: display, once: false) else { return true }
         scriptLevel += 1
         defer { scriptLevel -= 1 }
         switch runner.syntax.format {
@@ -71,14 +72,13 @@ extension ShellAnalyzer {
         var overrides: [String: String] = [:]
         for (name, value) in request.assignments { overrides[name] = value }
         var makefile: Makefile = Makefile(overrides: overrides, directory: directory)
-        let fileSystem: any FileSystemProbe = environment.fileSystem
-        let limit: Int = catalog.patterns.maxFileBytes
         let environment: ClassifierEnvironment = environment
         makefile.read(text, file: display) { name in
             let path: String = environment.absolute(name, from: directory)
-            guard case .contents(let data) = fileSystem.read(path, limit: limit), let text = ShellAnalyzer.text(of: data) else { return nil }
+            guard case .text(let text) = environment.inspection.read(path, in: environment.fileSystem, once: false) else { return nil }
             return (text, environment.display(path))
         }
+        reportStopped(display)
         makefile.finishPatterns()
         for command in makefile.parseCommands {
             runTaskLine(command.text, file: command.file, line: command.line, directory: directory, depth: depth)
@@ -140,8 +140,7 @@ extension ShellAnalyzer {
         // One level of imports, merged under the main file's recipes
         for reference in justfile.imports {
             let path: String = environment.absolute(reference.text, from: directory)
-            guard case .contents(let data) = environment.fileSystem.read(path, limit: catalog.patterns.maxFileBytes),
-                  let imported = ShellAnalyzer.text(of: data) else { continue }
+            guard case .text(let imported) = environment.inspection.read(path, in: environment.fileSystem, once: false) else { continue }
             justfile.merge(Justfile(imported, overrides: []), file: environment.display(path))
         }
         for command in justfile.commands {

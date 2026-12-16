@@ -3,8 +3,6 @@ import Foundation
 /// The contents of `Data/script-patterns.json`: how to find the script behind a command, and how to read each language.
 public struct ScriptPatternSet: Codable, Sendable, Equatable {
     public var version: Int
-    /// Files above this size are not read ("too large, not analyzed").
-    public var maxFileBytes: Int
     /// Commands that run another command or a file (`uv run`, `bundle exec`).
     public var runners: [InterpreterSyntax]
     /// Commands that run tasks from a project file: Makefile targets, package.json scripts, justfile recipes.
@@ -18,7 +16,6 @@ public struct ScriptPatternSet: Codable, Sendable, Equatable {
 
     enum CodingKeys: String, CodingKey, CaseIterable {
         case version, runners, languages
-        case maxFileBytes = "max_file_bytes"
         case taskRunners = "task_runners"
         case scriptRules = "script_rules"
         case runnerRules = "runner_rules"

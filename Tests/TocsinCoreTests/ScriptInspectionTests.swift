@@ -9,7 +9,7 @@ private func classify(_ command: String, scripts: [String: String] = [:], allowl
     var contents: [String: String] = [:]
     for (name, text) in scripts { contents[name.hasPrefix("/") ? name : project + "/" + name] = text }
     let disk: VirtualFileSystem = VirtualFileSystem(files: [project + "/.git/"], contents: contents)
-    let classifier: Classifier = Classifier(rules: try RuleBook.loadDefaults(), fileSystem: disk)
+    let classifier: Classifier = Classifier(rules: try RuleBook.loadDefaults(), fileSystem: disk, clock: FrozenClock())
     let context: ClassificationContext = ClassificationContext(cwd: project, home: "/Users/user", temporaryDirectory: "/var/folders/ab/T/")
     let result: Classification = classifier.classify(command: command, context: context)
     return allowlist.apply(to: result, subject: command)
@@ -380,7 +380,6 @@ struct ScriptPatternTests {
         let ids: [String] = catalog.patterns.languages.map(\.id)
         #expect(ids == ["shell", "python", "javascript", "ruby", "perl", "php", "lua", "r", "julia", "swift", "go", "rust", "java",
                         "kotlin", "c", "powershell", "notebook", "generic"])
-        #expect(catalog.patterns.maxFileBytes == 1_048_576)
         #expect(ScriptCatalog.defaults != nil)
     }
 
@@ -394,7 +393,7 @@ struct ScriptPatternTests {
     @Test("Mistakes are reported with their location")
     func validation() throws {
         let json: String = """
-        { "version": 2, "max_file_bytes": 0, "runners": [{ "command": "uv  run", "optons": [] }],
+        { "version": 2, "runners": [{ "command": "uv  run", "optons": [] }],
           "languages": [
             { "id": "Py", "name": "x", "extensions": ["py"], "shebangs": [], "interpreters": [{ "command": "python|" }],
               "strings": [{ "open": "", "escape": "ab" }], "lists": [["[", "]]"]], "block_comments": [["/*"]],
@@ -408,7 +407,7 @@ struct ScriptPatternTests {
             Issue.record("expected errors")
         } catch {
             let text: String = error.description
-            for expected in ["version", "max_file_bytes", "runners[0]: unknown key \"optons\"", "lowercase letters",
+            for expected in ["version", "runners[0]: unknown key \"optons\"", "lowercase letters",
                              "\"py\" must start with a dot", "interpreters[0]", "strings[0]: empty open", "escape must be one character",
                              "lists[0]", "block_comments[0]", "argument must be 0 or more", "every candidate must contain {}",
                              "languages[1] (py): unknown key \"colour\""] {
@@ -416,7 +415,7 @@ struct ScriptPatternTests {
             }
         }
         do {
-            _ = try ScriptCatalog(json: Data(#"{ "version": 1, "max_file_bytes": 1, "runners": [], "languages": [{ "id": "x", "name": "x", "extensions": [], "shebangs": [], "interpreters": [], "calls": [{ "names": ["a"], "shape": "spell" }] }] }"#.utf8))
+            _ = try ScriptCatalog(json: Data(#"{ "version": 1, "runners": [], "languages": [{ "id": "x", "name": "x", "extensions": [], "shebangs": [], "interpreters": [], "calls": [{ "names": ["a"], "shape": "spell" }] }] }"#.utf8))
             Issue.record("expected an unknown shape")
         } catch {
             #expect(error.description.contains("calls"))

@@ -14,6 +14,8 @@ public struct RuleSet: Codable, Sendable, Equatable {
     public var protectedPaths: [String]
     public var infoArguments: [String]
     public var commands: [String: CommandSyntax]
+    /// How much of the scripts behind a command is read; nil for the defaults.
+    public var scriptInspection: ScriptInspectionLimits?
 
     enum CodingKeys: String, CodingKey, CaseIterable {
         case version
@@ -26,6 +28,7 @@ public struct RuleSet: Codable, Sendable, Equatable {
         case protectedPaths = "protected_paths"
         case infoArguments = "info_arguments"
         case commands
+        case scriptInspection = "script_inspection"
     }
 }
 

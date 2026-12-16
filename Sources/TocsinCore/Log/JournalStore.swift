@@ -123,14 +123,19 @@ public struct JournalStore: Sendable {
         return names.filter { JournalStore.monthIndex($0) != nil }.sorted()
     }
 
-    /// Removes the month folders that ended more than `retentionMonths` months before `now`'s month, so at least
-    /// that many full months stay. Returns the removed folder names; other files in `logs/` are left alone.
-    @discardableResult
-    public func prune(retentionMonths: Int, now: Date = Date()) throws -> [String] {
+    /// The month folders that ended more than `retentionMonths` months before `now`'s month, oldest first.
+    public func expiredMonths(retentionMonths: Int, now: Date = Date()) -> [String] {
         guard let current = JournalStore.monthIndex(month(of: now)) else { return [] }
         let oldest: Int = current - max(retentionMonths, 0)
+        return months().filter { (JournalStore.monthIndex($0) ?? oldest) < oldest }
+    }
+
+    /// Removes the expired month folders, so at least `retentionMonths` full months stay. Returns the removed folder
+    /// names; other files in `logs/` are left alone.
+    @discardableResult
+    public func prune(retentionMonths: Int, now: Date = Date()) throws -> [String] {
         var removed: [String] = []
-        for name in months() where (JournalStore.monthIndex(name) ?? oldest) < oldest {
+        for name in expiredMonths(retentionMonths: retentionMonths, now: now) {
             try FileManager.default.removeItem(atPath: layout.logsFolder + "/" + name)
             removed.append(name)
         }

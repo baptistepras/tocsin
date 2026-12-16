@@ -7,9 +7,13 @@ struct ShellAnalyzer {
     var findings: Findings
     /// How many scripts deep the analysis is: 1 inside a script, 2 inside what that script loads or runs.
     var scriptLevel: Int = 0
+    /// False for commands found in strings, which are tried but never read as scripts.
+    var readsScripts: Bool = true
 
     /// Inline scripts (`bash -c` inside `bash -c` …) are followed this deep.
     static let maxDepth: Int = 4
+    /// Inside a script, the clock is read every this many commands.
+    static let commandsBetweenClockChecks: Int = 64
     static let shells: Set<String> = ["sh", "bash", "zsh", "dash", "ksh"]
 
     var rules: RuleBook { environment.rules }
@@ -41,7 +45,12 @@ struct ShellAnalyzer {
         }
         var currentDirectory: String? = cwd
         var effectives: [Effective] = []
-        for command in parsed.commands {
+        for (index, command) in parsed.commands.enumerated() {
+            // A script's commands count against the time budget
+            if scriptLevel > 0, index > 0, index % ShellAnalyzer.commandsBetweenClockChecks == 0, environment.inspection.shouldStop() {
+                reportStopped(label ?? "")
+                break
+            }
             let marker: String? = background ?? (command.isBackground ? "&" : nil)
             let effective: Effective = labeled(label, line: command.line) { analyzer in
                 analyzer.analyzeCommand(command, cwd: currentDirectory, depth: depth, background: marker)

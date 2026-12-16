@@ -44,7 +44,7 @@ private let project: String = "/Users/user/proj"
 
 /// The classifier over the virtual disk, with the default rules.
 private func classifier() throws -> Classifier {
-    Classifier(rules: try RuleBook.loadDefaults(), fileSystem: disk)
+    Classifier(rules: try RuleBook.loadDefaults(), fileSystem: disk, clock: FrozenClock())
 }
 
 /// A context in the test project (or another folder), with `$TMPDIR` written the way macOS sets it.
@@ -318,7 +318,7 @@ struct ClassifierCommandTests {
         var ruleSet: RuleSet = try RuleBook.loadDefaults().ruleSet
         let index: Int = try #require(ruleSet.smartRules.firstIndex { $0.id == SmartRuleCatalog.overwrite })
         ruleSet.smartRules[index].enabled = false
-        let quiet: Classifier = Classifier(rules: try RuleBook(ruleSet), fileSystem: disk)
+        let quiet: Classifier = Classifier(rules: try RuleBook(ruleSet), fileSystem: disk, clock: FrozenClock())
         #expect(quiet.classify(command: "echo hi > existing.txt", context: context()).level == .normal)
     }
 }

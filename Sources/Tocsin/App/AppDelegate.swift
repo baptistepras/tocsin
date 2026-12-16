@@ -10,6 +10,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var mainWindow: MainWindow?
     private var server: EventServer?
     private var banners: BannerCenter?
+    /// Deletes the journal months past the retention, once a day.
+    private var pruneTimer: Timer?
     private var desktopIcon: DesktopIcon?
     private var menuBarIcon: MenuBarIcon?
     private var terminationSignal: DispatchSourceSignal?
@@ -52,6 +54,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         source.setEventHandler { MainActor.assumeIsolated { NSApplication.shared.terminate(nil) } }
         source.resume()
         terminationSignal = source
+        Task { await model.pruneLogs() }
+        let prune: Timer = Timer(timeInterval: 86_400, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let model = self?.model else { return }
+                Task { await model.pruneLogs() }
+            }
+        }
+        prune.tolerance = 3600
+        RunLoop.main.add(prune, forMode: .common)
+        pruneTimer = prune
         showMainWindow()
     }
 
@@ -79,12 +91,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         window.show()
     }
 
+    /// Settings… (⌘,): the main window on General.
+    @objc func showSettings() {
+        model.mainPage = .general
+        showMainWindow()
+    }
+
     @objc private func showRequested(_ notification: Notification) {
         showMainWindow()
     }
 
     private func installMenu() {
-        MainMenu.install(model.localizer, showMainWindow: #selector(showMainWindow))
+        MainMenu.install(model.localizer, showMainWindow: #selector(showMainWindow), showSettings: #selector(showSettings))
     }
 
     private func settingsChanged(from old: Settings, to new: Settings) {

@@ -30,6 +30,12 @@ public struct RuleDraft: Sendable, Equatable {
     /// Whether the draft is the compiled-in rule set.
     public var isDefault: Bool { self == RuleDraft.defaults }
 
+    /// How much of the scripts behind a command is read; the defaults when the file does not say.
+    public var inspectionLimits: ScriptInspectionLimits {
+        get { ruleSet.scriptInspection ?? .defaults }
+        set { ruleSet.scriptInspection = newValue }
+    }
+
     /// The user's simple rules at a level, in file order.
     public func simpleRules(at level: Level) -> [SimpleRule] {
         ruleSet.simpleRules.filter { $0.level == level }

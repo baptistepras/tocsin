@@ -72,4 +72,11 @@ public enum BannerLayout {
         }
         return (frames, counter)
     }
+
+    /// The custom origin that puts the first banner's top-left corner where `frame` has it, as `frames` reads it back.
+    public static func customOrigin(of frame: BannerRect, in area: BannerRect) -> Settings.Point {
+        let x: Double = area.width > 0 ? (frame.minX - area.minX) / area.width : 0
+        let y: Double = area.height > 0 ? (area.maxY - frame.maxY) / area.height : 0
+        return Settings.Point(x: min(max(x, 0), 1), y: min(max(y, 0), 1))
+    }
 }
