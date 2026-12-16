@@ -113,3 +113,18 @@ Default settings: yellow and orange banners stay 5 s, red ones block for 120 s, 
 10. Write `{` into that `rules.json` by hand and reopen the page: an orange warning says the defaults apply, and Save stays off. Reset to defaults clears it.
 11. In French, the descriptions of the rules (tooltips, details, smart rules, test results) are in French.
 
+## Settings (plan step 7.4)
+
+1. Tocsin > Settings… (⌘,) opens the main window on General. The sidebar ends with Banners and Logs, under a line.
+2. Banners: set yellow banners to 2 s, ask Claude Code for `sed -i '' 's/a/b/' x.txt` (yellow): the banner goes after about 2 s, counted only while it shows and the pointer is not on it. Set it back to 5.
+3. Set the red blocking timeout to 20 s, ask for `git push --dry-run` and do not answer: after 20 s the banner turns grey and the terminal asks. Set it back to 120. Switch on the sound for red banners: Play gives the sound, and the next red banner plays it.
+4. Set "At most" to 1 banner, ask for three yellow commands at once in one message: one banner and "+2 pending". Set it back to 3.
+5. Pick each preset and ask for a yellow command each time: the banner shows in that corner or center.
+6. Place…: a sample banner with a dashed outline appears where banners go. Drag it to the middle of the screen (to another screen if one is connected), press Done: the preset reads "Placed by hand", and the next banner shows there. Place… then Cancel changes nothing.
+7. Move the width and height sliders: the preview follows at once, and so does the sample while placing. A real banner then has that size.
+8. Change the red color with the color picker: the preview, the next banners, the desktop badge and the history dots take it. Default colors brings the colors back.
+9. Logs: the folder path, the months and their size; Open in Finder shows the folder. Export all journals… saves a zip that opens to a `logs` folder of month folders.
+10. With a month folder older than the retention made by hand (`mkdir -p ~/Library/Application\ Support/Tocsin/logs/2020-01`), pick 1 month: a confirmation names the months it deletes, and Delete removes them. Pick 6 months again.
+11. Rules > Script inspection: set the time budget to 0 and the largest file to 0: each shows its warning. Set the file count to 1, and test `python3 main.py` on a script that imports two local files: yellow, "not fully analyzed". Default budgets, then Discard changes.
+12. Make a script loop: `a.py` with `import b` and `b.py` with `import a` and `import os; os.system("git push")`, depth Unlimited: Test `python3 a.py` answers at once, red, `b.py:… git push`. Discard changes.
+

@@ -230,6 +230,7 @@ Secret paths (editable list): `~/.ssh/`, `~/.aws/`, `~/.netrc`, `~/.config/gh/`,
 When a command runs a script (python, node, bash, zsh, Rscript, ruby, perl, julia, php, lua, etc., `./file`, `python -c`, `node -e`, and the runners listed in 5.10), the hook reads the script and extracts the commands it executes.
 
 - **Limits:** at most 1 MB per file. Local imports and sourced files are followed one level deep. Above the size cap the file is skipped with the note "too large, not analyzed".
+- **(amended 2026-12-16) Limits are settings,** in the `script_inspection` section of `rules.json`, edited on the Rules page: the import depth (default 1, or unlimited) and four budgets per command, 0 meaning unlimited: time (100 ms), total size (16 MB), file count (200) and the size of one file (1 MB). Reading stops at the first budget reached, and the command is yellow, "not fully analyzed". Every file is read at most once per command, so import loops end.
 - **Shell scripts:** every line is classified with the main engine.
 - **Python:** `subprocess.run` / `Popen` / `call` / `check_call` / `check_output`, `os.system`, `os.popen`, `os.exec*`, `os.spawn*`.
 - **JavaScript / TypeScript:** `child_process` `exec` / `execSync` / `spawn` / `spawnSync` / `execFile`.
@@ -333,6 +334,8 @@ Tabs or sidebar:
 
 ## 10. Settings
 
+- **(amended 2026-12-16)** The settings are pages of the main window, which opens on General: General (10.1), Banners (10.2) and Logs (10.4) close the sidebar, after the Rules page (10.3), which also holds the script inspection limits (5.9). Settings… (⌘,) opens General. The sound for red banners is on the Banners page. Launch at login comes with onboarding (plan 8.1).
+
 ### 10.1 General
 
 - **Language: English and French from the start.** On first launch, a screen asks which language to use. It can be changed later. **(amended)** Use classic `Localizable.strings` files (`en.lproj`, `fr.lproj`): a String Catalog needs `xcstringstool`, which ships only with Xcode, and the project must build with the Command Line Tools alone.
@@ -427,4 +430,4 @@ Prepare everything for a **public** repository, then give me the commands to run
 - Rules are heuristics and will need tuning over the first days; the "Test a command" field and the editable rules exist for that.
 - Only Claude Code's tool calls are seen, not commands I type in my own terminals.
 - **(amended)** Stop process finds what still runs below Claude Code. A process the command detached from its shell (`nohup x &`, `setsid`, a daemon) is no longer below Claude Code once the shell ends, so it is not found: "Already finished".
-- Script inspection (5.9 to 5.11) is static analysis only. It sees literal commands; commands built at runtime, obfuscated code, code reached through more than one level of imports, files above 1 MB, compiled binaries and native file operations (unless their rule is enabled) are not fully analyzed.
+- Script inspection (5.9 to 5.11) is static analysis only. It sees literal commands; commands built at runtime, obfuscated code, code beyond the import depth or past a budget (one level and 1 MB by default, see 5.9), compiled binaries and native file operations (unless their rule is enabled) are not fully analyzed.

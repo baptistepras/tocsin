@@ -47,7 +47,7 @@ make install
 
 `make install` compile l'app et le hook, copie `Tocsin.app` dans `~/Applications` et ajoute les hooks de Tocsin à `~/.claude/settings.json`. Une sauvegarde horodatée de ce fichier est faite avant, et la commande affiche exactement ce qui a changé. Vos autres réglages ne sont pas modifiés.
 
-Pour l'instant, l'app n'affiche qu'une fenêtre avec ses réglages de langue et d'icône du Dock : les bannières arrivent dans les prochaines étapes du plan. En attendant, toutes les commandes sont journalisées, et les commandes rouges retombent sur la demande habituelle de Claude Code. Pour vérifier que les hooks sont en place et que le binaire fonctionne, lancez `"$HOME/Library/Application Support/Tocsin/bin/tocsin-hook" check-hooks`.
+L'app affiche une bannière pour chaque appel jaune, orange ou rouge, et une fenêtre principale avec l'historique, ce qui tourne encore, les règles et les réglages. Pour vérifier que les hooks sont en place et que le binaire fonctionne, lancez `"$HOME/Library/Application Support/Tocsin/bin/tocsin-hook" check-hooks`.
 
 L'app est signée ad hoc pour votre propre Mac. Elle n'est pas notariée, ce qui ne pose pas de problème quand vous la compilez vous-même.
 
