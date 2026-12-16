@@ -23,6 +23,11 @@ final class EventStore {
         journal = JournalStore(layout: layout)
     }
 
+    /// The highest level among the unseen alerts: the badge's color.
+    var highestUnseen: Level? {
+        unseen.compactMap { log.record(id: $0)?.level }.max()
+    }
+
     /// The most recent calls, newest first.
     func recent(_ count: Int) -> [CallRecord] {
         Array(log.records.suffix(count).reversed())

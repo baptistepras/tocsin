@@ -88,6 +88,14 @@ private struct MainView: View {
                             Text(localizer.tr("settings.dock-icon.hint"))
                         }
                     }
+                    Toggle(localizer.tr("settings.desktop-icon"), isOn: Binding(
+                        get: { model.settings.desktopIcon },
+                        set: { shown in model.update { $0.desktopIcon = shown } }
+                    ))
+                    Toggle(localizer.tr("settings.menu-bar-icon"), isOn: Binding(
+                        get: { model.settings.menuBarIcon },
+                        set: { shown in model.update { $0.menuBarIcon = shown } }
+                    ))
                 }
                 Section {
                     Toggle(isOn: Binding(

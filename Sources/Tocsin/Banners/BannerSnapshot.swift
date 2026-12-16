@@ -3,8 +3,8 @@ import AppKit
 import SwiftUI
 import TocsinCore
 
-/// `Tocsin --snapshot-banners <file.png> [--dark]`, in a debug build: draws sample banners into an image without
-/// opening anything on screen, to work on their look.
+/// `Tocsin --snapshot-banners <file.png> [--dark] [--fr]`, in a debug build: draws sample banners and the desktop icon
+/// with unseen alerts into an image without opening anything on screen, to work on their look.
 @MainActor
 enum BannerSnapshot {
     static func run(arguments: [String]) -> Bool {
@@ -39,6 +39,11 @@ enum BannerSnapshot {
             views.append(AnyView(BannerView(id: entry.id, center: center).frame(width: width, height: height)))
         }
         views.append(AnyView(PendingView(center: center).frame(width: width, height: BannerCenter.counterHeight)))
+        for (entry, _, _, _, _, _, _) in samples where entry.level != .red || entry.id != "details" {
+            model.events.receive(entry)
+            model.events.markUnseen(entry.id)
+        }
+        views.append(AnyView(DesktopIconContent(model: model).background(Color.blue.opacity(0.35))))
         let stack = VStack(spacing: BannerLayout.spacing) { ForEach(views.indices, id: \.self) { views[$0] } }
             .padding(24)
             .background(Color(nsColor: .underPageBackgroundColor))

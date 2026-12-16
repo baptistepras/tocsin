@@ -10,6 +10,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var mainWindow: MainWindow?
     private var server: EventServer?
     private var banners: BannerCenter?
+    private var desktopIcon: DesktopIcon?
+    private var menuBarIcon: MenuBarIcon?
     private var terminationSignal: DispatchSourceSignal?
 
     init(model: AppModel) {
@@ -24,8 +26,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        model.events.onUnseenChange = { count in
+        let desktopIcon: DesktopIcon = DesktopIcon(model: model) { [weak self] in self?.showMainWindow() }
+        let menuBarIcon: MenuBarIcon = MenuBarIcon(model: model) { [weak self] in self?.showMainWindow() }
+        self.desktopIcon = desktopIcon
+        self.menuBarIcon = menuBarIcon
+        desktopIcon.update()
+        menuBarIcon.update()
+        model.events.onUnseenChange = { [weak menuBarIcon] count in
             NSApplication.shared.dockTile.badgeLabel = count > 0 ? String(count) : nil
+            menuBarIcon?.update()
         }
         let banners: BannerCenter = BannerCenter(model: model)
         self.banners = banners
@@ -85,6 +94,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if let language = new.language { UserDefaults.standard.set([language.rawValue], forKey: "AppleLanguages") }
         }
         if old.dockIcon != new.dockIcon { applyDockIcon() }
+        if old.desktopIcon != new.desktopIcon { desktopIcon?.update() }
+        if old.menuBarIcon != new.menuBarIcon || old.language != new.language || old.banners.colors != new.banners.colors {
+            menuBarIcon?.update()
+        }
         if old.banners != new.banners { banners?.settingsChanged() }
     }
 

@@ -107,3 +107,9 @@
 "decision.not-blocked" = "Non bloqué";
 "main.running" = "En cours (%d)";
 "main.running.empty" = "Rien de ce que Claude Code a lancé ne tourne encore.";
+
+/* Bureau et barre de menus */
+"settings.desktop-icon" = "Afficher sur le bureau";
+"settings.menu-bar-icon" = "Afficher dans la barre de menus";
+"desktop.help" = "Cliquez pour ouvrir Tocsin. Glissez pour le déplacer.";
+"menu-bar.open" = "Ouvrir Tocsin";

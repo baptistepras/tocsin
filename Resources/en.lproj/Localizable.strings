@@ -107,3 +107,9 @@
 "decision.not-blocked" = "Not blocked";
 "main.running" = "Running (%d)";
 "main.running.empty" = "Nothing Claude Code started is still running.";
+
+/* Desktop and menu bar */
+"settings.desktop-icon" = "Show on the desktop";
+"settings.menu-bar-icon" = "Show in the menu bar";
+"desktop.help" = "Click to open Tocsin. Drag to move it.";
+"menu-bar.open" = "Open Tocsin";
