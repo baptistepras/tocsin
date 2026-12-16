@@ -89,6 +89,7 @@ struct ShellAnalyzer {
             }
             let texts: [String] = words.map(\.text)
             addSimpleMatches(texts, name: name)
+            if name == "kill" { checkKillTargets(Array(texts.dropFirst())) }
             guard let prefix = rules.syntax(name)?.prefix else {
                 analyzeArguments(words, name: name, redirections: command.redirections, cwd: cwd, depth: depth)
                 return Effective(command: command, words: words, name: name)
@@ -162,6 +163,38 @@ struct ShellAnalyzer {
         for match in matches {
             findings.add(RuleMatch(ruleID: match.rule.id, level: match.rule.level, culprit: match.culprit, isLocked: match.rule.locked == true))
         }
+    }
+
+    /// `kill` with Tocsin's process id or group, or -1 (every process): locked like `pkill Tocsin`.
+    private mutating func checkKillTargets(_ arguments: [String]) {
+        for target in ShellAnalyzer.killTargets(arguments) {
+            guard let number = Int32(target) else { continue }
+            let note: String?
+            if number == -1 {
+                note = "every process, Tocsin included"
+            } else if number > 0, environment.processes.isTocsin(pid: number) {
+                note = "process \(number) is Tocsin"
+            } else if number < -1, environment.processes.isTocsinGroup(-number) {
+                note = "process group \(-number) holds Tocsin"
+            } else {
+                continue
+            }
+            findings.add(RuleMatch(ruleID: LockedRules.stopTocsin, level: .red, culprit: "kill \(target)", note: note, isLocked: true))
+        }
+    }
+
+    /// The process ids and groups a `kill` command signals, after its signal option; none for `kill -l`.
+    static func killTargets(_ arguments: [String]) -> [String] {
+        var rest: ArraySlice<String> = arguments[...]
+        guard let first = rest.first else { return [] }
+        if ["-l", "-L"].contains(first) { return [] }
+        if first == "-s" || first == "-n" {
+            rest = rest.dropFirst(2)
+        } else if first.hasPrefix("-"), first != "--", first.count > 1 {
+            rest = rest.dropFirst()
+        }
+        if rest.first == "--" { rest = rest.dropFirst() }
+        return Array(rest)
     }
 
     /// Whether every URL a download command names is on this machine (and there is at least one).

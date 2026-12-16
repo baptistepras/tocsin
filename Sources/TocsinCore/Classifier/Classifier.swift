@@ -6,17 +6,21 @@ public struct Classifier: Sendable {
     public let fileSystem: any FileSystemProbe
     /// Script patterns; nil means the compiled-in defaults, loaded only when a command may run a script.
     public let scripts: ScriptCatalog?
+    /// Asked only for `kill` with a process id, to find Tocsin.
+    public let processes: any ProcessProbe
 
-    public init(rules: RuleBook, fileSystem: any FileSystemProbe = LocalFileSystem(), scripts: ScriptCatalog? = nil) {
+    public init(rules: RuleBook, fileSystem: any FileSystemProbe = LocalFileSystem(), scripts: ScriptCatalog? = nil,
+                processes: any ProcessProbe = LocalProcesses()) {
         self.rules = rules
         self.fileSystem = fileSystem
         self.scripts = scripts
+        self.processes = processes
     }
 
     /// Classifies one tool call.
     public func classify(_ call: ToolCall, context: ClassificationContext) -> Classification {
         let environment: ClassifierEnvironment = ClassifierEnvironment(rules: rules, fileSystem: fileSystem, context: context,
-                                                                       scripts: scripts)
+                                                                       scripts: scripts, processes: processes)
         var findings: Findings = Findings()
         var journal: Journal = .none
         switch call {
@@ -85,10 +89,13 @@ struct ClassifierEnvironment {
     let secretExceptions: PathSet
     let personalConfigPaths: PathSet
     let protectedPaths: PathSet
+    let processes: any ProcessProbe
     private let scriptsOverride: ScriptCatalog?
 
-    init(rules: RuleBook, fileSystem: any FileSystemProbe, context: ClassificationContext, scripts: ScriptCatalog? = nil) {
+    init(rules: RuleBook, fileSystem: any FileSystemProbe, context: ClassificationContext, scripts: ScriptCatalog? = nil,
+         processes: any ProcessProbe = FixedProcesses()) {
         self.rules = rules
+        self.processes = processes
         let fileSystem: CachedFileSystem = CachedFileSystem(fileSystem)
         self.fileSystem = fileSystem
         scriptsOverride = scripts

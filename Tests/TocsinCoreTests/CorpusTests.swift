@@ -23,6 +23,8 @@ struct CorpusCase: Sendable, CustomTestStringConvertible {
     let expectedCulprits: [AllowedReason]
     let expectedSudo: Bool?
     let expectedJournal: String?
+    /// Tocsin's running processes, as `[{"pid": …, "group": …}]`; none by default.
+    let tocsinProcesses: [(pid: Int32, group: Int32)]
 
     var testDescription: String { "\(file) › \(id)" }
 }
@@ -88,7 +90,10 @@ enum CorpusLoader {
             expectedLevel: level, expectedRules: raw["expected_rules"] as? [String] ?? [],
             unexpectedRules: raw["unexpected_rules"] as? [String] ?? [], expectedCulprits: culprits,
             expectedSudo: raw["expected_sudo"] as? Bool,
-            expectedJournal: raw["expected_journal"] as? String)
+            expectedJournal: raw["expected_journal"] as? String,
+            tocsinProcesses: ((raw["tocsin_processes"] ?? defaults["tocsin_processes"]) as? [[String: Int]] ?? []).map {
+                (pid: Int32($0["pid"] ?? 0), group: Int32($0["group"] ?? 0))
+            })
     }
 
     /// A `files` map: each value is the text, or `{ "text": …, "repeat": n }` for the text repeated n times.
@@ -141,7 +146,8 @@ struct CorpusTests {
     @Test("Corpus case", arguments: CorpusLoader.cases)
     func run(_ testCase: CorpusCase) throws {
         let disk: VirtualFileSystem = VirtualFileSystem(files: testCase.files, symlinks: testCase.symlinks, contents: testCase.contents)
-        let classifier: Classifier = Classifier(rules: try RuleBook.loadDefaults(), fileSystem: disk)
+        let classifier: Classifier = Classifier(rules: try RuleBook.loadDefaults(), fileSystem: disk,
+                                                processes: FixedProcesses(tocsin: testCase.tocsinProcesses))
         let context: ClassificationContext = ClassificationContext(cwd: testCase.cwd, home: testCase.home,
                                                                    temporaryDirectory: testCase.temporaryDirectory,
                                                                    projectRoot: testCase.projectRoot)

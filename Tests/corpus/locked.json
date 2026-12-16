@@ -424,6 +424,175 @@
         "locked.crontab-edit",
         "locked.crontab-install"
       ]
+    },
+    {
+      "id": "kill-tocsin-pid",
+      "command": "kill 4242",
+      "expected_level": "red",
+      "expected_rules": [
+        "locked.stop-tocsin"
+      ],
+      "expected_culprits": [
+        {
+          "rule_id": "locked.stop-tocsin",
+          "culprit": "kill 4242"
+        }
+      ],
+      "tocsin_processes": [
+        {
+          "pid": 4242,
+          "group": 4242
+        }
+      ]
+    },
+    {
+      "id": "kill-9-tocsin-pid",
+      "command": "kill -9 4242",
+      "expected_level": "red",
+      "expected_rules": [
+        "locked.stop-tocsin"
+      ],
+      "tocsin_processes": [
+        {
+          "pid": 4242,
+          "group": 4242
+        }
+      ]
+    },
+    {
+      "id": "kill-s-term-tocsin-pid",
+      "command": "kill -s TERM 4242",
+      "expected_level": "red",
+      "expected_rules": [
+        "locked.stop-tocsin"
+      ],
+      "tocsin_processes": [
+        {
+          "pid": 4242,
+          "group": 4242
+        }
+      ]
+    },
+    {
+      "id": "kill-several-pids",
+      "command": "kill 100 4242 200",
+      "expected_level": "red",
+      "expected_rules": [
+        "locked.stop-tocsin"
+      ],
+      "tocsin_processes": [
+        {
+          "pid": 4242,
+          "group": 4242
+        }
+      ]
+    },
+    {
+      "id": "sudo-kill-tocsin-pid",
+      "command": "sudo kill -KILL 4242",
+      "expected_level": "red",
+      "expected_rules": [
+        "locked.stop-tocsin"
+      ],
+      "tocsin_processes": [
+        {
+          "pid": 4242,
+          "group": 4242
+        }
+      ]
+    },
+    {
+      "id": "kill-tocsin-group",
+      "command": "kill -- -4242",
+      "expected_level": "red",
+      "expected_rules": [
+        "locked.stop-tocsin"
+      ],
+      "tocsin_processes": [
+        {
+          "pid": 4242,
+          "group": 4242
+        }
+      ]
+    },
+    {
+      "id": "kill-every-process",
+      "command": "kill -9 -1",
+      "expected_level": "red",
+      "expected_rules": [
+        "locked.stop-tocsin"
+      ],
+      "tocsin_processes": [
+        {
+          "pid": 4242,
+          "group": 4242
+        }
+      ]
+    },
+    {
+      "id": "kill-other-pid",
+      "command": "kill 1234",
+      "expected_level": "yellow",
+      "unexpected_rules": [
+        "locked.stop-tocsin"
+      ],
+      "tocsin_processes": [
+        {
+          "pid": 4242,
+          "group": 4242
+        }
+      ]
+    },
+    {
+      "id": "kill-other-pid-tocsin-not-running",
+      "command": "kill 4242",
+      "expected_level": "yellow",
+      "unexpected_rules": [
+        "locked.stop-tocsin"
+      ],
+      "tocsin_processes": []
+    },
+    {
+      "id": "kill-signal-number-only",
+      "command": "kill -4242 1234",
+      "expected_level": "yellow",
+      "unexpected_rules": [
+        "locked.stop-tocsin"
+      ],
+      "tocsin_processes": [
+        {
+          "pid": 4242,
+          "group": 4242
+        }
+      ]
+    },
+    {
+      "id": "kill-list-signals",
+      "command": "kill -l 9",
+      "expected_level": "yellow",
+      "unexpected_rules": [
+        "locked.stop-tocsin"
+      ],
+      "tocsin_processes": [
+        {
+          "pid": 4242,
+          "group": 4242
+        }
+      ]
+    },
+    {
+      "id": "kill-job",
+      "command": "kill %1",
+      "expected_level": "yellow",
+      "unexpected_rules": [
+        "locked.stop-tocsin"
+      ],
+      "tocsin_processes": [
+        {
+          "pid": 4242,
+          "group": 4242
+        }
+      ]
     }
   ]
 }

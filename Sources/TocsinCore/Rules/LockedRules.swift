@@ -15,6 +15,9 @@ public enum ProtectionWarning: String, Codable, Sendable, CaseIterable, Comparab
 /// The simple rules built into Tocsin (`Data/locked-rules.json`): always applied whatever `rules.json` says, red,
 /// never always allowed, and still blocking with protections off.
 public enum LockedRules {
+    /// Also given by the classifier to `kill` with Tocsin's process id.
+    public static let stopTocsin: String = "locked.stop-tocsin"
+
     public static let simpleRules: [SimpleRule] = {
         do {
             return try JSONDecoder().decode(File.self, from: Data(EmbeddedData.lockedRulesJSON.utf8)).simpleRules

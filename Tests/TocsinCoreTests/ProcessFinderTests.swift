@@ -70,3 +70,17 @@ struct ProcessFinderTests {
         #expect(ProcessFinder.stillAlive([old], in: [reused]).isEmpty)
     }
 }
+
+@Suite("Processes: finding Tocsin for kill")
+struct LocalProcessesTests {
+    @Test("This test process, the kernel and missing ids are not Tocsin; kill parses its signal option")
+    func local() {
+        let processes: LocalProcesses = LocalProcesses()
+        #expect(!processes.isTocsin(pid: getpid()) && !processes.isTocsin(pid: 0) && !processes.isTocsin(pid: -5))
+        #expect(!processes.isTocsinGroup(getpgrp()))
+        #expect(ShellAnalyzer.killTargets(["-9", "12"]) == ["12"])
+        #expect(ShellAnalyzer.killTargets(["-s", "TERM", "--", "-12"]) == ["-12"])
+        #expect(ShellAnalyzer.killTargets(["-l"]).isEmpty && ShellAnalyzer.killTargets([]).isEmpty)
+    }
+}
+
