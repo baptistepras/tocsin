@@ -33,7 +33,8 @@ struct ShellAnalyzer {
                 // Lean towards the higher level: any token naming a red command counts
                 for token in Set(ShellParser.scanTokens(source)) {
                     for match in analyzer.rules.matchSimpleRules([token], passive: analyzer.environment.scripts?.passiveRules ?? []) where match.rule.level == .red {
-                        analyzer.findings.add(RuleMatch(ruleID: match.rule.id, level: .red, culprit: token, note: "found in an unparsed command"))
+                        analyzer.findings.add(RuleMatch(ruleID: match.rule.id, level: .red, culprit: token, note: "found in an unparsed command",
+                                                               isLocked: match.rule.locked == true))
                     }
                 }
             }
@@ -159,7 +160,7 @@ struct ShellAnalyzer {
             findings.add(RuleMatch(ruleID: localhost.id, level: localhost.level, culprit: texts.joined(separator: " ")))
         }
         for match in matches {
-            findings.add(RuleMatch(ruleID: match.rule.id, level: match.rule.level, culprit: match.culprit))
+            findings.add(RuleMatch(ruleID: match.rule.id, level: match.rule.level, culprit: match.culprit, isLocked: match.rule.locked == true))
         }
     }
 

@@ -275,6 +275,8 @@ struct AllowFromEntryTests {
         #expect(locked.level == .red && !locked.canAlwaysAllow)
         let touched: JournalEntry = try preEntry(.bash(command: "touch ~/.claude/settings.json", runInBackground: false))
         #expect(touched.level == .red && !touched.canAlwaysAllow, "the manual test's harmless locked command")
+        #expect(locked.protectionWarnings == [.toolProtection] && touched.protectionWarnings == [.toolProtection],
+                "Allow asks for a confirmation first")
         var allowlist: Allowlist = Allowlist()
         #expect(throws: AllowlistError.locked(ruleIDs: ["smart.tool-protection"])) { try allowlist.allow(locked, scope: .exactCommand) }
         let plain: JournalEntry = try preEntry(.bash(command: "ls", runInBackground: false))
@@ -282,7 +284,23 @@ struct AllowFromEntryTests {
         #expect(throws: AllowlistError.nothingToAllow) { try allowlist.allow(plain, scope: .exactCommand) }
         var noProject: JournalEntry = try preEntry(.bash(command: "git push", runInBackground: false))
         noProject.projectRoot = nil
+        #expect(noProject.protectionWarnings.isEmpty)
         #expect(!noProject.canAlwaysAllow)
         #expect(allowlist.entries.isEmpty)
+    }
+
+    @Test("Built-in locked rules are never always allowed, and give their warnings, most serious first")
+    func builtInLocked() throws {
+        let stop: JournalEntry = try preEntry(.bash(command: "pkill Tocsin", runInBackground: false))
+        #expect(stop.level == .red && !stop.canAlwaysAllow && stop.protectionWarnings == [.stopsTocsin])
+        var allowlist: Allowlist = Allowlist()
+        #expect(throws: AllowlistError.locked(ruleIDs: ["locked.stop-tocsin"])) { try allowlist.allow(stop, scope: .exactCommand) }
+        let both: JournalEntry = try preEntry(.bash(command: "crontab -e && diskutil eraseDisk APFS Empty disk4 && pkill Tocsin",
+                                                    runInBackground: false))
+        #expect(both.protectionWarnings == [.stopsTocsin, .permanent, .persistence])
+        // An allowlist entry for the plain rule does not lower a locked one
+        let pushed: JournalEntry = try preEntry(.bash(command: "rm -rf old", runInBackground: false))
+        try allowlist.allow(pushed, scope: .ruleEverywhere)
+        #expect(try level("rm -rf ~", with: allowlist) == .red)
     }
 }

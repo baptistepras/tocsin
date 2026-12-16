@@ -23,6 +23,7 @@ public struct RuleBook: Sendable {
     public init(_ ruleSet: RuleSet, check: RuleCheck = .full) throws(RuleSetError) {
         var compiler: RuleCompiler = RuleCompiler(check: check)
         let simpleRules: [CompiledSimpleRule] = compiler.compileSimpleRules(ruleSet.simpleRules)
+            + compiler.compileSimpleRules(LockedRules.simpleRules, builtIn: true)
         let smartPatterns: [String: [String: [CommandPattern]]] = compiler.compileSmartRules(ruleSet.smartRules)
         compiler.checkUniqueIDs(ruleSet)
         let safePaths: [PathPattern] = compiler.compilePaths(ruleSet.safePaths, key: "safe_paths")
@@ -111,8 +112,8 @@ public struct RuleBook: Sendable {
     }
 
     /// Simple rules matching one command, given as its words (name first, already expanded by the caller).
-    /// When a normal rule matches, it wins: only the normal matches are returned. Rules whose id matches `passive`
-    /// (the script runners, whose content is inspected instead) never win that way.
+    /// When a normal rule matches, it wins: only the normal matches are returned, plus the locked ones, which nothing
+    /// hides. Rules whose id matches `passive` (the script runners, whose content is inspected instead) never win that way.
     public func matchSimpleRules(_ words: [String], passive: [Glob] = []) -> [SimpleRuleMatch] {
         guard let name = words.first else { return [] }
         let arguments: [String] = Array(words.dropFirst())
@@ -131,7 +132,7 @@ public struct RuleBook: Sendable {
         let normal: [SimpleRuleMatch] = matches.filter { match in
             match.rule.level == .normal && !passive.contains { $0.matches(match.rule.id) }
         }
-        return normal.isEmpty ? matches : normal
+        return normal.isEmpty ? matches : normal + matches.filter { $0.rule.locked == true }
     }
 }
 

@@ -425,7 +425,7 @@ struct HookRedTests {
         #expect(sandbox.pendingFiles().isEmpty)
     }
 
-    @Test("Protections off: tool protection still blocks")
+    @Test("Protections off: tool protection and the built-in locked rules still block")
     func protectionsOffLocked() throws {
         let sandbox: Sandbox = try Sandbox()
         defer { sandbox.remove() }
@@ -433,6 +433,11 @@ struct HookRedTests {
         let result: HookResult = try sandbox.run(try sandbox.bash("touch ~/.claude/settings.json", id: "toolu_locked"))
         #expect(result.decision == "ask")
         #expect(sandbox.entries(.red).last?.decisionSource == .appUnreachable)
+        let stop: HookResult = try sandbox.run(try sandbox.bash("pkill Tocsin", id: "toolu_stop"))
+        #expect(stop.decision == "ask")
+        #expect(sandbox.entries(.red).last?.decisionSource == .appUnreachable)
+        #expect(sandbox.entries(.red).first { $0.id == "toolu_stop" || $0.rules?.contains { $0.ruleID == "locked.stop-tocsin" } == true }?
+            .rules?.first { $0.ruleID == "locked.stop-tocsin" }?.locked == true)
     }
 
     @Test("Red file edits: a protected file is red and goes to the files and red journals")

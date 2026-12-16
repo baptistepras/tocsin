@@ -47,7 +47,29 @@ struct DefaultRulesTests {
         #expect(book.ruleSet.simpleRules.count > 150)
         let fast: RuleBook = try RuleBook.loadDefaults()
         #expect(fast.ruleSet == book.ruleSet)
-        #expect(fast.simpleRules.count == book.ruleSet.simpleRules.count)
+        #expect(fast.simpleRules.count == book.ruleSet.simpleRules.count + LockedRules.simpleRules.count)
+    }
+
+    @Test("Built-in locked rules always apply, and a rules file cannot lock, warn or use the locked. prefix")
+    func builtInLocked() throws {
+        #expect(LockedRules.simpleRules.count > 10)
+        #expect(LockedRules.simpleRules.allSatisfy { $0.locked == true && $0.level == .red && $0.warning != nil })
+        #expect(LockedRules.warning(for: "locked.crontab-edit") == .persistence)
+        #expect(LockedRules.warning(for: SmartRuleCatalog.toolProtection) == .toolProtection)
+        var ruleSet: RuleSet = try defaults().ruleSet
+        ruleSet.simpleRules = [SimpleRule(id: "proc.pkill", level: .normal, pattern: "pkill", description: "Stops processes")]
+        let book: RuleBook = try RuleBook(ruleSet)
+        let matches: [SimpleRuleMatch] = book.matchSimpleRules(["pkill", "Tocsin"])
+        #expect(matches.map(\.rule.id).sorted() == ["locked.stop-tocsin", "proc.pkill"], "a normal rule does not hide a locked one")
+        var locking: RuleSet = ruleSet
+        locking.simpleRules.append(SimpleRule(id: "x.mine", level: .red, pattern: "foo", description: "Mine", locked: true))
+        #expect(mentions(issues(locking), "only Tocsin's built-in rules can be locked"))
+        var warning: RuleSet = ruleSet
+        warning.simpleRules.append(SimpleRule(id: "x.mine", level: .red, pattern: "foo", description: "Mine", warning: .permanent))
+        #expect(mentions(issues(warning), "only Tocsin's built-in rules can be locked"))
+        var prefixed: RuleSet = ruleSet
+        prefixed.simpleRules.append(SimpleRule(id: "locked.mine", level: .red, pattern: "foo", description: "Mine"))
+        #expect(mentions(issues(prefixed), "reserved for Tocsin's built-in rules"))
     }
 
     @Test("The compiled-in copy matches Data/rules.json (run make embed after editing Data/)")
@@ -57,6 +79,8 @@ struct DefaultRulesTests {
         let trimmedDisk: String = onDisk.trimmingCharacters(in: .newlines)
         let trimmedEmbedded: String = EmbeddedData.rulesJSON.trimmingCharacters(in: .newlines)
         #expect(trimmedDisk == trimmedEmbedded)
+        let lockedOnDisk: String = try String(contentsOf: root.appendingPathComponent("Data/locked-rules.json"), encoding: .utf8)
+        #expect(lockedOnDisk.trimmingCharacters(in: .newlines) == EmbeddedData.lockedRulesJSON.trimmingCharacters(in: .newlines))
     }
 
     @Test("Every smart rule the classifier knows is in the defaults, with its expected state")

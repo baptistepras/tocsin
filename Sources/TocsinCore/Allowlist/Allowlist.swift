@@ -218,6 +218,12 @@ extension JournalEntry {
         }
     }
 
+    /// The warnings of the call's locked rules, most serious first: when there is one, the banner asks for a
+    /// confirmation before allowing.
+    public var protectionWarnings: [ProtectionWarning] {
+        Set(redMatches.filter(\.isLocked).map { LockedRules.warning(for: $0.ruleID) ?? .toolProtection }).sorted()
+    }
+
     /// Whether "Always allow…" applies: a red call with no tool protection rule (SPEC 6), whose command and project
     /// are known.
     public var canAlwaysAllow: Bool {

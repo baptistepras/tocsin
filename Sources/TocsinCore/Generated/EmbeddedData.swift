@@ -2,6 +2,31 @@
 
 /// Default data compiled into Tocsin, so it works even if Application Support is missing.
 enum EmbeddedData {
+    /// Data/locked-rules.json
+    static let lockedRulesJSON: String = #"""
+{
+  "version": 1,
+  "description": "Rules built into Tocsin: always applied whatever rules.json says, red, without Always allow, and still blocking with protections off. Allowing one asks for a confirmation with its warning.",
+  "simple_rules": [
+    { "id": "locked.stop-tocsin", "level": "red", "locked": true, "warning": "stops-tocsin", "pattern": "kill|pkill|killall", "any_argument": ["re:(?i).*tocsin.*"], "description": "Stops Tocsin" },
+    { "id": "locked.quit-tocsin", "level": "red", "locked": true, "warning": "stops-tocsin", "pattern": "osascript", "any_argument": ["re:(?is).*(quit|kill).*tocsin.*", "re:(?is).*tocsin.*(quit|kill).*"], "description": "Quits Tocsin through AppleScript" },
+    { "id": "locked.unload-tocsin", "level": "red", "locked": true, "warning": "stops-tocsin", "pattern": "launchctl bootout|unload|disable|remove|kill|stop", "any_argument": ["re:(?i).*tocsin.*"], "description": "Stops or unregisters Tocsin's background service" },
+    { "id": "locked.disk-erase", "level": "red", "locked": true, "warning": "permanent", "pattern": "diskutil", "any_argument": ["re:(?i)(erase[a-z]*|zeroDisk|randomDisk|secureErase|reformat|partitionDisk|splitPartition|mergePartitions|resizeVolume|deleteContainer|deleteVolume|deleteSnapshot)"], "description": "Erases, formats or repartitions a disk" },
+    { "id": "locked.disk-write", "level": "red", "locked": true, "warning": "permanent", "pattern": "dd", "any_argument": ["re:of=/dev/.*"], "description": "Writes raw data to a disk" },
+    { "id": "locked.disk-format", "level": "red", "locked": true, "warning": "permanent", "pattern": "newfs|newfs_*|mkfs|mkfs.*", "description": "Formats a disk" },
+    { "id": "locked.rm-home-or-root", "level": "red", "locked": true, "warning": "permanent", "pattern": "rm", "any_argument": ["re:/\\*?", "re:~(/\\*?)?", "re:\\$\\{?HOME\\}?(/\\*?)?", "re:/Users(/[^/*]+)?(/\\*?)?"], "description": "Deletes the whole disk or a home folder" },
+    { "id": "locked.sip", "level": "red", "locked": true, "warning": "permanent", "pattern": "csrutil", "any_argument": ["disable", "enable", "clear", "add", "remove"], "description": "Changes System Integrity Protection" },
+    { "id": "locked.privacy-reset", "level": "red", "locked": true, "warning": "permanent", "pattern": "tccutil reset", "description": "Resets privacy permissions" },
+    { "id": "locked.nvram-write", "level": "red", "locked": true, "warning": "permanent", "pattern": "nvram", "any_argument": ["re:[^=]+=.*"], "description": "Sets a firmware variable" },
+    { "id": "locked.nvram-delete", "level": "red", "locked": true, "warning": "permanent", "pattern": "nvram -d|-c|-f", "description": "Deletes or loads firmware variables" },
+    { "id": "locked.keychain-delete", "level": "red", "locked": true, "warning": "permanent", "pattern": "security delete-*|remove-trusted-cert", "description": "Deletes keychains, passwords or certificates" },
+    { "id": "locked.launchd-load", "level": "red", "locked": true, "warning": "persistence", "pattern": "launchctl load|bootstrap|enable|submit", "description": "Starts a background service, which can run at every login" },
+    { "id": "locked.crontab-edit", "level": "red", "locked": true, "warning": "persistence", "pattern": "crontab -e", "description": "Edits scheduled jobs" },
+    { "id": "locked.crontab-install", "level": "red", "locked": true, "warning": "persistence", "pattern": "crontab *", "description": "Installs scheduled jobs" }
+  ]
+}
+"""#
+
     /// Data/rules.json
     static let rulesJSON: String = #"""
 {

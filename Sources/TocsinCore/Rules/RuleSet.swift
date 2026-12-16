@@ -43,9 +43,13 @@ public struct SimpleRule: Codable, Sendable, Equatable {
     public var exact: Bool?
     /// The rule does not apply when the only arguments are info arguments such as `--version`.
     public var skipInfoOnly: Bool?
+    /// Only in Tocsin's built-in rules (`Data/locked-rules.json`): red, never always allowed, and confirmed before allowing.
+    public var locked: Bool?
+    /// The warning shown before allowing a call that matches this locked rule.
+    public var warning: ProtectionWarning?
 
     enum CodingKeys: String, CodingKey, CaseIterable {
-        case id, level, pattern, description, exact
+        case id, level, pattern, description, exact, locked, warning
         case anyArgument = "any_argument"
         case everyArgument = "every_argument"
         case skipInfoOnly = "skip_info_only"

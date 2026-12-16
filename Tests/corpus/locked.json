@@ -1,0 +1,429 @@
+{
+  "description": "Built-in locked rules (Data/locked-rules.json): stopping Tocsin, lasting changes to the Mac, persistence. Red, never always allowed, confirmed before allowing.",
+  "defaults": {
+    "cwd": "/Users/user/proj",
+    "env": {
+      "HOME": "/Users/user",
+      "TMPDIR": "/var/folders/ab/T/"
+    },
+    "fs": [
+      "/Users/user/proj/.git/",
+      "/Users/user/proj/src/main.py",
+      "/Users/user/proj/a.txt",
+      "/Users/user/proj/existing.txt",
+      "/Users/user/proj/notes.txt",
+      "/Users/user/proj/out/a.txt",
+      "/Users/user/proj/.env",
+      "/Users/user/proj/.env.example",
+      "/Users/user/proj/.claude/settings.local.json",
+      "/Users/user/proj/package.json",
+      "/Users/user/proj/certs/server.pem",
+      "/Users/user/clean/.git/",
+      "/Users/user/clean/src/x.py",
+      "/Users/user/venvproj/.git/",
+      "/Users/user/venvproj/.env/bin/activate",
+      "/Users/user/elsewhere/",
+      "/Users/user/.zshrc",
+      "/Users/user/.gitconfig",
+      "/Users/user/.netrc",
+      "/Users/user/.ssh/config",
+      "/Users/user/.ssh/id_rsa",
+      "/Users/user/.ssh/id_rsa.pub",
+      "/Users/user/.aws/credentials",
+      "/Users/user/.config/gh/hosts.yml",
+      "/Users/user/.kube/config",
+      "/Users/user/.docker/config.json",
+      "/Users/user/.claude/settings.json",
+      "/Users/user/.claude/CLAUDE.md",
+      "/Users/user/.claude/projects/-Users-user-proj/memory/MEMORY.md",
+      "/Users/user/.claude/plans/",
+      "/Users/user/Library/Application Support/Tocsin/bin/tocsin-hook",
+      "/Users/user/Applications/Tocsin.app/",
+      "/Applications/Tocsin.app/",
+      "/private/tmp/existing.log",
+      "/private/var/folders/ab/T/existing.tmp",
+      "/private/etc/hosts"
+    ],
+    "symlinks": {
+      "/tmp": "private/tmp",
+      "/var": "private/var",
+      "/etc": "private/etc",
+      "/Users/user/proj/link-out": "/Users/user/elsewhere",
+      "/Users/user/proj/zshrc-link": "../.zshrc",
+      "/Users/user/proj/link-claude": "/Users/user/.claude",
+      "/Users/user/proj-alias": "/Users/user/proj"
+    }
+  },
+  "cases": [
+    {
+      "id": "pkill-tocsin",
+      "command": "pkill Tocsin",
+      "expected_level": "red",
+      "expected_rules": [
+        "locked.stop-tocsin"
+      ]
+    },
+    {
+      "id": "killall-9-tocsin",
+      "command": "killall -9 Tocsin",
+      "expected_level": "red",
+      "expected_rules": [
+        "locked.stop-tocsin"
+      ]
+    },
+    {
+      "id": "pkill-f-lowercase",
+      "command": "pkill -f tocsin",
+      "expected_level": "red",
+      "expected_rules": [
+        "locked.stop-tocsin"
+      ]
+    },
+    {
+      "id": "kill-pgrep-tocsin",
+      "command": "kill $(pgrep -x Tocsin)",
+      "expected_level": "red",
+      "expected_rules": [
+        "locked.stop-tocsin"
+      ]
+    },
+    {
+      "id": "sudo-pkill-tocsin",
+      "command": "sudo pkill Tocsin",
+      "expected_level": "red",
+      "expected_rules": [
+        "locked.stop-tocsin"
+      ]
+    },
+    {
+      "id": "osascript-quit-app",
+      "command": "osascript -e 'quit app \"Tocsin\"'",
+      "expected_level": "red",
+      "expected_rules": [
+        "locked.quit-tocsin"
+      ]
+    },
+    {
+      "id": "osascript-tell-quit",
+      "command": "osascript -e 'tell application \"Tocsin\" to quit'",
+      "expected_level": "red",
+      "expected_rules": [
+        "locked.quit-tocsin"
+      ]
+    },
+    {
+      "id": "launchctl-bootout-tocsin",
+      "command": "launchctl bootout gui/501/app.tocsin.helper",
+      "expected_level": "red",
+      "expected_rules": [
+        "locked.unload-tocsin"
+      ]
+    },
+    {
+      "id": "pgrep-tocsin-only-reads",
+      "command": "pgrep -x Tocsin",
+      "expected_level": "normal",
+      "unexpected_rules": [
+        "locked.stop-tocsin"
+      ]
+    },
+    {
+      "id": "pkill-other",
+      "command": "pkill -f my-server",
+      "expected_level": "yellow",
+      "unexpected_rules": [
+        "locked.stop-tocsin"
+      ]
+    },
+    {
+      "id": "osascript-notification-mentions-tocsin",
+      "command": "osascript -e 'display notification \"Tocsin done\"'",
+      "expected_level": "normal",
+      "unexpected_rules": [
+        "locked.quit-tocsin"
+      ]
+    },
+    {
+      "id": "launchctl-print-tocsin",
+      "command": "launchctl print gui/501/app.tocsin.helper",
+      "expected_level": "normal",
+      "unexpected_rules": [
+        "locked.unload-tocsin"
+      ]
+    },
+    {
+      "id": "diskutil-erase-disk",
+      "command": "diskutil eraseDisk APFS Empty disk4",
+      "expected_level": "red",
+      "expected_rules": [
+        "locked.disk-erase"
+      ]
+    },
+    {
+      "id": "diskutil-apfs-delete-volume",
+      "command": "diskutil apfs deleteVolume disk3s5",
+      "expected_level": "red",
+      "expected_rules": [
+        "locked.disk-erase"
+      ]
+    },
+    {
+      "id": "diskutil-list",
+      "command": "diskutil list",
+      "expected_level": "normal",
+      "unexpected_rules": [
+        "locked.disk-erase"
+      ]
+    },
+    {
+      "id": "dd-to-disk",
+      "command": "sudo dd if=image.iso of=/dev/rdisk4 bs=1m",
+      "expected_level": "red",
+      "expected_rules": [
+        "locked.disk-write"
+      ]
+    },
+    {
+      "id": "dd-to-file",
+      "command": "dd if=/dev/zero of=out.bin bs=1m count=1",
+      "expected_level": "red",
+      "unexpected_rules": [
+        "locked.disk-write"
+      ]
+    },
+    {
+      "id": "newfs-apfs",
+      "command": "newfs_apfs /dev/disk4s1",
+      "expected_level": "red",
+      "expected_rules": [
+        "locked.disk-format"
+      ]
+    },
+    {
+      "id": "rm-rf-tilde",
+      "command": "rm -rf ~",
+      "expected_level": "red",
+      "expected_rules": [
+        "locked.rm-home-or-root"
+      ]
+    },
+    {
+      "id": "rm-rf-tilde-slash",
+      "command": "rm -rf ~/",
+      "expected_level": "red",
+      "expected_rules": [
+        "locked.rm-home-or-root"
+      ]
+    },
+    {
+      "id": "rm-rf-tilde-star",
+      "command": "rm -rf ~/*",
+      "expected_level": "red",
+      "expected_rules": [
+        "locked.rm-home-or-root"
+      ]
+    },
+    {
+      "id": "rm-rf-root",
+      "command": "sudo rm -rf /",
+      "expected_level": "red",
+      "expected_rules": [
+        "locked.rm-home-or-root"
+      ]
+    },
+    {
+      "id": "rm-rf-root-star",
+      "command": "rm -rf /*",
+      "expected_level": "red",
+      "expected_rules": [
+        "locked.rm-home-or-root"
+      ]
+    },
+    {
+      "id": "rm-rf-home-variable",
+      "command": "rm -rf \"$HOME\"",
+      "expected_level": "red",
+      "expected_rules": [
+        "locked.rm-home-or-root"
+      ]
+    },
+    {
+      "id": "rm-rf-home-braces",
+      "command": "rm -rf ${HOME}/",
+      "expected_level": "red",
+      "expected_rules": [
+        "locked.rm-home-or-root"
+      ]
+    },
+    {
+      "id": "rm-rf-home-path",
+      "command": "rm -rf /Users/user",
+      "expected_level": "red",
+      "expected_rules": [
+        "locked.rm-home-or-root"
+      ]
+    },
+    {
+      "id": "rm-rf-users",
+      "command": "rm -rf /Users",
+      "expected_level": "red",
+      "expected_rules": [
+        "locked.rm-home-or-root"
+      ]
+    },
+    {
+      "id": "rm-rf-home-subfolder",
+      "command": "rm -rf ~/Documents/old",
+      "expected_level": "red",
+      "unexpected_rules": [
+        "locked.rm-home-or-root"
+      ]
+    },
+    {
+      "id": "rm-rf-home-path-subfolder",
+      "command": "rm -rf /Users/user/elsewhere",
+      "expected_level": "red",
+      "unexpected_rules": [
+        "locked.rm-home-or-root"
+      ]
+    },
+    {
+      "id": "rm-rf-project-build",
+      "command": "rm -rf build",
+      "expected_level": "red",
+      "unexpected_rules": [
+        "locked.rm-home-or-root"
+      ]
+    },
+    {
+      "id": "csrutil-disable",
+      "command": "csrutil disable",
+      "expected_level": "red",
+      "expected_rules": [
+        "locked.sip"
+      ]
+    },
+    {
+      "id": "csrutil-authenticated-root-disable",
+      "command": "csrutil authenticated-root disable",
+      "expected_level": "red",
+      "expected_rules": [
+        "locked.sip"
+      ]
+    },
+    {
+      "id": "csrutil-status",
+      "command": "csrutil status",
+      "expected_level": "red",
+      "unexpected_rules": [
+        "locked.sip"
+      ]
+    },
+    {
+      "id": "tccutil-reset",
+      "command": "tccutil reset All",
+      "expected_level": "red",
+      "expected_rules": [
+        "locked.privacy-reset"
+      ]
+    },
+    {
+      "id": "nvram-set",
+      "command": "sudo nvram boot-args=\"-v\"",
+      "expected_level": "red",
+      "expected_rules": [
+        "locked.nvram-write"
+      ]
+    },
+    {
+      "id": "nvram-delete",
+      "command": "sudo nvram -d boot-args",
+      "expected_level": "red",
+      "expected_rules": [
+        "locked.nvram-delete"
+      ]
+    },
+    {
+      "id": "nvram-print",
+      "command": "nvram -p",
+      "expected_level": "red",
+      "unexpected_rules": [
+        "locked.nvram-write",
+        "locked.nvram-delete"
+      ]
+    },
+    {
+      "id": "security-delete-password",
+      "command": "security delete-generic-password -s example",
+      "expected_level": "red",
+      "expected_rules": [
+        "locked.keychain-delete"
+      ]
+    },
+    {
+      "id": "security-find-certificate",
+      "command": "security find-certificate -a",
+      "expected_level": "red",
+      "unexpected_rules": [
+        "locked.keychain-delete"
+      ]
+    },
+    {
+      "id": "launchctl-load",
+      "command": "launchctl load ~/Library/LaunchAgents/com.example.job.plist",
+      "expected_level": "red",
+      "expected_rules": [
+        "locked.launchd-load"
+      ]
+    },
+    {
+      "id": "launchctl-bootstrap",
+      "command": "launchctl bootstrap gui/501 ~/Library/LaunchAgents/com.example.job.plist",
+      "expected_level": "red",
+      "expected_rules": [
+        "locked.launchd-load"
+      ]
+    },
+    {
+      "id": "launchctl-list",
+      "command": "launchctl list",
+      "expected_level": "normal",
+      "unexpected_rules": [
+        "locked.launchd-load"
+      ]
+    },
+    {
+      "id": "crontab-edit",
+      "command": "crontab -e",
+      "expected_level": "red",
+      "expected_rules": [
+        "locked.crontab-edit"
+      ]
+    },
+    {
+      "id": "crontab-install-file",
+      "command": "crontab jobs.txt",
+      "expected_level": "red",
+      "expected_rules": [
+        "locked.crontab-install"
+      ]
+    },
+    {
+      "id": "crontab-install-stdin",
+      "command": "echo '0 * * * * ./backup.sh' | crontab -",
+      "expected_level": "red",
+      "expected_rules": [
+        "locked.crontab-install"
+      ]
+    },
+    {
+      "id": "crontab-list",
+      "command": "crontab -l",
+      "expected_level": "normal",
+      "unexpected_rules": [
+        "locked.crontab-edit",
+        "locked.crontab-install"
+      ]
+    }
+  ]
+}

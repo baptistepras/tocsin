@@ -117,14 +117,23 @@ struct RuleCompiler {
     }
 
     /// Compiles the simple rules; rules with a problem are reported and left out.
-    mutating func compileSimpleRules(_ rules: [SimpleRule]) -> [CompiledSimpleRule] {
+    /// Compiles simple rules; `builtIn` is for `Data/locked-rules.json`, the only rules that may be locked.
+    mutating func compileSimpleRules(_ rules: [SimpleRule], builtIn: Bool = false) -> [CompiledSimpleRule] {
         var compiled: [CompiledSimpleRule] = []
         for (index, rule) in rules.enumerated() {
-            let location: String = "simple_rules[\(index)] (\(rule.id))"
+            let location: String = "\(builtIn ? "locked_rules" : "simple_rules")[\(index)] (\(rule.id))"
             let before: Int = issues.count
             checkCommon(id: rule.id, level: rule.level, description: rule.description, at: location)
             if rule.id.hasPrefix("smart.") {
                 report(location, "the smart. prefix is reserved for smart rules")
+            }
+            if builtIn {
+                if rule.locked != true || rule.level != .red || rule.warning == nil {
+                    report(location, "a built-in rule must be locked, red and have a warning")
+                }
+            } else {
+                if rule.id.hasPrefix("locked.") { report(location, "the locked. prefix is reserved for Tocsin's built-in rules") }
+                if rule.locked != nil || rule.warning != nil { report(location, "only Tocsin's built-in rules can be locked") }
             }
             var pattern: CommandPattern?
             do {
