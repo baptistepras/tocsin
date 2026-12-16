@@ -57,3 +57,11 @@ Default settings: yellow and orange banners stay 5 s, red ones block for 120 s, 
 3. **Details.** Open Details: the full command, Claude's description and last message can be selected and copied the same way.
 4. **Main window.** Click a row: it opens on the details, with the full command. Select any part of it and copy with ⌘C. Click the row again to fold it.
 
+## Desktop icon and menu bar (plan step 6.6)
+
+1. **Desktop icon.** After `make install`, the Tocsin icon sits at the top right of the desktop, under every window. Show the desktop (or move windows away): it is there, on every Space.
+2. **Badge color.** Let a yellow banner expire: the icon's badge shows 1 on yellow. Then let an orange one expire: 2 on orange. Open the main window: the badge goes.
+3. **Click and drag.** A click opens the main window. Drag the icon elsewhere: it follows; quit and reopen Tocsin: it comes back to the same place.
+4. **Toggles.** In the main window, uncheck "Show on the desktop": the icon goes; check it: it comes back. Check "Show in the menu bar": a bell appears, with the unseen count in the badge color, and its menu opens Tocsin or quits it. Uncheck it: the bell goes.
+5. **Dock.** The Dock icon still shows the unseen count, and its toggle still works.
+
