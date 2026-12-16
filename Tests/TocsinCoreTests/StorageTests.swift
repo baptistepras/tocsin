@@ -283,6 +283,24 @@ struct StorageLoadTests {
         #expect(files.loadRules().value.ruleSet == (try RuleBook.loadDefaults()).ruleSet)
     }
 
+    @Test("An edited draft is saved, read back in full by the app and the hook, and gives the same results")
+    func savedDraft() throws {
+        let scratch: Scratch = Scratch()
+        defer { scratch.remove() }
+        let files: TocsinFiles = TocsinFiles(layout: StorageLayout(root: scratch.file("Tocsin")))
+        var draft: RuleDraft = RuleDraft.defaults
+        draft.move("git.push", to: .yellow)
+        try draft.addSimpleRule(pattern: "terraform apply", level: .red, description: "")
+        draft.setEnabled(smartRule: SmartRuleCatalog.background, false)
+        try draft.addPath("~/scratch", to: .safe)
+        try files.save(draft.ruleSet)
+        for check in [RuleCheck.full, .fast] {
+            let loaded: Loaded<RuleBook> = files.loadRules(check: check)
+            #expect(loaded.issue == nil)
+            #expect(RuleDraft(loaded.value.ruleSet) == draft)
+        }
+    }
+
     @Test("A rule set that fails the full check is never written")
     func invalidRules() throws {
         let scratch: Scratch = Scratch()

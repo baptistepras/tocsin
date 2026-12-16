@@ -15,6 +15,7 @@ final class AppModel {
     let events: EventStore
     let history: HistoryStore
     let allowlist: AllowlistStore
+    let rules: RulesStore
     let processes: ProcessStopper
     let tracker: ProcessTracker
     let claudeProcesses: ClaudeProcesses
@@ -37,6 +38,7 @@ final class AppModel {
         events = EventStore(layout: layout)
         history = HistoryStore(events: events)
         allowlist = AllowlistStore(layout: layout)
+        rules = RulesStore(layout: layout)
         let scanner: DarwinProcessScanner = DarwinProcessScanner()
         processes = ProcessStopper(scanner: scanner)
         tracker = ProcessTracker(scanner: scanner, store: events)

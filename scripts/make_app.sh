@@ -25,7 +25,7 @@ cp "$REPO/Resources/AppIcon.icns" "$APP/Contents/Resources/"
 for language in en fr; do
     cp -R "$REPO/Resources/$language.lproj" "$APP/Contents/Resources/"
 done
-plutil -lint -s "$APP/Contents/Info.plist" "$APP"/Contents/Resources/*.lproj/Localizable.strings
+plutil -lint -s "$APP/Contents/Info.plist" "$APP"/Contents/Resources/*.lproj/*.strings
 
 xattr -cr "$APP"
 codesign --force --sign - "$APP"

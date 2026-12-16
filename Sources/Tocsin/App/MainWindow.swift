@@ -3,7 +3,8 @@ import SwiftUI
 import TocsinCore
 
 /// The main window, created on first use and kept when closed: the general settings (until the settings window,
-/// plan 7.4), the history, what still runs, the file and web calls, and the always allowed list. It opens on General. While it is the key window, alerts count as seen.
+/// plan 7.4), the history, what still runs, the file and web calls, the always allowed list and the rules. It opens
+/// on General. While it is the key window, alerts count as seen.
 @MainActor
 final class MainWindow: NSObject, NSWindowDelegate {
     private let window: NSWindow
@@ -53,15 +54,18 @@ final class MainWindow: NSObject, NSWindowDelegate {
 
 /// The main window's pages.
 private enum Page: Hashable {
-    case general, history, running, filesAndWeb, allowed
+    case general, history, running, filesAndWeb, allowed, rules
 }
 
 private struct MainView: View {
     let model: AppModel
     @State private var page: Page
+    /// A command the Rules page tests on appearance, for the debug snapshot.
+    private let sampleCommand: String?
 
-    init(model: AppModel, page: Page = .general) {
+    init(model: AppModel, page: Page = .general, sampleCommand: String? = nil) {
         self.model = model
+        self.sampleCommand = sampleCommand
         _page = State(initialValue: page)
     }
 
@@ -75,6 +79,7 @@ private struct MainView: View {
                            symbol: "play.circle", page: .running, selection: $page)
                 SidebarRow(title: localizer.tr("main.files-web"), symbol: "doc.text.magnifyingglass", page: .filesAndWeb, selection: $page)
                 SidebarRow(title: localizer.tr("main.allowed"), symbol: "checkmark.shield", page: .allowed, selection: $page)
+                SidebarRow(title: localizer.tr("main.rules"), symbol: "list.bullet.rectangle", page: .rules, selection: $page)
                 Spacer()
             }
             .padding(10)
@@ -89,6 +94,7 @@ private struct MainView: View {
                 case .running: RunningView(model: model)
                 case .filesAndWeb: HistoryView(model: model, history: model.history, onlyFilesAndWeb: true)
                 case .allowed: AllowedView(model: model)
+                case .rules: RulesView(model: model, sampleCommand: sampleCommand)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -202,8 +208,9 @@ private struct GeneralView: View {
 
 #if DEBUG
 extension MainWindow {
-    /// `Tocsin --snapshot-main <file.png> [--dark] [--fr] [--allowed|--files]`, in a debug build: draws the main window
-    /// with sample calls (the history, else the page asked for) into an image, without opening anything on screen.
+    /// `Tocsin --snapshot-main <file.png> [--dark] [--fr] [--allowed|--files|--rules] [--height N]`, in a debug build:
+    /// draws the main window with sample calls (the history, else the page asked for) into an image, without opening
+    /// anything on screen. The rules page moves git push to yellow and tests it.
     static func snapshot(arguments: [String]) -> Bool {
         guard let index = arguments.firstIndex(of: "--snapshot-main"), index + 1 < arguments.count else { return false }
         NSApplication.shared.appearance = NSAppearance(named: arguments.contains("--dark") ? .darkAqua : .aqua)
@@ -244,9 +251,14 @@ extension MainWindow {
                                               project: Project(root: "/Users/user/Tocsin"),
                                               context: EventContext(sessionID: "session-0", toolUseID: "edit", cwd: "/Users/user/Tocsin"))
         model.events.receive(edit)
-        let page: Page = arguments.contains("--allowed") ? .allowed : arguments.contains("--files") ? .filesAndWeb : .history
-        let host: NSHostingView = NSHostingView(rootView: MainView(model: model, page: page).frame(width: 980, height: 520))
-        host.frame = NSRect(x: 0, y: 0, width: 980, height: 520)
+        let page: Page = arguments.contains("--allowed") ? .allowed : arguments.contains("--files") ? .filesAndWeb
+            : arguments.contains("--rules") ? .rules : .history
+        if page == .rules { model.rules.draft.move("git.push", to: .yellow) }
+        let height: CGFloat = arguments.firstIndex(of: "--height").flatMap { arguments.indices.contains($0 + 1) ? Double(arguments[$0 + 1]) : nil }
+            .map { CGFloat($0) } ?? 520
+        let host: NSHostingView = NSHostingView(rootView: MainView(model: model, page: page, sampleCommand: page == .rules ? "git push --force" : nil)
+            .frame(width: 980, height: height))
+        host.frame = NSRect(x: 0, y: 0, width: 980, height: height)
         let window: NSWindow = NSWindow(contentRect: host.frame, styleMask: .borderless, backing: .buffered, defer: false)
         window.contentView = host
         host.layoutSubtreeIfNeeded()

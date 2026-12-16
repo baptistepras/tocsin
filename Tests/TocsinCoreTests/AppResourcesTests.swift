@@ -30,6 +30,15 @@ struct AppResourcesTests {
         }
     }
 
+    @Test("French describes every built-in rule, and only those")
+    func ruleDescriptions() throws {
+        let table: StringsTable = try StringsTable(contentsOf: repository.appendingPathComponent("Resources/fr.lproj/Rules.strings").path)
+        let ruleSet: RuleSet = RuleDraft.defaults.ruleSet
+        let ids: [String] = ruleSet.simpleRules.map(\.id) + ruleSet.smartRules.map(\.id) + LockedRules.simpleRules.map(\.id)
+        #expect(Set(table.strings.keys) == Set(ids))
+        #expect(table.strings.values.allSatisfy { !$0.isEmpty })
+    }
+
     @Test("Every key the app looks up exists, and every key is used")
     func keysUsed() throws {
         let english: StringsTable = try strings(.english)

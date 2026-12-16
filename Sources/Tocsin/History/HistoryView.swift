@@ -68,7 +68,7 @@ struct HistoryView: View {
                 .padding(.vertical, 5)
                 .background(RoundedRectangle(cornerRadius: 7).fill(Color.primary.opacity(0.06)))
                 ForEach(Level.allCases.reversed(), id: \.self) { level in
-                    LevelChip(level: level, title: levelName(level, localizer: localizer), colors: model.settings.banners.colors,
+                    LevelChip(level: level, title: localizer.levelName(level), colors: model.settings.banners.colors,
                               isOn: filter.levels.contains(level)) {
                         if filter.levels.contains(level) { filter.levels.remove(level) } else { filter.levels.insert(level) }
                     }
@@ -194,15 +194,6 @@ struct HistoryView: View {
         formatter.locale = Locale(identifier: model.language.rawValue)
         formatter.setLocalizedDateFormatFromTemplate("MMMM yyyy")
         return formatter.string(from: date)
-    }
-
-    private func levelName(_ level: Level, localizer: Localizer) -> String {
-        switch level {
-        case .red: localizer.tr("level.red")
-        case .orange: localizer.tr("level.orange")
-        case .yellow: localizer.tr("level.yellow")
-        case .normal: localizer.tr("level.normal")
-        }
     }
 
     /// Asks where to save, then writes the calls the filters keep.
