@@ -99,3 +99,17 @@ Default settings: yellow and orange banners stay 5 s, red ones block for 120 s, 
 5. **Files and web.** Ask Claude to edit a file and to fetch a web page: they appear there, not the commands. The filters and export work as in History.
 6. **Always allowed.** Use "Always allow…" on a red banner (for example `git push --dry-run`, "this exact command"): the entry appears with its scope, project and creation date. Run the command again: the use count goes up. Revoke it: it goes, and the command is red again.
 
+## Rules editor (plan step 7.3)
+
+1. Open Rules. Type `git push origin main` in Test a command, keep the folder, and press Test: red, `git.push`.
+2. Drag the `git push` chip from Red to Yellow. The result turns yellow by itself, and the bar at the bottom says the changes are not saved. Ask Claude Code to run `git push --dry-run`: still a red banner, since nothing is saved. Deny it.
+3. Press Save (⌘S). Ask again: a yellow banner this time. Drag `git push` back to Red and save.
+4. Add a rule with the + of the Yellow column: pattern `terraform apply`. Test `terraform apply -auto-approve`: yellow, `custom.terraform-apply`. Try the pattern `-x` alone: refused with the reason, nothing added. Click the new chip, then Delete the rule.
+5. Expand "Script content", test `python3 train.py`, and paste `import os` then `os.system("git push --force")` on the next line: red, culprit `train.py:2 git push`. The File field offers `train.py` by itself.
+6. The locked rules close the Red column with a lock: they cannot be dragged, and their details have no level or Delete. Tool protection, in Smart rules, has no switch or level to change.
+7. Switch off "Starting something in the background", test `nohup sleep 1 &`: no `smart.background`. Discard changes.
+8. Add `~/scratch` to Safe paths, and `*.secret` to Secret paths; try `$WORK/x`: refused. In a terminal, `touch /tmp/notes.secret`, then test `cat /tmp/notes.secret`: red, secret read (only an existing file counts). Remove both and discard.
+9. Reset to defaults…: a confirmation, then the page says the default rules apply and `~/Library/Application Support/Tocsin/rules.json` is gone.
+10. Write `{` into that `rules.json` by hand and reopen the page: an orange warning says the defaults apply, and Save stays off. Reset to defaults clears it.
+11. In French, the descriptions of the rules (tooltips, details, smart rules, test results) are in French.
+

@@ -1,6 +1,6 @@
 # Rules file format
 
-Tocsin's rules are data. The defaults live in [`Data/rules.json`](../Data/rules.json), are compiled into the app and the hook (`make embed`), and are the starting point of your own copy in `~/Library/Application Support/Tocsin/rules.json`. This page describes that file. The settings window edits it for you; you only need this page to edit it by hand or to contribute default rules.
+Tocsin's rules are data. The defaults live in [`Data/rules.json`](../Data/rules.json), are compiled into the app and the hook (`make embed`), and are the starting point of your own copy in `~/Library/Application Support/Tocsin/rules.json`. This page describes that file. The Rules page of the main window edits it for you; you only need this page to edit it by hand or to contribute default rules.
 
 A file that does not validate is refused as a whole, with every problem listed at once, and Tocsin keeps the last valid rules.
 

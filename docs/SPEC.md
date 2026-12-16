@@ -358,6 +358,7 @@ Tabs or sidebar:
 - Editable lists: safe paths (5.6) and secret paths (5.7).
 - A "Test a command" field: I type a command and a cwd and see the level, matched rules and culprit tokens. Very useful for tuning.
 - Reset to defaults.
+- **(amended 2026-12-16)** The rules editor is the Rules page of the main window. Changes stay in a draft until Save, so "Test a command" can try them first; it also takes optional script content, read in place of the file the command runs, and shows orange when "always allow" covers the call. Secret exceptions are edited with the secret paths. Reset to defaults asks first, and a damaged `rules.json` is never written over.
 
 ### 10.4 Logs
 
