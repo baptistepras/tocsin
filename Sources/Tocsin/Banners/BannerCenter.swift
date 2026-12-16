@@ -20,6 +20,8 @@ final class BannerCenter {
     private(set) var expanded: Set<String> = []
     /// Banners under the pointer: they show their close button.
     private(set) var hovered: Set<String> = []
+    /// Red banners with a locked rule whose Allow was clicked once: they show its warnings, to confirm.
+    private(set) var confirming: Set<String> = []
     /// Red banners showing the "Always allow" scopes, with the scope selected.
     private(set) var choosing: [String: AllowScope] = [:]
     /// Orange banners whose entries were revoked.
@@ -35,6 +37,11 @@ final class BannerCenter {
     static let detailsHeight: Double = 300
     static let chooserHeight: Double = 92
     static let noteHeight: Double = 18
+
+    /// The room one warning takes: its box and the space above it. The lasting-changes text is the longest.
+    static func warningHeight(_ warning: ProtectionWarning) -> Double {
+        warning == .permanent ? 98 : 82
+    }
     static let stopHeight: Double = 26
     static let stopChoiceHeight: Double = 20
 
@@ -63,10 +70,26 @@ final class BannerCenter {
         if model.settings.redSound { NSSound(named: "Sosumi")?.play() }
     }
 
+    /// Allow or Deny. Allowing a call with a locked rule first shows its warnings: `confirmAllow` sends it.
     func answer(_ id: String, allow: Bool) {
         guard queue.banner(id)?.isWaiting == true, let connection = contents[id]?.connection else { return }
+        if allow, contents[id]?.entry.protectionWarnings.isEmpty == false, !confirming.contains(id) {
+            confirming.insert(id)
+            refresh()
+            return
+        }
         connection.send(.decision(DecisionReply(id: id, verdict: allow ? .allow : .deny)))
         dismiss(id)
+    }
+
+    func confirmAllow(_ id: String) {
+        guard confirming.contains(id) else { return }
+        answer(id, allow: true)
+    }
+
+    func cancelAllow(_ id: String) {
+        confirming.remove(id)
+        refresh()
     }
 
     /// The × button: seen. A red call still waiting goes back to the terminal at once.
@@ -178,6 +201,7 @@ final class BannerCenter {
         expanded.remove(id)
         hovered.remove(id)
         choosing[id] = nil
+        confirming.remove(id)
         revoked.remove(id)
         notes[id] = nil
     }
@@ -196,6 +220,9 @@ final class BannerCenter {
         if expanded.contains(banner.id) { height += BannerCenter.detailsHeight }
         if choosing[banner.id] != nil && banner.isWaiting { height += BannerCenter.chooserHeight }
         if notes[banner.id] != nil { height += BannerCenter.noteHeight }
+        if confirming.contains(banner.id) && banner.isWaiting {
+            height += (contents[banner.id]?.entry.protectionWarnings ?? []).map(BannerCenter.warningHeight).reduce(0, +)
+        }
         switch model.processes.states[banner.id] {
         case .choosing(let options): height += BannerCenter.stopHeight + Double(options.count) * BannerCenter.stopChoiceHeight
         case .some: height += BannerCenter.stopHeight
@@ -285,13 +312,15 @@ final class BannerCenter {
     #if DEBUG
     /// Shows calls as banners without a hook, for `--snapshot-banners`.
     func preview(_ entry: JournalEntry, deadline: Date?, grey: Bool = false, expanded isExpanded: Bool = false,
-                 hovered isHovered: Bool = false, choosing scope: AllowScope? = nil, message: String? = nil) -> Double {
+                 hovered isHovered: Bool = false, choosing scope: AllowScope? = nil, message: String? = nil,
+                 confirming isConfirming: Bool = false) -> Double {
         contents[entry.id] = Content(entry: entry, connection: nil)
         queue.add(id: entry.id, level: entry.level, duration: nil, deadline: deadline, now: Date())
         if grey { queue.hookGone(entry.id, now: deadline ?? Date()) }
         if isExpanded { expanded.insert(entry.id) }
         if isHovered { hovered.insert(entry.id) }
         choosing[entry.id] = scope
+        if isConfirming { confirming.insert(entry.id) }
         model.messages.preview(entry.id, message.map(ClaudeMessage.found))
         return queue.banner(entry.id).map(height(of:)) ?? 0
     }

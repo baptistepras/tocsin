@@ -61,6 +61,16 @@ private struct Card: View {
         }
     }
 
+    /// What allowing can do, for each kind of locked rule.
+    private func warningText(_ warning: ProtectionWarning) -> String {
+        switch warning {
+        case .toolProtection: localizer.tr("allow.warning.tool-protection")
+        case .stopsTocsin: localizer.tr("allow.warning.stops-tocsin")
+        case .permanent: localizer.tr("allow.warning.permanent")
+        case .persistence: localizer.tr("allow.warning.persistence")
+        }
+    }
+
     var body: some View {
         let culprit: String? = BannerText.culprit(of: entry)
         let line = BannerText.excerpt(BannerText.subject(of: entry), culprit: culprit)
@@ -107,6 +117,22 @@ private struct Card: View {
                             localizer: localizer, scrolls: true)
                     .frame(height: BannerCenter.detailsHeight - 12)
                     .padding(.top, 10)
+            }
+            if banner.isWaiting, center.confirming.contains(banner.id) {
+                ForEach(entry.protectionWarnings, id: \.self) { warning in
+                    Label {
+                        Text(warningText(warning))
+                            .fixedSize(horizontal: false, vertical: true)
+                    } icon: {
+                        Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(color)
+                    }
+                    .font(.system(size: 11))
+                    .padding(8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(color.opacity(0.12)))
+                    .padding(.top, 8)
+                    .padding(.leading, 42)
+                }
             }
             if banner.isWaiting, let scope = center.choosing[banner.id] {
                 AllowScopeChooser(entry: entry, selection: scope, color: color, localizer: localizer) { chosen in
@@ -161,7 +187,12 @@ private struct Card: View {
                     .buttonStyle(PillButtonStyle(fill: Color.primary.opacity(0.08), text: .primary))
             }
             if banner.isWaiting {
-                if center.choosing[banner.id] != nil {
+                if center.confirming.contains(banner.id) {
+                    Button(localizer.tr("banner.cancel")) { center.cancelAllow(banner.id) }
+                        .buttonStyle(PillButtonStyle(fill: Color.primary.opacity(0.08), text: .primary))
+                    Button(localizer.tr("banner.allow-anyway")) { center.confirmAllow(banner.id) }
+                        .buttonStyle(PillButtonStyle(fill: color, text: onColor))
+                } else if center.choosing[banner.id] != nil {
                     Button(localizer.tr("banner.cancel")) { center.cancelAlwaysAllow(banner.id) }
                         .buttonStyle(PillButtonStyle(fill: Color.primary.opacity(0.08), text: .primary))
                     Button(localizer.tr("banner.always.confirm")) { center.confirmAlwaysAllow(banner.id) }

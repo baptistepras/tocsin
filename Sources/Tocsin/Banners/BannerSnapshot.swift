@@ -20,6 +20,8 @@ enum BannerSnapshot {
         push.transcriptPath = "/x.jsonl"
         var orange: JournalEntry = sample("npm install left-pad", level: .orange, rule: ("pkg.install", "npm install"))
         orange.allowedBy = ["e1"]
+        let protection: JournalEntry = sample("touch ~/.claude/settings.json", level: .red,
+                                              rule: ("smart.tool-protection", "~/.claude/settings.json"), locked: true)
         let samples: [(JournalEntry, Date?, Bool, Bool, Bool, AllowScope?, String?)] = [
             (push, Date().addingTimeInterval(114), false, false, true, nil, nil),
             (sample("rm -rf build dist", level: .red, rule: ("rm.recursive", "rm -rf")), Date().addingTimeInterval(90), false, false, false, .exactCommand, nil),
@@ -37,6 +39,15 @@ enum BannerSnapshot {
             let height: Double = center.preview(entry, deadline: deadline, grey: grey, expanded: expanded, hovered: hovered,
                                                 choosing: scope, message: message)
             views.append(AnyView(BannerView(id: entry.id, center: center).frame(width: width, height: height)))
+        }
+        var combined: JournalEntry = sample("crontab -e && diskutil eraseDisk APFS Empty disk4 && pkill Tocsin", level: .red,
+                                            rule: ("locked.stop-tocsin", "pkill Tocsin"), locked: true)
+        for (id, culprit) in [("locked.crontab-edit", "crontab -e"), ("locked.disk-erase", "diskutil eraseDisk")] {
+            combined.rules = (combined.rules ?? []) + (sample(culprit, level: .red, rule: (id, culprit), locked: true).rules ?? [])
+        }
+        for entry in [protection, combined] {
+            let warned: Double = center.preview(entry, deadline: Date().addingTimeInterval(100), confirming: true)
+            views.append(AnyView(BannerView(id: entry.id, center: center).frame(width: width, height: warned)))
         }
         views.append(AnyView(PendingView(center: center).frame(width: width, height: BannerCenter.counterHeight)))
         for (entry, _, _, _, _, _, _) in samples where entry.level != .red || entry.id != "details" {
@@ -58,13 +69,14 @@ enum BannerSnapshot {
         return true
     }
 
-    private static func sample(_ command: String, level: Level, rule: (String, String), description: String? = nil) -> JournalEntry {
+    private static func sample(_ command: String, level: Level, rule: (String, String), description: String? = nil,
+                               locked: Bool = false) -> JournalEntry {
         var entry: JournalEntry = JournalEntry(event: .pre, call: .bash(command: command, runInBackground: false), level: level,
                                                project: Project(root: "/Users/user/Tocsin"),
                                                context: EventContext(sessionID: "s", toolUseID: UUID().uuidString, cwd: "/Users/user/Tocsin"))
         entry.description = description
         entry.rules = [try! JSONDecoder().decode(LoggedRule.self, from: Data(
-            #"{"rule_id":"\#(rule.0)","level":"\#(level == .orange ? "red" : level.rawValue)","culprit":"\#(rule.1)"}"#.utf8))]
+            #"{"rule_id":"\#(rule.0)","level":"\#(level == .orange ? "red" : level.rawValue)","culprit":"\#(rule.1)","locked":\#(locked)}"#.utf8))]
         return entry
     }
 }

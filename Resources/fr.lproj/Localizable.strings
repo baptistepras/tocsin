@@ -113,3 +113,10 @@
 "settings.menu-bar-icon" = "Afficher dans la barre de menus";
 "desktop.help" = "Cliquez pour ouvrir Tocsin. Glissez pour le déplacer.";
 "menu-bar.open" = "Ouvrir Tocsin";
+
+/* Avertissement protection des outils */
+"allow.warning.tool-protection" = "Attention : cette commande peut modifier les réglages ou les hooks de Claude Code, ou Tocsin lui-même. L'autoriser peut désactiver Tocsin sans que vous le voyiez : plus rien ne serait surveillé ni bloqué.";
+"allow.warning.stops-tocsin" = "Attention : cette commande peut arrêter Tocsin. Tant que vous ne le rouvrez pas, aucune bannière ne s'affiche et rien n'est bloqué : les commandes ne passent plus que par les permissions de Claude Code.";
+"allow.warning.permanent" = "Attention : cette commande peut modifier durablement votre Mac ou ses disques : effacement ou formatage, suppression de votre dossier personnel, désactivation d'une protection de macOS, réinitialisation des autorisations, firmware ou trousseau. Ce ne sera peut-être pas réversible.";
+"allow.warning.persistence" = "Attention : cette commande peut installer quelque chose qui se lance tout seul, à l'ouverture de session ou à heure fixe, en dehors de Claude Code. Tocsin ne surveille pas ce que ça exécutera.";
+"banner.allow-anyway" = "Autoriser quand même";
