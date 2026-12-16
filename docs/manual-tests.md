@@ -65,3 +65,14 @@ Default settings: yellow and orange banners stay 5 s, red ones block for 120 s, 
 4. **Toggles.** In the main window, uncheck "Show on the desktop": the icon goes; check it: it comes back. Check "Show in the menu bar": a bell appears, with the unseen count in the badge color, and its menu opens Tocsin or quits it. Uncheck it: the bell goes.
 5. **Dock.** The Dock icon still shows the unseen count, and its toggle still works.
 
+## Locked rules and their warnings
+
+1. In Claude Code, ask for `touch ~/.claude/settings.json`. The red banner has no "Always allow…".
+2. Click Allow: the banner does not answer yet. A warning says the command can change Claude Code's settings or hooks, or Tocsin, with Cancel and Allow anyway. Your typing stays in the terminal.
+3. Click Cancel: the warning goes and Deny and Allow come back. Click Allow, then Allow anyway: the command runs.
+4. Ask again and click Deny: it is denied at once, with no warning.
+5. Ask for `git push --dry-run` (red, not locked): Allow answers at once, with no warning.
+6. Ask for `pkill -x TocsinNothingMatches` (no process has that exact name, so it would stop nothing): red, no "Always allow…", and Allow shows the warning about stopping Tocsin. Cancel, then Deny.
+7. Ask for `crontab -l`: normal, no banner. Then ask for `crontab -e`, click Allow: the warning is about things running on their own outside Claude Code. Cancel, then Deny.
+8. Ask for `diskutil eraseDisk APFS Test disk99`, click Allow: the warning is about lasting changes. Cancel, then Deny. Never click Allow anyway here.
+9. Turn on Override Protections in the main window, then ask for item 6 again: it still waits for an answer. Turn it off again.

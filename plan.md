@@ -310,6 +310,7 @@ scripts/                   helper scripts (data embedding, hook probe, unhook, i
 - **Files:** `Sources/Tocsin/Presence/*.swift`.
 - **Verify:** the manual checklist.
 - **Status:** done. The desktop icon is a borderless window one level above the desktop icons (so it takes clicks) and below every other window, on every Space. It shows the app icon, "Tocsin" and the unseen badge, whose color is the highest unseen level (`EventStore.highestUnseen`). A click opens the main window; past 3 points of movement it is a drag, and the place is saved in `desktop_icon_position` (back to the top right corner if that place is on no screen any more). The menu bar icon, off by default, is a bell with the unseen count in the same color, and a menu to open Tocsin or quit. The Dock, desktop and menu bar toggles are in the main window until the settings window (7.4). Nothing polls: the badges follow the unseen alerts.
+- **Locked rules and warnings (added 2026-12-16):** Allow on a red banner whose rules include a locked one first shows a warning per kind (`JournalEntry.protectionWarnings`), with Cancel and Allow anyway. Only banners can allow a waiting call, so the app needs nothing more. Besides tool protection, `Data/locked-rules.json` adds built-in locked simple rules, applied whatever `rules.json` says: stopping Tocsin, lasting changes to the Mac or its disks, and persistence (SPEC 5.4). Corpus `Tests/corpus/locked.json`.
 
 ## Phase 7: main window and settings
 
@@ -325,7 +326,7 @@ scripts/                   helper scripts (data embedding, hook probe, unhook, i
 
 ### 7.3 Rules editor
 
-- **Goal:** SPEC 10.3: Red, Yellow and Normal columns with draggable chips, add and delete, smart rules with level dropdowns and toggles (tool protection locked, script inspection and native file operations included), editable safe and secret paths, "Test a command" (command, cwd, and optional script content), reset to defaults.
+- **Goal:** SPEC 10.3: Red, Yellow and Normal columns with draggable chips, add and delete, the built-in locked rules shown read-only (they are not in `rules.json`), smart rules with level dropdowns and toggles (tool protection locked, script inspection and native file operations included), editable safe and secret paths, "Test a command" (command, cwd, and optional script content), reset to defaults.
 - **Verify:** move `git push` to yellow, then test it in the field and in Claude Code.
 
 ### 7.4 Settings

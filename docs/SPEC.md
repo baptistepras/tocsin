@@ -166,6 +166,10 @@ Normal git: `status`, `log`, `diff`, `show`, `fetch`, `clone`, `pull`, `blame`, 
 
 - Writing to `~/.zshrc`, `~/.zprofile`, `~/.zshenv`, `~/.bashrc`, `~/.bash_profile`, `~/.profile`, `~/.gitconfig`, `~/.condarc`, `~/.ssh/`, `~/.config/`; `git config --global`.
 - **Tool protection (locked red, never "always allow"-able) (amended):** any write, move or deletion targeting `~/.claude/settings*.json`, `~/.claude/hooks/`, `~/.claude.json`, any project-level `.claude/settings*.json` (a project could set `disableAllHooks`), Tocsin's Application Support folder, the installed `Tocsin.app`, or the `tocsin-hook` binary. Claude must never be able to disable its own watcher.
+- **(amended 2026-12-16) Built-in locked rules:** a few more commands get the same treatment as tool protection: red, never "always allow"-able, still blocking with protections off, and impossible to change or switch off from `rules.json`. They live in `Data/locked-rules.json`, compiled in and applied whatever the rules file says, and a normal rule never hides them:
+  - **stopping Tocsin:** `kill`, `pkill` or `killall` naming Tocsin, `osascript` quitting it, `launchctl` unloading it;
+  - **lasting changes to the Mac or its disks:** `diskutil` erase, format or partition commands, `dd` to `/dev/…`, `newfs`/`mkfs`, `rm` of `/`, `~` or a home folder, `csrutil` changes, `tccutil reset`, `nvram` writes and deletions, `security delete-…`;
+  - **persistence:** `launchctl load|bootstrap|enable|submit` and installing or editing a crontab.
 - Everything else in `~/.claude/` (`CLAUDE.md`, skills, agents, commands, etc.) follows the normal rules: it is outside the project, so red but always-allowable. The memory folders (`~/.claude/projects/*/memory/`) and `~/.claude/plans/` are safe paths (5.6).
 
 ### 5.5 Red: macOS system
@@ -280,6 +284,7 @@ Levels:
   - **×** to close.
 - Banners are **non-activating panels**: they never steal keyboard focus from my terminal.
   **(amended 2026-12-16)** The command, its details and Claude's messages can be selected and copied with ⌘C. A banner takes the keyboard only when I click inside that text, never on its own and never for its buttons.
+- **(amended 2026-12-16)** Allowing a call with a locked rule (tool protection and the built-in locked rules, 5.4) asks first: Allow shows a warning for each kind of rule matched, with **Cancel** and **Allow anyway**. Deny answers at once. The warnings: tool protection can switch Tocsin off unseen; stopping Tocsin leaves nothing watched until it is reopened; lasting changes may not be undoable; persistence runs things later, outside Claude Code and outside Tocsin's watch.
 - Hovering a banner pauses its timer.
 
 ### 7.2 Details view
@@ -332,7 +337,7 @@ Tabs or sidebar:
 - Launch at login (`SMAppService`), on by default after onboarding.
 - Dock icon, desktop icon, menu bar icon toggles.
 - Optional sound for red banners, off by default.
-- **(amended 2026-12-16) Protections off**, off by default: red calls no longer block. They get a banner as long as a yellow one ("Not blocked"), keep their color, and are logged with the decision source `protections-off`; Claude Code's own permissions decide. Tool protection still blocks, so Tocsin cannot be removed without asking.
+- **(amended 2026-12-16) Protections off**, off by default: red calls no longer block. They get a banner as long as a yellow one ("Not blocked"), keep their color, and are logged with the decision source `protections-off`; Claude Code's own permissions decide. Tool protection and the built-in locked rules (5.4) still block, so Tocsin cannot be removed or stopped, nor the Mac changed for good, without asking.
 
 ### 10.2 Banners
 
@@ -347,7 +352,7 @@ Tabs or sidebar:
 
 - Three columns: **Red**, **Yellow**, **Normal** (explicit overrides only, since normal is the default for everything unlisted).
 - Simple rules are chips that I can **drag between columns**, add manually or delete.
-- Smart rules are listed with a level dropdown and an enable toggle. Tool protection is shown locked.
+- Smart rules are listed with a level dropdown and an enable toggle. Tool protection is shown locked, and so are the built-in locked rules, read-only.
 - Editable lists: safe paths (5.6) and secret paths (5.7).
 - A "Test a command" field: I type a command and a cwd and see the level, matched rules and culprit tokens. Very useful for tuning.
 - Reset to defaults.
