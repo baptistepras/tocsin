@@ -267,7 +267,7 @@ Levels:
   3. this rule, everywhere.
 - Commands covered this way become **orange**: non-blocking banner with a **Revoke** button.
 - **Revoke** applies from now on. It cannot undo what already ran. If the process is still running, the Stop process button (section 8) is there for that.
-- Settings list every entry: command or rule, scope, project, creation date, number of times used, and a Revoke button.
+- Settings list every entry: command or rule, scope, project, creation date, number of times used, and a Revoke button. **(amended 2026-12-16)** This list is the main window's Always allowed page.
 - The tool protection rule (5.4) can never be always-allowed. The button is hidden for it.
 - **(amended)** An exact-command entry remembers the red reasons (rule and culprit) it was granted for. If the same command later shows a new red reason, for example a script that gained an `rm -rf` on another line, it is red again. A rule-scope choice on a command with several red rules adds one entry per rule.
 
@@ -323,8 +323,9 @@ A larger panel (expanding the banner or as a sheet) with: full command, matched 
 
 Tabs or sidebar:
 1. **History:** all events, filters by level, project, session and date, plus text search. Each row expands into the details view. Export to CSV or Markdown.
-   **(amended 2026-12-16)** A sidebar holds the pages. The history reads the newest month first and older months on request. The search keeps calls where every word appears (any case, any accent) in the command or target, description, project, folder, rule ids or culprits. Exports hold what the filters keep, oldest first; a CSV cell starting with `=`, `+`, `-` or `@` gets a leading `'`, so a spreadsheet never runs a command's text as a formula.
+   **(amended 2026-12-16)** A sidebar holds the pages, in this order: General (the window opens on it), History, Running, Files and web, Always allowed; Rules and the full settings come later. The history reads the newest month first and older months on request. The search keeps calls where every word appears (any case, any accent) in the command or target, description, project, folder, rule ids or culprits. Exports hold what the filters keep, oldest first; a CSV cell starting with `=`, `+`, `-` or `@` gets a leading `'`, so a spreadsheet never runs a command's text as a formula.
 2. **Running processes:** background processes launched by Claude that are still alive, with Stop process.
+   **(amended 2026-12-16)** Besides the calls heard since launch, it lists the other shells Claude Code runs (started before Tocsin, or not matched to a call), scanned every 3 seconds only while the page is on screen.
 3. **Files and web:** the files and web journal.
 4. **Always allowed:** the list from section 6.
 5. **Rules:** see 10.3.

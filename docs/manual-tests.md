@@ -80,7 +80,7 @@ Default settings: yellow and orange banners stay 5 s, red ones block for 120 s, 
 
 ## History (plan step 7.1)
 
-1. After `make install`, open Tocsin: the window has a sidebar with History, Running and General, and opens on History, with today's calls and earlier ones of this month, newest first.
+1. After `make install`, open Tocsin and click History: today's calls and earlier ones of this month, newest first.
 2. **Rows.** A click on a row opens its details (full command, rules, Claude's message); a second click closes it. Older days show the date, today only the time.
 3. **Levels.** Click Normal: normal calls go. Click it again: they come back. The count at the bottom follows.
 4. **Search.** Type `git push`: only calls with both words remain. Type a rule id (`fs.rm`) or a word of a description: they are found too. Accents and case do not matter.
@@ -89,4 +89,13 @@ Default settings: yellow and orange banners stay 5 s, red ones block for 120 s, 
 7. **Export.** With a filter on, Export > CSV…: save, open the file in Numbers or a text editor: one line per shown call, oldest first, localized column names. Export > Markdown…: a title and a table, commands as code.
 8. **Running and General.** Running lists the calls still running, with Stop. General holds the language, the Dock, desktop and menu bar icons, and Override Protections, which still work.
 9. **Stop in the history.** Only calls still running show Stop; a denied call or an old one never does.
+
+## Running, Files and web, Always allowed (plan step 7.2)
+
+1. **Order.** The sidebar reads General, History, Running, Files and web, Always allowed, and the window opens on General.
+2. **Running, a call.** Ask Claude to run `sleep 600` in the background. Running shows it as a call, with Stop; Stop ends it and the row goes.
+3. **Running, other processes.** Quit Tocsin, ask Claude to run `sleep 900` in the background, then open Tocsin and go to Running: the sleep appears under "Other processes from Claude Code", with its start time and PID. Stop ends it; within 3 seconds the row goes.
+4. **Only while visible.** With Running open, check in Activity Monitor that Tocsin uses a little CPU every 3 seconds at most. Go to another page, or minimize the window: Tocsin's CPU drops back to 0.
+5. **Files and web.** Ask Claude to edit a file and to fetch a web page: they appear there, not the commands. The filters and export work as in History.
+6. **Always allowed.** Use "Always allow…" on a red banner (for example `git push --dry-run`, "this exact command"): the entry appears with its scope, project and creation date. Run the command again: the use count goes up. Revoke it: it goes, and the command is red again.
 
