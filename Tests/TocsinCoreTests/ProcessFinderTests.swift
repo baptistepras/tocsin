@@ -71,6 +71,22 @@ struct ProcessFinderTests {
     }
 }
 
+@Suite("Running page: Claude Code's shells")
+struct ClaudeShellsTests {
+    @Test("Each shell below Claude Code gives back its command, quotes included; other processes give nothing")
+    func shells() {
+        let found: [(process: ProcessSnapshot, command: String)] = ProcessFinder.claudeShells(in: table)
+        #expect(found.map(\.process.pid).sorted() == [210, 220, 310, 320], "not the sleep inside 210, not the shell outside Claude")
+        #expect(found.first { $0.process.pid == 320 }?.command == "echo 'it''s' && sleep 9")
+        let other: ProcessSnapshot = ProcessSnapshot(pid: 5, parent: 200, group: 5, name: "zsh",
+                                                     arguments: ["/bin/zsh", "-c", "eval 'it'\\''s'"])
+        #expect(ProcessFinder.bashCommand(of: other) == "it's", "the other escape")
+        #expect(ProcessFinder.bashCommand(of: table[5]) == nil)
+        let unterminated: ProcessSnapshot = ProcessSnapshot(pid: 6, parent: 200, group: 6, name: "zsh", arguments: ["zsh", "-c", "eval 'x"])
+        #expect(ProcessFinder.bashCommand(of: unterminated) == nil)
+    }
+}
+
 @Suite("Processes: finding Tocsin for kill")
 struct LocalProcessesTests {
     @Test("This test process, the kernel and missing ids are not Tocsin; kill parses its signal option")

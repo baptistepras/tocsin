@@ -3,10 +3,12 @@ import SwiftUI
 import TocsinCore
 import UniformTypeIdentifiers
 
-/// The history (SPEC 9): every call, newest first, with filters, a text search and export of what they keep.
+/// The history (SPEC 9): every call, newest first, with filters, a text search and export of what they keep. With
+/// `onlyFilesAndWeb`, the Files and web page: file edits, web fetches and searches, without the commands.
 struct HistoryView: View {
     let model: AppModel
     let history: HistoryStore
+    let onlyFilesAndWeb: Bool
     @State private var filter: HistoryFilter = HistoryFilter()
     @State private var range: DateRange = .all
     @State private var customFrom: Date = Calendar.current.date(byAdding: .day, value: -7, to: Date()) ?? Date()
@@ -14,7 +16,7 @@ struct HistoryView: View {
 
     var body: some View {
         let localizer: Localizer = model.localizer
-        let all: [CallRecord] = history.calls
+        let all: [CallRecord] = onlyFilesAndWeb ? history.calls.filter { $0.entry.command == nil } : history.calls
         let shown: [CallRecord] = all.filter(effectiveFilter.matches)
         VStack(spacing: 0) {
             filters(all: all, localizer: localizer)
@@ -23,7 +25,8 @@ struct HistoryView: View {
             Divider()
             List {
                 if shown.isEmpty {
-                    Text(all.isEmpty ? localizer.tr("main.recent.empty") : localizer.tr("history.empty"))
+                    Text(all.isEmpty ? (onlyFilesAndWeb ? localizer.tr("files-web.empty") : localizer.tr("main.recent.empty"))
+                                     : localizer.tr("history.empty"))
                         .foregroundStyle(.secondary)
                 }
                 ForEach(shown) { call in
@@ -204,7 +207,8 @@ struct HistoryView: View {
 
     /// Asks where to save, then writes the calls the filters keep.
     private func export(markdown: Bool, localizer: Localizer) {
-        let calls: [CallRecord] = history.calls.filter(effectiveFilter.matches).reversed()
+        let calls: [CallRecord] = history.calls.filter { !onlyFilesAndWeb || $0.entry.command == nil }
+            .filter(effectiveFilter.matches).reversed()
         let headers: [String] = [localizer.tr("export.column.time"), localizer.tr("export.column.level"),
                                  localizer.tr("export.column.project"), localizer.tr("export.column.session"),
                                  localizer.tr("export.column.tool"), localizer.tr("export.column.target"),

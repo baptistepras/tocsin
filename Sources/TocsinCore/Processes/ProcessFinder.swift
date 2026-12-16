@@ -86,6 +86,48 @@ public enum ProcessFinder {
         }
     }
 
+    /// The shells running Bash calls below Claude Code, outermost only, each with the command it runs: what the
+    /// Running page lists when no call heard by the app owns it.
+    public static func claudeShells(in processes: [ProcessSnapshot]) -> [(process: ProcessSnapshot, command: String)] {
+        let shells: [(process: ProcessSnapshot, command: String)] = descendantsOfClaude(in: processes).compactMap { process in
+            bashCommand(of: process).map { (process: process, command: $0) }
+        }
+        let pids: Set<Int32> = Set(shells.map(\.process.pid))
+        let byPID: [Int32: ProcessSnapshot] = Dictionary(processes.map { ($0.pid, $0) }, uniquingKeysWith: { first, _ in first })
+        return shells.filter { shell in
+            var parent: Int32 = shell.process.parent
+            var steps: Int = 0
+            while parent > 1, steps < 64, let next = byPID[parent] {
+                if pids.contains(parent) { return false }
+                parent = next.parent
+                steps += 1
+            }
+            return true
+        }
+    }
+
+    /// The command a Claude Code shell runs, read back from its `eval '…'`, or nil for any other process.
+    public static func bashCommand(of process: ProcessSnapshot) -> String? {
+        guard process.arguments.count >= 3, process.arguments.contains("-c"),
+              let script = process.arguments.last, let start = script.range(of: "eval '") else { return nil }
+        var command: String = ""
+        var rest: Substring = script[start.upperBound...]
+        while let quote = rest.firstIndex(of: "'") {
+            command += rest[..<quote]
+            let after: Substring = rest[quote...]
+            if after.hasPrefix("'\"'\"'") {
+                command += "'"
+                rest = after.dropFirst(5)
+            } else if after.hasPrefix("'\\''") {
+                command += "'"
+                rest = after.dropFirst(4)
+            } else {
+                return command
+            }
+        }
+        return nil
+    }
+
     /// How Claude Code may have written the command in its shell: inside `eval '…'`, with `'` escaped either way.
     static func quotedForms(of command: String) -> [String] {
         var forms: [String] = []

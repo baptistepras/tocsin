@@ -2,15 +2,17 @@ import AppKit
 import SwiftUI
 import TocsinCore
 
-/// The main window, created on first use and kept when closed: the history, the calls still running, and the general
-/// settings until the settings window comes (plan 7.4). While it is the key window, alerts count as seen.
+/// The main window, created on first use and kept when closed: the general settings (until the settings window,
+/// plan 7.4), the history, what still runs, the file and web calls, and the always allowed list. It opens on General. While it is the key window, alerts count as seen.
 @MainActor
 final class MainWindow: NSObject, NSWindowDelegate {
     private let window: NSWindow
     private let events: EventStore
+    private let model: AppModel
 
     init(model: AppModel) {
         events = model.events
+        self.model = model
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 980, height: 640),
                           styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: true)
         super.init()
@@ -25,6 +27,7 @@ final class MainWindow: NSObject, NSWindowDelegate {
     var isVisible: Bool { window.isVisible }
 
     func show() {
+        model.isMainWindowVisible = true
         window.makeKeyAndOrderFront(nil)
         NSApplication.shared.activate()
     }
@@ -39,26 +42,39 @@ final class MainWindow: NSObject, NSWindowDelegate {
 
     func windowWillClose(_ notification: Notification) {
         events.isWatched = false
+        model.isMainWindowVisible = false
+    }
+
+    /// Hidden, minimized, on another Space or covered: the Running page stops scanning.
+    func windowDidChangeOcclusionState(_ notification: Notification) {
+        model.isMainWindowVisible = window.occlusionState.contains(.visible)
     }
 }
 
 /// The main window's pages.
 private enum Page: Hashable {
-    case history, running, general
+    case general, history, running, filesAndWeb, allowed
 }
 
 private struct MainView: View {
     let model: AppModel
-    @State private var page: Page = .history
+    @State private var page: Page
+
+    init(model: AppModel, page: Page = .general) {
+        self.model = model
+        _page = State(initialValue: page)
+    }
 
     var body: some View {
         let localizer: Localizer = model.localizer
         HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 2) {
-                SidebarRow(title: localizer.tr("main.history"), symbol: "clock", page: .history, selection: $page)
-                SidebarRow(title: localizer.tr("main.running", model.tracker.running.count), symbol: "play.circle", page: .running,
-                           selection: $page)
                 SidebarRow(title: localizer.tr("main.general"), symbol: "gearshape", page: .general, selection: $page)
+                SidebarRow(title: localizer.tr("main.history"), symbol: "clock", page: .history, selection: $page)
+                SidebarRow(title: localizer.tr("main.running", model.tracker.running.count + model.claudeProcesses.others.count),
+                           symbol: "play.circle", page: .running, selection: $page)
+                SidebarRow(title: localizer.tr("main.files-web"), symbol: "doc.text.magnifyingglass", page: .filesAndWeb, selection: $page)
+                SidebarRow(title: localizer.tr("main.allowed"), symbol: "checkmark.shield", page: .allowed, selection: $page)
                 Spacer()
             }
             .padding(10)
@@ -68,9 +84,11 @@ private struct MainView: View {
             VStack(spacing: 0) {
                 problems(localizer: localizer)
                 switch page {
-                case .history: HistoryView(model: model, history: model.history)
-                case .running: RunningView(model: model)
                 case .general: GeneralView(model: model)
+                case .history: HistoryView(model: model, history: model.history, onlyFilesAndWeb: false)
+                case .running: RunningView(model: model)
+                case .filesAndWeb: HistoryView(model: model, history: model.history, onlyFilesAndWeb: true)
+                case .allowed: AllowedView(model: model)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -113,23 +131,6 @@ private struct SidebarRow: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-    }
-}
-
-/// The calls Claude Code started that are still running, with Stop.
-private struct RunningView: View {
-    let model: AppModel
-
-    var body: some View {
-        let localizer: Localizer = model.localizer
-        List {
-            if model.tracker.running.isEmpty {
-                Text(localizer.tr("main.running.empty")).foregroundStyle(.secondary)
-            }
-            ForEach(model.tracker.running) { call in
-                CallRow(call: call, colors: model.settings.banners.colors, localizer: localizer, model: model)
-            }
-        }
     }
 }
 
@@ -201,8 +202,8 @@ private struct GeneralView: View {
 
 #if DEBUG
 extension MainWindow {
-    /// `Tocsin --snapshot-main <file.png> [--dark] [--fr]`, in a debug build: draws the main window's history with
-    /// sample calls into an image, without opening anything on screen.
+    /// `Tocsin --snapshot-main <file.png> [--dark] [--fr] [--allowed|--files]`, in a debug build: draws the main window
+    /// with sample calls (the history, else the page asked for) into an image, without opening anything on screen.
     static func snapshot(arguments: [String]) -> Bool {
         guard let index = arguments.firstIndex(of: "--snapshot-main"), index + 1 < arguments.count else { return false }
         NSApplication.shared.appearance = NSAppearance(named: arguments.contains("--dark") ? .darkAqua : .aqua)
@@ -223,6 +224,7 @@ extension MainWindow {
                                                    project: Project(root: sample.2), context: context,
                                                    at: Date().addingTimeInterval(sample.3))
             entry.id = "t\(index)"
+            if sample.1 == .red { entry.rules = [LoggedRule(RuleMatch(ruleID: "git.push", level: .red, culprit: "git push"))] }
             model.events.receive(entry)
             var decision: JournalEntry = entry.followUp(.decision, at: entry.timestamp.addingTimeInterval(2))
             decision.decision = .allow
@@ -231,7 +233,19 @@ extension MainWindow {
             post.exitCode = index == 2 ? 1 : 0
             model.events.receive(post)
         }
-        let host: NSHostingView = NSHostingView(rootView: MainView(model: model).frame(width: 980, height: 520))
+        if let push = model.events.recent(10).first(where: { $0.level == .red }) {
+            _ = model.allowlist.allow(push.entry, scope: .exactCommand)
+            var remove: JournalEntry = push.entry
+            remove.command = "rm -rf build"
+            remove.rules = [LoggedRule(RuleMatch(ruleID: "fs.rm", level: .red, culprit: "rm"))]
+            if case .success(let ids) = model.allowlist.allow(remove, scope: .ruleInProject) { model.allowlist.recordUse(ids) }
+        }
+        let edit: JournalEntry = JournalEntry(event: .pre, call: .fileEdit(tool: "Edit", path: "/Users/user/Tocsin/README.md"), level: .normal,
+                                              project: Project(root: "/Users/user/Tocsin"),
+                                              context: EventContext(sessionID: "session-0", toolUseID: "edit", cwd: "/Users/user/Tocsin"))
+        model.events.receive(edit)
+        let page: Page = arguments.contains("--allowed") ? .allowed : arguments.contains("--files") ? .filesAndWeb : .history
+        let host: NSHostingView = NSHostingView(rootView: MainView(model: model, page: page).frame(width: 980, height: 520))
         host.frame = NSRect(x: 0, y: 0, width: 980, height: 520)
         let window: NSWindow = NSWindow(contentRect: host.frame, styleMask: .borderless, backing: .buffered, defer: false)
         window.contentView = host

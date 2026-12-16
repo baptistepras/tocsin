@@ -159,3 +159,14 @@
 "export.column.decision" = "Decision";
 "export.column.exit-code" = "Exit code";
 "export.column.description" = "Description";
+
+/* Running, files and web, always allowed */
+"main.files-web" = "Files and web";
+"main.allowed" = "Always allowed";
+"files-web.empty" = "No file edit, web fetch or search yet.";
+"running.others" = "Other processes from Claude Code";
+"running.others.hint" = "Started before Tocsin, or not matched to a call. Checked every 3 seconds while this page is on screen.";
+"running.pid" = "PID %d";
+"allowed.empty" = "Nothing is always allowed. The “Always allow…” button of a red banner adds entries here.";
+"allowed.usage.never" = "Added %@, not used yet";
+"allowed.usage" = "Added %@, used %d times, last on %@";

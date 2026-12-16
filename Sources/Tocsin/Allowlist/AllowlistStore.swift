@@ -1,12 +1,16 @@
 import Foundation
+import Observation
 import TocsinCore
 
 /// `allowlist.json` as the banners change it (SPEC 6): "Always allow…", Revoke, and the use count of each entry
 /// that turns a call orange. The file is read again before each change, and a damaged file is never written over,
 /// so entries that could not be read are not lost.
 @MainActor
+@Observable
 final class AllowlistStore {
-    private let files: TocsinFiles
+    /// Changes after each save, so the Always allowed page reads the file again.
+    private(set) var revision: Int = 0
+    @ObservationIgnored private let files: TocsinFiles
 
     enum Failure: Error {
         /// The file could not be read; the reason is in English, from the core.
@@ -37,6 +41,11 @@ final class AllowlistStore {
         }
     }
 
+    /// The entries as the file holds them now.
+    func load() -> Loaded<Allowlist> {
+        files.loadAllowlist()
+    }
+
     /// Counts a use of the entries that turned a call orange. Failures are ignored: it is only a statistic.
     func recordUse(_ ids: [String]) {
         guard !ids.isEmpty else { return }
@@ -49,7 +58,10 @@ final class AllowlistStore {
         var allowlist: Allowlist = loaded.value
         do {
             let value: Value = try change(&allowlist)
-            if allowlist != loaded.value { try files.save(allowlist) }
+            if allowlist != loaded.value {
+                try files.save(allowlist)
+                revision += 1
+            }
             return .success(value)
         } catch let failure as Failure {
             return .failure(failure)

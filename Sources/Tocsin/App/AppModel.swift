@@ -17,6 +17,9 @@ final class AppModel {
     let allowlist: AllowlistStore
     let processes: ProcessStopper
     let tracker: ProcessTracker
+    let claudeProcesses: ClaudeProcesses
+    /// Whether the main window shows on screen: the Running page scans only then.
+    var isMainWindowVisible: Bool = false
     let messages: ClaudeMessages = ClaudeMessages()
     /// Why the socket could not be opened, so no command reaches the app; nil when it listens.
     var serverProblem: String?
@@ -37,6 +40,7 @@ final class AppModel {
         let scanner: DarwinProcessScanner = DarwinProcessScanner()
         processes = ProcessStopper(scanner: scanner)
         tracker = ProcessTracker(scanner: scanner, store: events)
+        claudeProcesses = ClaudeProcesses(scanner: scanner, tracker: tracker)
     }
 
     /// The language shown: the one chosen, else the system's.

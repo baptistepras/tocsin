@@ -159,3 +159,14 @@
 "export.column.decision" = "Décision";
 "export.column.exit-code" = "Code de sortie";
 "export.column.description" = "Description";
+
+/* Running, files and web, always allowed */
+"main.files-web" = "Fichiers et web";
+"main.allowed" = "Toujours autorisés";
+"files-web.empty" = "Aucune modification de fichier, page web ou recherche pour l'instant.";
+"running.others" = "Autres processus de Claude Code";
+"running.others.hint" = "Lancés avant Tocsin, ou non reliés à un appel. Vérifiés toutes les 3 secondes tant que cette page est à l'écran.";
+"running.pid" = "PID %d";
+"allowed.empty" = "Rien n'est toujours autorisé. Le bouton « Toujours autoriser… » d'une bannière rouge ajoute des entrées ici.";
+"allowed.usage.never" = "Ajouté le %@, pas encore utilisé";
+"allowed.usage" = "Ajouté le %@, utilisé %d fois, dernière fois le %@";

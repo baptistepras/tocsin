@@ -34,6 +34,9 @@ final class ProcessTracker {
         store.log.records.reversed().filter { if case .running = states[$0.id] { true } else { false } }
     }
 
+    /// The processes followed for calls, so the Running page does not list them twice.
+    var watchedPIDs: Set<Int32> { Set(owners.keys) }
+
     /// The process found for a call, while it runs.
     func process(of id: String) -> ProcessSnapshot? {
         if case .running(let process) = states[id] { return process }
