@@ -13,6 +13,7 @@ final class AppModel {
     private(set) var settingsProblem: String?
     let localizer: Localizer
     let events: EventStore
+    let history: HistoryStore
     let allowlist: AllowlistStore
     let processes: ProcessStopper
     let tracker: ProcessTracker
@@ -31,6 +32,7 @@ final class AppModel {
         settingsProblem = loaded.issue
         localizer = Localizer(language: .resolved(chosen: loaded.value.language))
         events = EventStore(layout: layout)
+        history = HistoryStore(events: events)
         allowlist = AllowlistStore(layout: layout)
         let scanner: DarwinProcessScanner = DarwinProcessScanner()
         processes = ProcessStopper(scanner: scanner)

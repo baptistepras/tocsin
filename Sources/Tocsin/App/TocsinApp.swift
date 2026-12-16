@@ -11,7 +11,7 @@ enum TocsinApp {
     static func main() {
         let arguments: [String] = CommandLine.arguments
         #if DEBUG
-        if BannerSnapshot.run(arguments: arguments) { exit(0) }
+        if BannerSnapshot.run(arguments: arguments) || MainWindow.snapshot(arguments: arguments) { exit(0) }
         #endif
         var layout: StorageLayout = .current
         if let index = arguments.firstIndex(of: "--root"), index + 1 < arguments.count {

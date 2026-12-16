@@ -23,6 +23,12 @@ public struct CallRecord: Sendable, Equatable, Identifiable {
     public var level: Level { entry.level }
     public var timestamp: Date { entry.timestamp }
 
+    /// The same call with the entries of another reading of it, such as a call split across two months' journals.
+    public func merging(_ other: CallRecord) -> CallRecord {
+        let entries: [JournalEntry] = [self, other].flatMap { [$0.pre, $0.decision, $0.post].compactMap { $0 } }
+        return CallLog.calls(from: entries).first { $0.id == id } ?? self
+    }
+
     mutating func add(_ entry: JournalEntry) {
         switch entry.event {
         case .pre: pre = entry

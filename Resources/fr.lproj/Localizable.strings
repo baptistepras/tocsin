@@ -24,7 +24,7 @@
 
 /* Fenêtre principale */
 "main.version" = "Version %@";
-"main.in-development" = "Tocsin est encore en construction : l'historique et les réglages complets arrivent dans les prochaines étapes.";
+"main.in-development" = "Tocsin est encore en construction : les réglages complets arrivent dans une prochaine étape.";
 
 /* Réglages */
 "settings.language" = "Langue";
@@ -33,8 +33,7 @@
 "settings.problem" = "settings.json n'a pas pu être utilisé : %@";
 
 /* Appels récents */
-"main.recent" = "Commandes récentes";
-"main.recent.empty" = "Rien pour l'instant. Les commandes lancées par Claude Code apparaissent ici tant que Tocsin est ouvert.";
+"main.recent.empty" = "Rien pour l'instant. Les commandes que lance Claude Code apparaissent ici.";
 "main.server-problem" = "Tocsin ne peut pas recevoir les commandes du hook : %@";
 "decision.allow" = "Autorisée";
 "decision.deny" = "Refusée";
@@ -120,3 +119,43 @@
 "allow.warning.permanent" = "Attention : cette commande peut modifier durablement votre Mac ou ses disques : effacement ou formatage, suppression de votre dossier personnel, désactivation d'une protection de macOS, réinitialisation des autorisations, firmware ou trousseau. Ce ne sera peut-être pas réversible.";
 "allow.warning.persistence" = "Attention : cette commande peut installer quelque chose qui se lance tout seul, à l'ouverture de session ou à heure fixe, en dehors de Claude Code. Tocsin ne surveille pas ce que ça exécutera.";
 "banner.allow-anyway" = "Autoriser quand même";
+
+/* History */
+"main.history" = "Historique";
+"main.general" = "Général";
+"level.red" = "Rouge";
+"level.orange" = "Orange";
+"level.yellow" = "Jaune";
+"level.normal" = "Normal";
+"history.search" = "Rechercher";
+"history.empty" = "Aucun appel ne correspond aux filtres.";
+"history.project.all" = "Tous les projets";
+"history.session.all" = "Toutes les sessions";
+"history.date.all" = "Toutes les dates";
+"history.date.today" = "Aujourd'hui";
+"history.date.week" = "7 derniers jours";
+"history.date.month" = "30 derniers jours";
+"history.date.custom" = "Entre deux dates";
+"history.date.from" = "Du";
+"history.date.to" = "Au";
+"history.reset" = "Effacer les filtres";
+"history.count" = "Appels affichés : %d";
+"history.invalid-lines" = "%d lignes illisibles ignorées dans les journaux";
+"history.loading" = "Lecture des journaux…";
+"history.load-earlier" = "Charger %@";
+"history.all-loaded" = "Tous les journaux sont chargés.";
+"history.export" = "Exporter";
+"history.export.csv" = "CSV…";
+"history.export.markdown" = "Markdown…";
+"history.export.failed" = "L'export n'a pas pu être écrit : %@";
+"export.title" = "Historique Tocsin, exporté le %@";
+"export.column.time" = "Heure";
+"export.column.level" = "Niveau";
+"export.column.project" = "Projet";
+"export.column.session" = "Session";
+"export.column.tool" = "Outil";
+"export.column.target" = "Commande ou cible";
+"export.column.rules" = "Règles";
+"export.column.decision" = "Décision";
+"export.column.exit-code" = "Code de sortie";
+"export.column.description" = "Description";

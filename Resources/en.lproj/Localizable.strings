@@ -24,7 +24,7 @@
 
 /* Main window */
 "main.version" = "Version %@";
-"main.in-development" = "Tocsin is still being built: the history and the full settings come in the next steps.";
+"main.in-development" = "Tocsin is still being built: the full settings come in a next step.";
 
 /* Settings */
 "settings.language" = "Language";
@@ -33,8 +33,7 @@
 "settings.problem" = "settings.json could not be used: %@";
 
 /* Recent calls */
-"main.recent" = "Recent commands";
-"main.recent.empty" = "Nothing yet. The commands Claude Code runs appear here while Tocsin is open.";
+"main.recent.empty" = "Nothing yet. The commands Claude Code runs appear here.";
 "main.server-problem" = "Tocsin cannot receive commands from the hook: %@";
 "decision.allow" = "Allowed";
 "decision.deny" = "Denied";
@@ -120,3 +119,43 @@
 "allow.warning.permanent" = "Warning: this command can make lasting changes to your Mac or its disks: erasing or formatting, deleting your home folder, turning off a macOS protection, resetting permissions, firmware or keychain. It may not be possible to undo.";
 "allow.warning.persistence" = "Warning: this command can set up something that runs on its own, at login or on a schedule, outside Claude Code. Tocsin does not watch what it will run.";
 "banner.allow-anyway" = "Allow anyway";
+
+/* History */
+"main.history" = "History";
+"main.general" = "General";
+"level.red" = "Red";
+"level.orange" = "Orange";
+"level.yellow" = "Yellow";
+"level.normal" = "Normal";
+"history.search" = "Search";
+"history.empty" = "No call matches the filters.";
+"history.project.all" = "All projects";
+"history.session.all" = "All sessions";
+"history.date.all" = "Any date";
+"history.date.today" = "Today";
+"history.date.week" = "Last 7 days";
+"history.date.month" = "Last 30 days";
+"history.date.custom" = "Between dates";
+"history.date.from" = "From";
+"history.date.to" = "To";
+"history.reset" = "Clear filters";
+"history.count" = "Calls shown: %d";
+"history.invalid-lines" = "%d unreadable journal lines skipped";
+"history.loading" = "Reading the journals…";
+"history.load-earlier" = "Load %@";
+"history.all-loaded" = "Every journal is loaded.";
+"history.export" = "Export";
+"history.export.csv" = "CSV…";
+"history.export.markdown" = "Markdown…";
+"history.export.failed" = "The export could not be written: %@";
+"export.title" = "Tocsin history, exported %@";
+"export.column.time" = "Time";
+"export.column.level" = "Level";
+"export.column.project" = "Project";
+"export.column.session" = "Session";
+"export.column.tool" = "Tool";
+"export.column.target" = "Command or target";
+"export.column.rules" = "Rules";
+"export.column.decision" = "Decision";
+"export.column.exit-code" = "Exit code";
+"export.column.description" = "Description";

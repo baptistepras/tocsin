@@ -40,13 +40,16 @@ final class ProcessTracker {
         return nil
     }
 
-    /// Whether Stop applies: a Bash call whose process runs, or not looked for yet and possibly running.
+    /// Whether Stop applies: a Bash call whose process runs, or heard since launch, not looked for yet and possibly
+    /// running. A call read from the journals only, or denied, offers nothing.
     func canStop(_ call: CallRecord?, entry: JournalEntry) -> Bool {
         guard entry.toolName == "Bash", entry.command != nil else { return false }
         switch states[entry.id] {
         case .running: return true
         case .finished: return false
         case nil:
+            if let decision = call?.decision?.decision, decision == .deny || decision == .notExecuted { return false }
+            guard store.log.record(id: entry.id) != nil else { return false }
             guard let post = call?.post else { return true }
             return ProcessTracker.wentToBackground(entry, post: post)
         }
