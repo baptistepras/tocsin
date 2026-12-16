@@ -167,7 +167,7 @@ Normal git: `status`, `log`, `diff`, `show`, `fetch`, `clone`, `pull`, `blame`, 
 - Writing to `~/.zshrc`, `~/.zprofile`, `~/.zshenv`, `~/.bashrc`, `~/.bash_profile`, `~/.profile`, `~/.gitconfig`, `~/.condarc`, `~/.ssh/`, `~/.config/`; `git config --global`.
 - **Tool protection (locked red, never "always allow"-able) (amended):** any write, move or deletion targeting `~/.claude/settings*.json`, `~/.claude/hooks/`, `~/.claude.json`, any project-level `.claude/settings*.json` (a project could set `disableAllHooks`), Tocsin's Application Support folder, the installed `Tocsin.app`, or the `tocsin-hook` binary. Claude must never be able to disable its own watcher.
 - **(amended 2026-12-16) Built-in locked rules:** a few more commands get the same treatment as tool protection: red, never "always allow"-able, still blocking with protections off, and impossible to change or switch off from `rules.json`. They live in `Data/locked-rules.json`, compiled in and applied whatever the rules file says, and a normal rule never hides them:
-  - **stopping Tocsin:** `kill`, `pkill` or `killall` naming Tocsin, `osascript` quitting it, `launchctl` unloading it;
+  - **stopping Tocsin:** `kill`, `pkill` or `killall` naming Tocsin, `kill` with Tocsin's process id or group (looked up when the hook runs) or `-1` (every process), `osascript` quitting it, `launchctl` unloading it;
   - **lasting changes to the Mac or its disks:** `diskutil` erase, format or partition commands, `dd` to `/dev/…`, `newfs`/`mkfs`, `rm` of `/`, `~` or a home folder, `csrutil` changes, `tccutil reset`, `nvram` writes and deletions, `security delete-…`;
   - **persistence:** `launchctl load|bootstrap|enable|submit` and installing or editing a crontab.
 - Everything else in `~/.claude/` (`CLAUDE.md`, skills, agents, commands, etc.) follows the normal rules: it is outside the project, so red but always-allowable. The memory folders (`~/.claude/projects/*/memory/`) and `~/.claude/plans/` are safe paths (5.6).
@@ -323,6 +323,7 @@ A larger panel (expanding the banner or as a sheet) with: full command, matched 
 
 Tabs or sidebar:
 1. **History:** all events, filters by level, project, session and date, plus text search. Each row expands into the details view. Export to CSV or Markdown.
+   **(amended 2026-12-16)** A sidebar holds the pages. The history reads the newest month first and older months on request. The search keeps calls where every word appears (any case, any accent) in the command or target, description, project, folder, rule ids or culprits. Exports hold what the filters keep, oldest first; a CSV cell starting with `=`, `+`, `-` or `@` gets a leading `'`, so a spreadsheet never runs a command's text as a formula.
 2. **Running processes:** background processes launched by Claude that are still alive, with Stop process.
 3. **Files and web:** the files and web journal.
 4. **Always allowed:** the list from section 6.

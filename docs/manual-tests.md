@@ -75,4 +75,18 @@ Default settings: yellow and orange banners stay 5 s, red ones block for 120 s, 
 6. Ask for `pkill -x TocsinNothingMatches` (no process has that exact name, so it would stop nothing): red, no "Always allow…", and Allow shows the warning about stopping Tocsin. Cancel, then Deny.
 7. Ask for `crontab -l`: normal, no banner. Then ask for `crontab -e`, click Allow: the warning is about things running on their own outside Claude Code. Cancel, then Deny.
 8. Ask for `diskutil eraseDisk APFS Test disk99`, click Allow: the warning is about lasting changes. Cancel, then Deny. Never click Allow anyway here.
-9. Turn on Override Protections in the main window, then ask for item 6 again: it still waits for an answer. Turn it off again.
+9. In a terminal, run `pgrep -x Tocsin` and note the number. Ask Claude for `kill -0 <that number>` (signal 0 only checks the process exists, it stops nothing): red, with the warning about stopping Tocsin. Cancel, then Deny. `kill -0 1` stays yellow.
+10. Turn on Override Protections in the main window, then ask for item 6 again: it still waits for an answer. Turn it off again.
+
+## History (plan step 7.1)
+
+1. After `make install`, open Tocsin: the window has a sidebar with History, Running and General, and opens on History, with today's calls and earlier ones of this month, newest first.
+2. **Rows.** A click on a row opens its details (full command, rules, Claude's message); a second click closes it. Older days show the date, today only the time.
+3. **Levels.** Click Normal: normal calls go. Click it again: they come back. The count at the bottom follows.
+4. **Search.** Type `git push`: only calls with both words remain. Type a rule id (`fs.rm`) or a word of a description: they are found too. Accents and case do not matter.
+5. **Project, session, date.** Pick a project, then a session (named by project, time and id), then "Today" and "Between dates" with two dates: each narrows the list. "Clear filters" brings everything back.
+6. **Earlier months.** When an older month exists, a "Load <month>" button sits under the list; it adds that month. Otherwise the list ends with "Every journal is loaded."
+7. **Export.** With a filter on, Export > CSV…: save, open the file in Numbers or a text editor: one line per shown call, oldest first, localized column names. Export > Markdown…: a title and a table, commands as code.
+8. **Running and General.** Running lists the calls still running, with Stop. General holds the language, the Dock, desktop and menu bar icons, and Override Protections, which still work.
+9. **Stop in the history.** Only calls still running show Stop; a denied call or an old one never does.
+

@@ -118,9 +118,9 @@ Smart rules are conditions implemented in code. The file sets their level, turns
 | `smart.possible-command` | yellow | none |
 | `smart.native-file-operations` | yellow, **off** | none |
 
-`smart.tool-protection` is required, and its `locked` flag cannot be set to `false`.
+`smart.tool-protection` is required, and its `locked` flag cannot be set to `false`. The rule protects Claude Code's settings and hooks and Tocsin itself, so that Claude can never switch off its own watcher. Any rule marked `locked` must be red and enabled.
 
-**Built-in locked rules.** `Data/locked-rules.json` holds simple rules that Tocsin always adds to the rules file it loads: stopping Tocsin, lasting changes to the Mac or its disks, and persistence (see SPEC 5.4). They are red and locked, carry a `warning` (`stops-tocsin`, `permanent` or `persistence`) shown before allowing, and a normal rule never hides them. A rules file cannot define them: the `locked.` id prefix is reserved, and a simple rule in `rules.json` with `locked` or `warning` is refused. The rule protects Claude Code's settings and hooks and Tocsin itself, so that Claude can never switch off its own watcher. Any rule marked `locked` must be red and enabled.
+**Built-in locked rules.** `Data/locked-rules.json` holds simple rules that Tocsin always adds to the rules file it loads: stopping Tocsin, lasting changes to the Mac or its disks, and persistence (see SPEC 5.4). The classifier also gives `locked.stop-tocsin` to `kill` with Tocsin's process id or group, or `-1`: it asks the system whether the id is Tocsin's when it sees such a command. They are red and locked, carry a `warning` (`stops-tocsin`, `permanent` or `persistence`) shown before allowing, and a normal rule never hides them. A rules file cannot define them: the `locked.` id prefix is reserved, and a simple rule in `rules.json` with `locked` or `warning` is refused.
 
 ## Path lists
 
