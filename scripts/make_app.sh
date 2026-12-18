@@ -15,7 +15,7 @@ WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 APP="$WORK/Tocsin.app"
 
-# Info.plist wants a plain dotted version: 0.1.0-dev gives 0.1.0
+# Info.plist wants a plain dotted version: 0.2.0-dev gives 0.2.0
 VERSION="$(sed -n 's/.*static let version: String = "\(.*\)".*/\1/p' "$REPO/Sources/TocsinCore/Tocsin.swift")"
 [ -n "$VERSION" ] || { echo "make_app: no version found in Tocsin.swift" >&2; exit 1; }
 SHORT="${VERSION%%-*}"
