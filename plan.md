@@ -387,6 +387,7 @@ scripts/                   helper scripts (data embedding, hook probe, unhook, i
 - **Goal:** SPEC 13: idle CPU about 0 %, RAM under 60 MB, hook under 30 ms for non-red events, script inspection under 10 ms for typical scripts.
 - **Files:** `docs/performance.md` with the measurements.
 - **Verify:** the numbers in `docs/performance.md`, which you can reproduce with the commands given there.
+- **Status:** done, measured on 2026-12-18 on an idle Apple M5 (`docs/performance.md`). At rest: 0.22 s of CPU in 5 minutes (0.07 %), 41 to 44 MB, and no timer (sockets, file events, wake notifications, and timers only while a banner shows). The hook: 7 to 17 ms at p95 for every non-red event (35 to 53 ms under heavy load in 7.4). Typical scripts: 0.2 to 4 ms. The analysis of the calls found in a file now looks at the clock every 64 calls, so a 1 MB file of calls stops at 103 ms rather than 161 ms (tested); a shell script is still parsed whole, about 20 ms per MB over the budget. Ordinary Python reads at about 5 MB per second, so the 100 ms default reads scripts up to about 500 KB in full.
 
 ### 8.5 Documentation and first release
 
