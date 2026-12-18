@@ -8,6 +8,7 @@ import TocsinCore
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let model: AppModel
     private var mainWindow: MainWindow?
+    private var onboarding: OnboardingWindow?
     private var server: EventServer?
     private var banners: BannerCenter?
     /// Deletes the journal months past the retention, once a day.
@@ -64,7 +65,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         prune.tolerance = 3600
         RunLoop.main.add(prune, forMode: .common)
         pruneTimer = prune
-        showMainWindow()
+        model.hooks.refresh()
+        if !model.settings.onboardingCompleted {
+            showOnboarding()
+        } else {
+            model.syncLoginItem()
+            // Opened at login, Tocsin waits quietly for the first call
+            if !launchedAtLogin { showMainWindow() }
+        }
+    }
+
+    /// Whether macOS opened the app as a login item, read from the launch event.
+    private var launchedAtLogin: Bool {
+        let event: NSAppleEventDescriptor? = NSAppleEventManager.shared().currentAppleEvent
+        return event?.eventID == kAEOpenApplication
+            && event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
+    }
+
+    /// The welcome screen; the main window follows it, finished or not.
+    private func showOnboarding() {
+        let window: OnboardingWindow = OnboardingWindow(model: model) { [weak self] in
+            self?.onboarding = nil
+            self?.showMainWindow()
+        }
+        onboarding = window
+        window.show()
     }
 
     /// Opening the app again (Finder, Spotlight, the Dock) shows the main window, even with no Dock icon.
@@ -86,6 +111,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc func showMainWindow() {
+        if let onboarding { return onboarding.show() }
         let window: MainWindow = mainWindow ?? MainWindow(model: model)
         mainWindow = window
         window.show()

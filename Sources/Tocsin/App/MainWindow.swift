@@ -139,69 +139,6 @@ private struct SidebarRow: View {
     }
 }
 
-/// The general settings (SPEC 10.1): language, where Tocsin shows, and protections off.
-private struct GeneralView: View {
-    let model: AppModel
-
-    var body: some View {
-        let localizer: Localizer = model.localizer
-        Form {
-            Section {
-                HStack(spacing: 14) {
-                    Image(nsImage: NSApplication.shared.applicationIconImage)
-                        .resizable()
-                        .frame(width: 48, height: 48)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: "Tocsin").font(.title2.bold())
-                        Text(localizer.tr("main.version", Tocsin.version)).foregroundStyle(.secondary)
-                    }
-                }
-            }
-            Section {
-                Picker(localizer.tr("settings.language"), selection: Binding(
-                    get: { model.language },
-                    set: { language in model.update { $0.language = language } }
-                )) {
-                    ForEach(Settings.Language.allCases, id: \.self) { language in
-                        Text(verbatim: language.nativeName).tag(language)
-                    }
-                }
-                Toggle(isOn: Binding(
-                    get: { model.settings.dockIcon },
-                    set: { shown in model.update { $0.dockIcon = shown } }
-                )) {
-                    Text(localizer.tr("settings.dock-icon"))
-                    if !model.settings.dockIcon {
-                        Text(localizer.tr("settings.dock-icon.hint"))
-                    }
-                }
-                Toggle(localizer.tr("settings.desktop-icon"), isOn: Binding(
-                    get: { model.settings.desktopIcon },
-                    set: { shown in model.update { $0.desktopIcon = shown } }
-                ))
-                Toggle(localizer.tr("settings.menu-bar-icon"), isOn: Binding(
-                    get: { model.settings.menuBarIcon },
-                    set: { shown in model.update { $0.menuBarIcon = shown } }
-                ))
-            }
-            Section {
-                Toggle(isOn: Binding(
-                    get: { model.settings.protectionsOff },
-                    set: { off in model.update { $0.protectionsOff = off } }
-                )) {
-                    Text(localizer.tr("settings.protections-off"))
-                    Text(localizer.tr("settings.protections-off.hint"))
-                }
-                if model.settings.protectionsOff {
-                    Label(localizer.tr("settings.protections-off.warning"), systemImage: "exclamationmark.triangle")
-                        .foregroundStyle(Color(nsColor: .systemRed))
-                }
-            }
-        }
-        .formStyle(.grouped)
-    }
-}
-
 #if DEBUG
 extension MainWindow {
     /// `Tocsin --snapshot-main <file.png> [--dark] [--fr] [--allowed|--files|--rules|--banners|--logs|--general] [--height N]`,

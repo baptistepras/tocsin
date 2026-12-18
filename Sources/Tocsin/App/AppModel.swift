@@ -24,6 +24,10 @@ final class AppModel {
     let processes: ProcessStopper
     let tracker: ProcessTracker
     let claudeProcesses: ClaudeProcesses
+    /// Whether Tocsin's hooks are in Claude Code's settings, and installing them.
+    let hooks: HookSetup
+    /// Why opening at login could not be changed; nil when all is well.
+    var loginItemProblem: String?
     /// The main window's page.
     var mainPage: MainPage = .general
     /// Whether the main window shows on screen: the Running page scans only then.
@@ -52,6 +56,7 @@ final class AppModel {
         processes = ProcessStopper(scanner: scanner)
         tracker = ProcessTracker(scanner: scanner, store: events)
         claudeProcesses = ClaudeProcesses(scanner: scanner, tracker: tracker)
+        hooks = HookSetup(layout: layout)
     }
 
     /// The language shown: the one chosen, else the system's.
@@ -64,6 +69,18 @@ final class AppModel {
         let store: JournalStore = JournalStore(layout: layout)
         let months: Int = settings.logs.retentionMonths
         _ = await Task.detached(priority: .utility) { try? store.prune(retentionMonths: months) }.value
+    }
+
+    /// Registers or unregisters the login item, and keeps the setting as macOS reports it.
+    func setLaunchAtLogin(_ on: Bool) {
+        loginItemProblem = LoginItem.set(on)
+        update { $0.launchAtLogin = LoginItem.isAvailable ? LoginItem.isOn : on }
+    }
+
+    /// The login item can be removed in System Settings: the setting follows what macOS reports.
+    func syncLoginItem() {
+        guard LoginItem.isAvailable, settings.onboardingCompleted else { return }
+        update { $0.launchAtLogin = LoginItem.isOn }
     }
 
     /// Applies a change and saves it. When saving fails, the change still applies until the app quits.

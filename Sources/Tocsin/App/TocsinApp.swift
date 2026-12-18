@@ -5,14 +5,17 @@ import TocsinCore
 /// under the app's control; SwiftUI draws inside the windows.
 ///
 /// `--root <folder>` uses another folder than `~/Library/Application Support/Tocsin/`, as the hook does.
+/// `--uninstall-cleanup` removes the launch-at-login item and exits, for `make uninstall`.
 @main
 enum TocsinApp {
     @MainActor
     static func main() {
         let arguments: [String] = CommandLine.arguments
         #if DEBUG
-        if BannerSnapshot.run(arguments: arguments) || MainWindow.snapshot(arguments: arguments) { exit(0) }
+        if BannerSnapshot.run(arguments: arguments) || MainWindow.snapshot(arguments: arguments)
+            || OnboardingView.snapshot(arguments: arguments) { exit(0) }
         #endif
+        if arguments.contains("--uninstall-cleanup") { exit(LoginItem.uninstallCleanup()) }
         var layout: StorageLayout = .current
         if let index = arguments.firstIndex(of: "--root"), index + 1 < arguments.count {
             layout = StorageLayout(root: PathTools.normalize(arguments[index + 1]))

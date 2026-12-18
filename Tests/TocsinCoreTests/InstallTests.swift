@@ -366,6 +366,76 @@ struct ClaudeSettingsFileTests {
     }
 }
 
+@Suite("Install: the app's installer and uninstaller")
+struct InstallationTests {
+    @Test("The helpers are copied executable into the bin folder, replacing older ones")
+    func placeHelpers() throws {
+        let folder: Folder = try Folder()
+        defer { folder.remove() }
+        try folder.write(Data("new hook".utf8), to: "hook")
+        try folder.write(Data("new unhook".utf8), to: "unhook")
+        let layout: StorageLayout = StorageLayout(root: folder.file("Tocsin"))
+        try AtomicFile.createFolder(layout.binFolder)
+        try AtomicFile.write(Data("old hook".utf8), to: layout.hookBinary, permissions: 0o755)
+        try Installation.placeHelpers(hook: folder.file("hook"), unhook: folder.file("unhook"), layout: layout)
+        #expect(FileManager.default.contents(atPath: layout.hookBinary) == Data("new hook".utf8))
+        #expect(FileManager.default.contents(atPath: layout.unhookScript) == Data("new unhook".utf8))
+        #expect(permissions(layout.hookBinary) == 0o755 && permissions(layout.unhookScript) == 0o755)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: layout.binFolder).sorted() == ["tocsin-hook", "tocsin-unhook"])
+        #expect(throws: Installation.Failure.self) {
+            try Installation.placeHelpers(hook: folder.file("missing"), unhook: nil, layout: layout)
+        }
+        #expect(FileManager.default.contents(atPath: layout.hookBinary) == Data("new hook".utf8))
+    }
+
+    @Test("Removing the hooks keeps the other settings; invalid JSON or a leftover entry stops the uninstall")
+    func removeHooks() throws {
+        let folder: Folder = try Folder()
+        defer { folder.remove() }
+        let other: Data = try settingsFixture("other-hooks")
+        let merged: JSONValue = try registration.merged(into: JSONValue(parsing: other))
+        try folder.write(Data((merged.formatted() + "\n").utf8), to: "settings.json")
+        let file: ClaudeSettingsFile = ClaudeSettingsFile(path: folder.file("settings.json"))
+        let change: ClaudeSettingsFile.Change = try Installation.removeHooks(file)
+        #expect(change.changed && change.backupPath != nil)
+        #expect(folder.text("settings.json") == String(decoding: other, as: UTF8.self))
+        #expect(!(try Installation.removeHooks(file)).changed)
+
+        try folder.write(try settingsFixture("invalid"), to: "invalid.json")
+        #expect(throws: Installation.Failure.self) { try Installation.removeHooks(ClaudeSettingsFile(path: folder.file("invalid.json"))) }
+        #expect(FileManager.default.contents(atPath: folder.file("invalid.json")) == (try settingsFixture("invalid")))
+
+        let leftover: String = "{\n  \"hooks\": {\n    \"Stop\": {\"command\": \"tocsin-hook hook\"}\n  }\n}\n"
+        try folder.write(Data(leftover.utf8), to: "leftover.json")
+        #expect(throws: Installation.Failure.hooksStillThere(path: folder.file("leftover.json"))) {
+            try Installation.removeHooks(ClaudeSettingsFile(path: folder.file("leftover.json")))
+        }
+    }
+
+    @Test("Removing the files takes the whole folder, or everything but the journals")
+    func removeFiles() throws {
+        let folder: Folder = try Folder()
+        defer { folder.remove() }
+        let layout: StorageLayout = StorageLayout(root: folder.file("Tocsin"))
+        func fill() throws {
+            try layout.createFolders()
+            try AtomicFile.createFolder(layout.logsFolder + "/2026-12")
+            for file in [layout.settingsFile, layout.rulesFile, layout.hookBinary, layout.logsFolder + "/2026-12/all.jsonl"] {
+                try AtomicFile.write(Data("x".utf8), to: file, permissions: 0o600)
+            }
+        }
+        try fill()
+        try Installation.removeFiles(layout, keepLogs: true)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: layout.root) == ["logs"])
+        #expect(FileManager.default.fileExists(atPath: layout.logsFolder + "/2026-12/all.jsonl"))
+        try fill()
+        try Installation.removeFiles(layout, keepLogs: false)
+        #expect(!FileManager.default.fileExists(atPath: layout.root))
+        try Installation.removeFiles(layout, keepLogs: false)
+        #expect(folder.names().isEmpty)
+    }
+}
+
 @Suite("Install: commands, tocsin-unhook and make install", .serialized)
 struct InstallCommandTests {
     @Test("tocsin-unhook gives the same file as uninstall-hooks")

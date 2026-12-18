@@ -55,7 +55,7 @@ NEW="$APPS/.Tocsin.app.new.$$"
 trap 'rm -rf "$NEW"' EXIT
 ditto --noextattr --noqtn "$APP_SOURCE" "$NEW"
 xattr -cr "$NEW"
-codesign --verify --strict "$NEW"
+codesign --verify --deep --strict "$NEW"
 if [ -e "$TARGET" ]; then
     mv "$TARGET" "$APPS/.Tocsin.app.old.$$"
 fi
