@@ -242,11 +242,11 @@ struct ScriptBudgetTests {
         #expect(result.level == .red)
     }
 
-    @Test("The defaults read as before: one import level, 100 ms, 16 MB, 200 files, 1 MB per file")
+    @Test("The defaults: two import levels, 200 ms, 16 MB, 200 files, 1 MB per file")
     func defaults() throws {
         let book: RuleBook = try RuleBook.loadDefaults(check: .full)
         #expect(book.ruleSet.scriptInspection == ScriptInspectionLimits.defaults)
-        #expect(ScriptInspectionLimits.defaults == limits(depth: 1, milliseconds: 100, bytes: 16 << 20, files: 200, fileBytes: 1 << 20))
+        #expect(ScriptInspectionLimits.defaults == limits(depth: 2, milliseconds: 200, bytes: 16 << 20, files: 200, fileBytes: 1 << 20))
         var ruleSet: RuleSet = book.ruleSet
         ruleSet.scriptInspection = nil
         #expect(try RuleBook(ruleSet).inspectionLimits == .defaults, "a rules.json without the section keeps the defaults")
@@ -268,7 +268,7 @@ struct ScriptLimitsFileTests {
         #expect(issues.contains { $0.hasPrefix("script_inspection.time_budget_ms") }, "\(issues)")
 
         let unlimited: RuleBook = try RuleBook(json: rulesJSON(#"{ "import_depth": "unlimited", "max_files": 7 }"#))
-        #expect(unlimited.inspectionLimits == limits(depth: nil, milliseconds: 100, bytes: 16 << 20, files: 7, fileBytes: 1 << 20))
+        #expect(unlimited.inspectionLimits == limits(depth: nil, milliseconds: 200, bytes: 16 << 20, files: 7, fileBytes: 1 << 20))
         for wrong in [#"{ "import_depth": "deep" }"#, #"{ "max_fils": 7 }"#] {
             #expect(throws: RuleSetError.self) { _ = try RuleBook(json: rulesJSON(wrong)) }
         }

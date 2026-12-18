@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "script_inspection": { "import_depth": 1, "time_budget_ms": 100, "total_bytes": 16777216, "max_files": 200, "max_file_bytes": 1048576 },
+  "script_inspection": { "import_depth": 2, "time_budget_ms": 200, "total_bytes": 16777216, "max_files": 200, "max_file_bytes": 1048576 },
   "simple_rules": [
     { "id": "fs.rm", "level": "red", "pattern": "rm", "description": "Deletes files" },
     { "id": "fs.rmdir", "level": "red", "pattern": "rmdir", "description": "Deletes folders" },
@@ -53,7 +53,7 @@
     { "id": "git.apply", "level": "yellow", "pattern": "git apply", "description": "Applies a patch" },
     { "id": "git.am", "level": "yellow", "pattern": "git am", "description": "Applies patches as commits" },
 
-    { "id": "config.git-global", "level": "red", "pattern": "git config --global", "description": "Changes your global Git settings" },
+    { "id": "config.git-global", "level": "red", "pattern": "git config --global", "description": "Changes the global Git settings" },
     { "id": "config.git-read", "level": "normal", "pattern": "git config --get*|--list|-l", "description": "Reads Git settings" },
 
     { "id": "net.curl", "level": "red", "pattern": "curl", "description": "Downloads or uploads data" },
@@ -203,7 +203,7 @@
     { "id": "smart.overwrite", "level": "red",
       "description": "Overwriting an existing file from the shell: >, tee without -a, a cp or mv destination, dd" },
     { "id": "smart.personal-config", "level": "red",
-      "description": "Writing to your shell, Git or SSH configuration (uses personal_config_paths)" },
+      "description": "Writing to the shell, Git or SSH configuration (uses personal_config_paths)" },
     { "id": "smart.pipe-to-shell", "level": "red",
       "description": "Running downloaded code: curl | sh, bash <(curl …), eval \"$(curl …)\"",
       "parameters": {

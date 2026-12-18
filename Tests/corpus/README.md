@@ -16,7 +16,7 @@ Language-agnostic test cases for the classifier. Each case gives a tool call, a 
 | `protection.json` | Tool protection: Claude Code's settings, hooks and Tocsin itself, locked red. |
 | `always-allow.json` | The three always-allow scopes, partial and full coverage, and the locked rule that can never be allowed. |
 | `network.json` | The localhost exception and running downloaded code. |
-| `scripts-languages.json` | Script inspection in each of the 16 languages (TypeScript through the JavaScript entry): a literal red command with its file and line, a command built at runtime (yellow), commented-out calls; inline code, heredocs, shebangs, sourced files, imports one level deep (and not two), missing scripts, and files run by a `script.*` command such as `torchrun`. |
+| `scripts-languages.json` | Script inspection in each of the 16 languages (TypeScript through the JavaScript entry): a literal red command with its file and line, a command built at runtime (yellow), commented-out calls; inline code, heredocs, shebangs, sourced files, imports two levels deep (and not three), missing scripts, and files run by a `script.*` command such as `torchrun`. |
 | `scripts-runners.json` | Notebooks (cells, `!cmd`, `%%bash`, `nbconvert` without `--execute`, broken JSON), Makefile targets with variables, overrides, `-n` and `-C`, package.json scripts with `pre` scripts and nested runs, and justfile recipes. |
 | `scripts-limits.json` | The generic reader for unknown languages (yellow "possible command"), the 1 MB cap, binaries, native file operations off by default, and always-allow on script findings. |
 

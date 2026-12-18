@@ -204,27 +204,31 @@ struct ScriptTargetTests {
 
 @Suite("Scripts: imports and nesting")
 struct ScriptImportTests {
-    @Test("Imports and sourced files are followed one level deep")
-    func oneLevel() throws {
+    @Test("Imports and sourced files are followed two levels deep by default")
+    func twoLevels() throws {
         let python: Classification = try classify("python3 main.py", scripts: [
             "main.py": "from helpers import deploy\nimport lib.tools\n",
             "helpers.py": "import os\nimport deeper\nos.system('git push')\n",
             "lib/tools.py": "import subprocess\nsubprocess.call(['rm', '-rf', 'out'])\n",
-            "deeper.py": "import os\nos.system('git reset --hard')\n",
+            "deeper.py": "import os\nimport deepest\nos.system('git reset --hard')\n",
+            "deepest.py": "import os\nos.system('git clean -fdx')\n",
         ])
         #expect(python.matches.contains { $0.culprit == "helpers.py:3 git push" }, "\(summary(python))")
         #expect(python.matches.contains { $0.culprit == "lib/tools.py:2 rm" }, "\(summary(python))")
-        #expect(!python.matched("git.reset"), "two levels down is not followed")
+        #expect(python.matched("git.reset"), "two levels down is followed")
+        #expect(!python.matched("git.clean"), "three levels down is not followed")
 
         let shell: Classification = try classify("bash run.sh", scripts: [
             "run.sh": "source ./lib.sh\npython3 job.py\n",
             "lib.sh": ". ./deep.sh\ngit push\n",
-            "deep.sh": "rm -rf build\n",
+            "deep.sh": ". ./deepest.sh\nrm -rf build\n",
+            "deepest.sh": "git clean -fdx\n",
             "job.py": "import os\nos.system('git tag v1')\n",
         ])
         #expect(shell.matches.contains { $0.culprit == "run.sh:1 ./lib.sh:2 git push" }, "\(summary(shell))")
         #expect(shell.matches.contains { $0.culprit == "run.sh:2 job.py:2 git tag v1" }, "\(summary(shell))")
-        #expect(!shell.matched("fs.rm"), "\(summary(shell))")
+        #expect(shell.matched("fs.rm"), "\(summary(shell))")
+        #expect(!shell.matched("git.clean"), "\(summary(shell))")
 
         let node: Classification = try classify("node index.js", scripts: [
             "index.js": "const run = require('./lib/run');\nimport { x } from \"./util\";\n",

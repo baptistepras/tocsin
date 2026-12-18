@@ -13,7 +13,7 @@ public struct ScriptInspectionLimits: Codable, Sendable, Equatable {
     public var maxFileBytes: Int
 
     public static let defaults: ScriptInspectionLimits = ScriptInspectionLimits(
-        importDepth: 1, timeBudgetMilliseconds: 100, totalBytes: 16 << 20, maxFiles: 200, maxFileBytes: 1 << 20)
+        importDepth: 2, timeBudgetMilliseconds: 200, totalBytes: 16 << 20, maxFiles: 200, maxFileBytes: 1 << 20)
 
     /// The word `import_depth` takes for no limit.
     public static let unlimited: String = "unlimited"
