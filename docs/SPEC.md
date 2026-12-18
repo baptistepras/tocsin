@@ -230,7 +230,7 @@ Secret paths (editable list): `~/.ssh/`, `~/.aws/`, `~/.netrc`, `~/.config/gh/`,
 When a command runs a script (python, node, bash, zsh, Rscript, ruby, perl, julia, php, lua, etc., `./file`, `python -c`, `node -e`, and the runners listed in 5.10), the hook reads the script and extracts the commands it executes.
 
 - **Limits:** at most 1 MB per file. Local imports and sourced files are followed one level deep. Above the size cap the file is skipped with the note "too large, not analyzed".
-- **(amended 2026-12-16) Limits are settings,** in the `script_inspection` section of `rules.json`, edited on the Rules page: the import depth (default 1, or unlimited) and four budgets per command, 0 meaning unlimited: time (100 ms), total size (16 MB), file count (200) and the size of one file (1 MB). Reading stops at the first budget reached, and the command is yellow, "not fully analyzed". Every file is read at most once per command, so import loops end.
+- **(amended 2026-12-16) Limits are settings,** in the `script_inspection` section of `rules.json`, edited on the Rules page: the import depth (default 1, or unlimited) and four budgets per command, 0 meaning unlimited: time (100 ms), total size (16 MB), file count (200) and the size of one file (1 MB). Reading stops at the first budget reached, and the command is yellow, "not fully analyzed". Every file is read at most once per command, so import loops end. **(amended 2026-12-18)** The defaults become an import depth of 2 and 200 ms, which reads any ordinary script up to the 1 MB cap ([performance.md](performance.md)).
 - **Shell scripts:** every line is classified with the main engine.
 - **Python:** `subprocess.run` / `Popen` / `call` / `check_call` / `check_output`, `os.system`, `os.popen`, `os.exec*`, `os.spawn*`.
 - **JavaScript / TypeScript:** `child_process` `exec` / `execSync` / `spawn` / `spawnSync` / `execFile`.
@@ -413,6 +413,8 @@ Create `plan.md` at the repo root:
 
 You may restructure the plan later if you learn something, but tell me when you do.
 
+**(amended 2026-12-18)** With phase 8 done, the plan moved to `docs/plan.md`.
+
 ## 16. GitHub repository (right after the plan)
 
 Prepare everything for a **public** repository, then give me the commands to run:
@@ -433,4 +435,4 @@ Prepare everything for a **public** repository, then give me the commands to run
 - Rules are heuristics and will need tuning over the first days; the "Test a command" field and the editable rules exist for that.
 - Only Claude Code's tool calls are seen, not commands I type in my own terminals.
 - **(amended)** Stop process finds what still runs below Claude Code. A process the command detached from its shell (`nohup x &`, `setsid`, a daemon) is no longer below Claude Code once the shell ends, so it is not found: "Already finished".
-- Script inspection (5.9 to 5.11) is static analysis only. It sees literal commands; commands built at runtime, obfuscated code, code beyond the import depth or past a budget (one level and 1 MB by default, see 5.9), compiled binaries and native file operations (unless their rule is enabled) are not fully analyzed.
+- Script inspection (5.9 to 5.11) is static analysis only. It sees literal commands; commands built at runtime, obfuscated code, code beyond the import depth or past a budget (two levels, 200 ms and 1 MB by default, see 5.9), compiled binaries and native file operations (unless their rule is enabled) are not fully analyzed.

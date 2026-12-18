@@ -1,6 +1,6 @@
 # Tocsin: build plan
 
-The design reference is [docs/SPEC.md](docs/SPEC.md). This plan says in which order it gets built and how each step is checked. Section numbers like "SPEC 5.4" point into that file.
+The design reference is [docs/SPEC.md](SPEC.md). This plan says in which order it gets built and how each step is checked. Section numbers like "SPEC 5.4" point into that file.
 
 ## Environment and decisions
 
@@ -27,7 +27,7 @@ The design reference is [docs/SPEC.md](docs/SPEC.md). This plan says in which or
 
 ### What the current hooks documentation changes (code.claude.com/docs/en/hooks, read on 2026-12-08)
 
-Step 1.2 then checked all of this against real sessions. The verified facts are in [docs/hook-behavior.md](docs/hook-behavior.md), and the points below are updated accordingly.
+Step 1.2 then checked all of this against real sessions. The verified facts are in [docs/hook-behavior.md](hook-behavior.md), and the points below are updated accordingly.
 
 - **Exec form.** Hooks are registered with `command` set to the absolute binary path and `"args": ["hook"]`, which runs the binary with no shell. The path contains a space (`Application Support`), and exec form avoids quoting problems.
 - **`onFailure: "block"`** (Claude Code 2.1.295+) goes on the PreToolUse entries. Without it, a crashed or timed-out hook lets the tool call through. With it, a crash or timeout blocks the call. The hook still answers `ask` itself for every error it can catch (SPEC 3.1); `onFailure` is only the safety net for a crash.
@@ -100,7 +100,7 @@ scripts/                   helper scripts (data embedding, hook probe, unhook, i
 
 ### 1.2 Probe real hook payloads and `ask` behavior
 
-**Status:** done. Findings in [docs/hook-behavior.md](docs/hook-behavior.md). Two checks are deferred: a hook waiting more than 600 s (step 5.1), and the shape of a `background_tasks` entry in `Stop` (it will appear in the real logs).
+**Status:** done. Findings in [docs/hook-behavior.md](hook-behavior.md). Two checks are deferred: a hook waiting more than 600 s (step 5.1), and the shape of a `background_tasks` entry in `Stop` (it will appear in the real logs).
 
 - **Goal:** replace assumptions with facts before the engine depends on them.
 - **How:** `tocsin-hook --capture <dir>` writes each raw stdin payload to a file and answers according to a `PROBE_*` marker in the Bash command (`allow`, `ask`, `deny`, crash, exit 1, sleep). It is registered **only in a throwaway test project's** `.claude/settings.local.json`, never in your user settings. You run a short scripted session in that project in each permission mode (`default`, `acceptEdits`, `plan`, `auto`, `bypassPermissions`, `dontAsk`). `scripts/hook-probe.sh` sets it up, so the probe can be repeated after a Claude Code update.
@@ -387,7 +387,7 @@ scripts/                   helper scripts (data embedding, hook probe, unhook, i
 - **Goal:** SPEC 13: idle CPU about 0 %, RAM under 60 MB, hook under 30 ms for non-red events, script inspection under 10 ms for typical scripts.
 - **Files:** `docs/performance.md` with the measurements.
 - **Verify:** the numbers in `docs/performance.md`, which you can reproduce with the commands given there.
-- **Status:** done, measured on 2026-12-18 on an idle Apple M5 (`docs/performance.md`). At rest: 0.22 s of CPU in 5 minutes (0.07 %), 41 to 44 MB, and no timer (sockets, file events, wake notifications, and timers only while a banner shows). The hook: 7 to 17 ms at p95 for every non-red event (35 to 53 ms under heavy load in 7.4). Typical scripts: 0.2 to 4 ms. The analysis of the calls found in a file now looks at the clock every 64 calls, so a 1 MB file of calls stops at 103 ms rather than 161 ms (tested); a shell script is still parsed whole, about 20 ms per MB over the budget. Ordinary Python reads at about 5 MB per second, so the 100 ms default reads scripts up to about 500 KB in full.
+- **Status:** done, measured on 2026-12-18 on an idle Apple M5 (`docs/performance.md`). At rest: 0.22 s of CPU in 5 minutes (0.07 %), 41 to 44 MB, and no timer (sockets, file events, wake notifications, and timers only while a banner shows). The hook: 7 to 17 ms at p95 for every non-red event (35 to 53 ms under heavy load in 7.4). Typical scripts: 0.2 to 4 ms. The analysis of the calls found in a file now looks at the clock every 64 calls, so a 1 MB file of calls stops at 103 ms rather than 161 ms (tested); a shell script is still parsed whole, about 20 ms per MB over the budget. Ordinary Python reads at about 5 MB per second, so 100 ms read scripts up to about 500 KB (14,000 lines) in full; the defaults became 200 ms, which reads any ordinary script up to the 1 MB cap, and an import depth of 2 (decided 2026-12-18).
 
 ### 8.5 Documentation and first release
 
@@ -398,11 +398,13 @@ scripts/                   helper scripts (data embedding, hook probe, unhook, i
 - **A clean final state (decided 2026-12-16):** default settings and rules in `Data/`, no journal, allowlist or personal file in the repository, fixtures anonymized, no dead code, no stray debug output, comments and docs current. Keep the root short: move what can go into `docs/`, `scripts/` or `Resources/` (for example `plan.md` into `docs/`, once it is no longer the working plan), and check `.gitignore` covers `build/` and `.build/`.
 - **Known small issue to fix:** on a case-insensitive disk, a culprit in a Makefile reads `makefile:23`, since `makefile` is looked for before `Makefile` (as make does) and finds it. Show the file's real name.
 - **Verify:** follow the README install section on a clean clone, then the uninstall section. Give the agent guide to a fresh agent with a small change to make (a new rule, a new setting) and check it needs nothing else. List the root and the tracked files (`git ls-files`) and check nothing is personal, generated or out of place.
+- **Status:** done on 2026-12-18. The defaults became an import depth of 2 and a 200 ms budget (after 8.4). Every interface text was reread in both languages and made impersonal (no "you", "tu" or "vous", infinitives rather than French imperatives); the Compression row reads "Compress journals older than"; counts that can be 1 have a `.one` form (`Localizer.tr(_:count:)`, checked by the strings test); dates in banners, the Running page and Always allowed follow the chosen language, not the system's. A found Makefile shows the name its folder lists (`Makefile:23`, not `makefile:23`), tested on a case-insensitive virtual disk. READMEs rewritten in step: screenshots (`docs/images/`, drawn by the snapshot options, which gained `--en`), requirements, install and uninstall, every option with its default, the emergency exit, privacy and performance, limits, and the agent guide. `docs/AGENTS.md` is the guide for coding agents (architecture, commands, conventions, invariants, recipes for a rule, a setting, a language and a script language, the license rule), with `AGENTS.md` and `CLAUDE.md` at the root pointing to it. The plan moved to `docs/plan.md`. `docs/manual-tests.md` gained the emergency exit drill, the clean-clone install and the interface texts. Version 0.1.0. The tracked files hold no personal path (homes are `/Users/user`), and the files to commit, copied to a folder outside the repository, build and pass every test there.
 
 ## Push points
 
 - After 0.1: first push (repository creation).
 - At the end of each phase: one push. Inside a phase, commits stay local unless a step is large.
+- End of phase 8: the `v0.1.0` tag, pushed with the branch.
 
 ## Future work
 
@@ -412,6 +414,6 @@ scripts/                   helper scripts (data embedding, hook probe, unhook, i
 - Notarized builds, if a paid developer account ever becomes worth it.
 - Watching commands typed by hand in your own terminals (a zsh `preexec` hook), as an opt-in.
 - Cover other agents that support hooks (for example Codex or Gemini CLI) with the same core.
-- Deeper script analysis: following imports more than one level deep, constant propagation for simple variables.
+- Deeper script analysis: constant propagation for simple variables, and package imports that resolve outside the project.
 - Statistics view (commands per project, most frequent rules) to help tune the rules.
 - Import and export of rules and allowlists, to share rule sets.

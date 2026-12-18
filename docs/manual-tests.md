@@ -11,7 +11,7 @@ Default settings: yellow and orange banners stay 5 s, red ones block for 120 s, 
 3. **Focus.** While a banner shows, type in the terminal: the typing stays there. Clicking the banner's buttons does not move the keyboard focus either.
 4. **Red, Allow.** Ask Claude to run `git push --dry-run`. A red banner shows `git push` highlighted and counts down from 2:00. The command waits. Click Allow: it runs, and the banner goes.
 5. **Red, Deny.** Same, then Deny: Claude reports that it was denied by the user in Tocsin.
-6. **Red, ×.** Same, then ×: the terminal asks at once ("the Tocsin app could not ask you: its banner was closed").
+6. **Red, ×.** Same, then ×: the terminal asks at once ("the Tocsin app could not ask for a decision: its banner was closed").
 7. **Red, timeout.** Set `"red_timeout_seconds": 15` in `~/Library/Application Support/Tocsin/settings.json`, then ask for `git push --dry-run` and do not answer. After 15 s, the banner turns grey ("Answer in the terminal") and the terminal asks. The grey banner goes 5 s later and the badge counts it. Put the setting back.
 8. **Interrupted.** Ask for `git push --dry-run`, then press Esc in Claude Code while the banner counts down: it turns grey, "No longer waiting".
 9. **Parallel red calls.** Ask Claude to run `git push --dry-run` and `git fetch --dry-run` in parallel, as two tool calls. Two red banners appear, each with its own countdown. Allow one and deny the other: each call gets its own answer.
@@ -161,3 +161,27 @@ Run the commands of 3 to 5 in a normal terminal: while the binary is missing or 
 6. Hand-edit `settings.json` to `"retention": {"value": 1, "unit": "months"}, "compress": true, "compress_after": {"value": 4, "unit": "weeks"}` and relaunch: the Logs page says compression is off, and nothing new is compressed.
 7. Ask Claude Code for `git push --dry-run` and allow it: in today's `red.jsonl`, the decision and post lines hold no command, only `ref`, `tool_use_id` and their own fields; the History shows the call whole.
 8. Put the Mac to sleep and wake it: a pass runs (with compression after 1 hour, yesterday's journals become `.gz` on wake). No timer: Tocsin stays at 0 % CPU at rest.
+
+## Emergency exit drill (plan step 8.5)
+
+Run every command here in a normal terminal, not in Claude Code: while the hook is missing, Claude Code blocks every command.
+
+1. Quit Tocsin, so that it cannot repair anything. Rename the binary: `mv ~/Library/Application\ Support/Tocsin/bin/tocsin-hook{,.off}`. Ask Claude Code to run `echo hi`: it is blocked, with a `posix_spawn` error.
+2. Run `"$HOME/Library/Application Support/Tocsin/bin/tocsin-unhook"`: it lists the entries it removed and the backup's name. In the same Claude Code session, with no restart, `echo hi` runs.
+3. Put the binary back (`mv ~/Library/Application\ Support/Tocsin/bin/tocsin-hook{.off,}`) and run `"$HOME/Library/Application Support/Tocsin/bin/tocsin-hook" install-hooks`: Claude Code's `git push --dry-run` is red again once Tocsin is open.
+4. Run `"$HOME/Library/Application Support/Tocsin/bin/tocsin-hook" uninstall-hooks`: the same as 2, with the binary present. Then `install-hooks` again.
+5. Break the settings file on purpose in a copy: `cp ~/.claude/settings.json /tmp/s.json && printf '{' >> /tmp/s.json`, then `sh scripts/tocsin-unhook /tmp/s.json` from the repository: it refuses, and `/tmp/s.json` is unchanged. Delete `/tmp/s.json`.
+6. By hand: add `"disableAllHooks": true` at the top level of `~/.claude/settings.json`: the next `git push --dry-run` runs with no banner and no line in the History page. Remove the line: the banners come back.
+
+## Install from a clean clone (plan step 8.5)
+
+1. `make uninstall`, then clone the repository into a new folder and follow the README's Install section word for word: `make install` ends without error and prints the change to `~/.claude/settings.json`.
+2. Open `~/Applications/Tocsin.app`: the welcome screen, then the checks of the onboarding section above.
+3. In Claude Code, `git push --dry-run` gives a red banner; `ls` gives nothing on screen and a line in the History page.
+4. Follow the README's Uninstall section: everything it lists is gone. `make install` from the usual clone to keep using Tocsin.
+
+## Interface texts (plan step 8.5)
+
+1. In English, then in French (General > Language), visit every page, open the welcome screen (delete `settings.json` first), and read each text: none addresses the reader ("you", "tu", "vous"), each makes sense, and dates and times follow the chosen language.
+2. Logs: with one day of journals, the usage says "1 day", not "1 days". Banners: at most 1 banner reads "At most 1 banner at once".
+3. Logs > Compression: the row reads "Compress journals older than".

@@ -50,7 +50,7 @@ The first run of a freshly built binary takes about 250 ms, while macOS checks a
 | `jupyter execute analysis.ipynb` | 1.8 ms | normal |
 | `just deploy` | 1.7 ms | normal |
 
-Files near the 1 MB cap, with the default 100 ms budget, and read whole with no budget:
+Files near the 1 MB cap, with the 100 ms budget used for these measurements (the default is now 200 ms), and read whole with no budget:
 
 | Stress file | With the budget | Read whole |
 | --- | --- | --- |
@@ -59,7 +59,7 @@ Files near the 1 MB cap, with the default 100 ms budget, and read whole with no 
 | `long.sh` (18,000 pipelines) | 122 ms, yellow | 734 ms |
 | `strings.xyz` (unknown language) | 104 ms, yellow | 419 ms |
 
-Ordinary Python (the `train.py` above, repeated) reads at about 5 MB per second: 18 ms for 100 KB, 93 ms for 500 KB, 132 ms for 700 KB and 174 ms for 900 KB. So the 100 ms budget reads scripts up to about 500 KB in full; a larger one is yellow, "not fully analyzed". `script_inspection.time_budget_ms` in the rules changes the budget.
+Ordinary Python (the `train.py` above, repeated) reads at about 5 MB per second: 18 ms for 100 KB, 93 ms for 500 KB, 132 ms for 700 KB and 174 ms for 900 KB. So 100 ms read scripts up to about 500 KB (about 14,000 lines) in full, and the default became 200 ms after this audit, which reads any ordinary script up to the 1 MB cap; past the budget the command is yellow, "not fully analyzed". `script_inspection.time_budget_ms` in the rules changes the budget.
 
 `calls.py` first stopped at 161 ms: the analysis of the calls found in a file did not look at the clock. It now does every 64 calls. A shell script is still parsed whole before the clock is read, which costs about 20 ms per MB.
 

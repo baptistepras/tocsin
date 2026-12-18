@@ -4,8 +4,9 @@ Thanks for your interest. Bug reports, rule suggestions, new test cases and pull
 
 ## Before you start
 
-- Read [docs/SPEC.md](docs/SPEC.md), the design reference, and [plan.md](plan.md).
+- Read [docs/SPEC.md](docs/SPEC.md), the design reference, and [docs/plan.md](docs/plan.md).
 - For anything larger than a small fix, open an issue first so we can agree on the approach.
+- Working with an AI coding agent? Give it [docs/AGENTS.md](docs/AGENTS.md): the architecture, the invariants and the recipes, in one document.
 - Rule changes are the most useful contributions. A rule change must come with test cases in `Tests/corpus/`. The rules file format is described in [docs/rules-format.md](docs/rules-format.md).
 
 ## Building and testing
@@ -15,11 +16,12 @@ Requirements: macOS 14 or later and the Xcode Command Line Tools. Xcode is not n
 ```sh
 make build   # build everything
 make test    # unit tests and the JSON test corpus
-make bench   # time script inspection in a release build (needs python3)
+make bench   # time script inspection and the hook in a release build (needs python3)
 make app     # assemble build/Tocsin.app (ad hoc signed)
 make icon    # draw Resources/AppIcon.icns again (needs python3)
-swift build --product Tocsin && .build/debug/Tocsin --snapshot-banners /tmp/banners.png [--dark]
-             # draw sample banners into an image, to work on their look (debug builds only)
+swift build --product Tocsin && .build/debug/Tocsin --snapshot-banners /tmp/banners.png [--en|--fr] [--dark]
+             # draw sample banners into an image, to work on their look (debug builds only);
+             # --snapshot-main and --snapshot-onboarding draw the main window and the welcome screen
 ```
 
 Tests use Swift Testing. In test files, write `@testable import TocsinTestSupport` instead of `import Foundation`. With the Command Line Tools alone, a direct `import Foundation` next to `import Testing` fails to compile, because the CLT do not ship the `_Testing_Foundation` module (see `Tests/TocsinTestSupport/TestSupport.swift`).

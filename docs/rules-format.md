@@ -207,13 +207,13 @@ The pattern of a search is never taken for a path: `grep id_rsa notes.txt` does 
 How much of the scripts behind a command is read ([script inspection](script-inspection.md)). The section, and each of its keys, is optional: what is missing keeps its default. Every budget counts per command, and 0 means unlimited. Reading stops at the first budget reached, and the command is then yellow `smart.script-not-analyzed`, "not fully analyzed", never silently normal.
 
 ```json
-"script_inspection": { "import_depth": 1, "time_budget_ms": 100, "total_bytes": 16777216, "max_files": 200, "max_file_bytes": 1048576 }
+"script_inspection": { "import_depth": 2, "time_budget_ms": 200, "total_bytes": 16777216, "max_files": 200, "max_file_bytes": 1048576 }
 ```
 
 | Key | Default | Meaning |
 | --- | --- | --- |
-| `import_depth` | 1 | Levels of imports, sourced files and scripts run by scripts followed past the first script: 0 reads the script alone. A number, or `"unlimited"`. |
-| `time_budget_ms` | 100 | Time spent reading, checked between files and every 4096 tokens inside one. |
+| `import_depth` | 2 | Levels of imports, sourced files and scripts run by scripts followed past the first script: 0 reads the script alone. A number, or `"unlimited"`. |
+| `time_budget_ms` | 200 | Time spent reading, checked between files and every 4096 tokens inside one. |
 | `total_bytes` | 16777216 | Bytes read across all files (16 MB). |
 | `max_files` | 200 | Files read, imports and task files included. |
 | `max_file_bytes` | 1048576 | A larger file is not read: yellow, "too large, not analyzed" (1 MB). With 0, a file is loaded whole, whatever its size. |
