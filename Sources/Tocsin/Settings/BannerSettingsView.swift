@@ -35,7 +35,7 @@ struct BannerSettingsView: View {
                     get: { model.settings.banners.maxVisible },
                     set: { count in model.update { $0.banners.maxVisible = count.clamped(to: BannerSettings.maxVisibleRange) } }
                 ), in: BannerSettingsView.maxVisibleRange) {
-                    Text(localizer.tr("banners.max-visible", banners.maxVisible))
+                    Text(localizer.tr("banners.max-visible", count: banners.maxVisible, banners.maxVisible))
                 }
                 Text(localizer.tr("banners.max-visible.hint")).font(.callout).foregroundStyle(.secondary)
             }

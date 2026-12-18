@@ -55,7 +55,7 @@ struct StopResult: View {
     }
 
     private func label(_ process: ProcessSnapshot) -> String {
-        let started: String = process.started?.formatted(date: .omitted, time: .standard) ?? "?"
+        let started: String = process.started?.formatted(Date.FormatStyle(date: .omitted, time: .standard, locale: localizer.locale)) ?? "?"
         return localizer.tr("process.item", process.pid, started)
     }
 }

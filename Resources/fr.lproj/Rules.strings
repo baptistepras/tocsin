@@ -48,7 +48,7 @@
 "git.submodule-update" = "Met à jour les sous-modules";
 "git.apply" = "Applique un patch";
 "git.am" = "Applique des patchs sous forme de commits";
-"config.git-global" = "Modifie tes réglages Git globaux";
+"config.git-global" = "Modifie les réglages Git globaux";
 "config.git-read" = "Lit les réglages Git";
 "net.curl" = "Télécharge ou envoie des données";
 "net.wget" = "Télécharge des données";
@@ -183,7 +183,7 @@
 "smart.tool-protection" = "Écrire, déplacer ou supprimer les réglages et les hooks de Claude Code, ou Tocsin lui-même (utilise protected_paths)";
 "smart.outside-project" = "Écrire, déplacer ou supprimer hors de la racine du projet, sauf dans les chemins sûrs";
 "smart.overwrite" = "Écraser un fichier existant depuis le shell : >, tee sans -a, la destination d'un cp ou d'un mv, dd";
-"smart.personal-config" = "Écrire dans ta configuration du shell, de Git ou de SSH (utilise personal_config_paths)";
+"smart.personal-config" = "Écrire dans la configuration du shell, de Git ou de SSH (utilise personal_config_paths)";
 "smart.pipe-to-shell" = "Exécuter du code téléchargé : curl | sh, bash <(curl …), eval \"$(curl …)\"";
 "smart.secret-read" = "Lire un secret explicitement : un argument ou une redirection vers un chemin secret, ou l'outil Read sur l'un d'eux";
 "smart.secret-search" = "Une recherche ou un listage récursif dont la racine contient un chemin secret (« peut lire des secrets »)";

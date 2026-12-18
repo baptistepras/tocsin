@@ -3,7 +3,7 @@ import AppKit
 import SwiftUI
 import TocsinCore
 
-/// `Tocsin --snapshot-banners <file.png> [--dark] [--fr]`, in a debug build: draws sample banners and the desktop icon
+/// `Tocsin --snapshot-banners <file.png> [--dark] [--en|--fr]`, in a debug build: draws sample banners and the desktop icon
 /// with unseen alerts into an image without opening anything on screen, to work on their look.
 @MainActor
 enum BannerSnapshot {
@@ -15,6 +15,7 @@ enum BannerSnapshot {
         defer { try? FileManager.default.removeItem(atPath: root) }
         let model: AppModel = AppModel(layout: StorageLayout(root: root))
         if arguments.contains("--fr") { model.update { $0.language = .french } }
+        if arguments.contains("--en") { model.update { $0.language = .english } }
         let center: BannerCenter = BannerCenter(model: model, isPreview: true)
         var push: JournalEntry = sample("git push origin main", level: .red, rule: ("git.push", "git push"), description: "Push the fix")
         push.transcriptPath = "/x.jsonl"

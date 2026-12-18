@@ -28,7 +28,7 @@
 /* Settings */
 "settings.language" = "Language";
 "settings.dock-icon" = "Show in the Dock";
-"settings.dock-icon.hint" = "To bring this window back, open Tocsin again from your Applications folder.";
+"settings.dock-icon.hint" = "Opening Tocsin again from the Applications folder brings this window back.";
 "settings.problem" = "settings.json could not be used: %@";
 
 /* Recent calls */
@@ -46,7 +46,7 @@
 "banner.details" = "Details";
 "banner.less" = "Less";
 "banner.close" = "Close";
-"banner.terminal" = "Answer in the terminal";
+"banner.terminal" = "Answer awaited in the terminal";
 "banner.gone" = "No longer waiting";
 "banner.pending" = "+%d pending";
 "banner.always" = "Always allow…";
@@ -100,7 +100,7 @@
 /* Protections off */
 "settings.protections-off" = "Protections off";
 "settings.protections-off.hint" = "Red calls no longer block: they show a banner like a yellow one and are logged as before. Tool protection still blocks.";
-"settings.protections-off.warning" = "Protections are off: red calls run without asking you.";
+"settings.protections-off.warning" = "Protections are off: red calls run without confirmation.";
 "banner.not-blocked" = "Not blocked";
 "decision.not-blocked" = "Not blocked";
 "main.running" = "Running (%d)";
@@ -109,13 +109,13 @@
 /* Desktop and menu bar */
 "settings.desktop-icon" = "Show on the desktop";
 "settings.menu-bar-icon" = "Show in the menu bar";
-"desktop.help" = "Click to open Tocsin. Drag to move it.";
+"desktop.help" = "Click to open Tocsin, drag to move it.";
 "menu-bar.open" = "Open Tocsin";
 
 /* Tool protection warning */
-"allow.warning.tool-protection" = "Warning: this command can change Claude Code's settings or hooks, or Tocsin itself. Allowing it can switch Tocsin off without you seeing it: nothing would be watched or blocked any more.";
-"allow.warning.stops-tocsin" = "Warning: this command can stop Tocsin. Until you open it again, no banner shows and nothing is blocked: commands only go through Claude Code's own permissions.";
-"allow.warning.permanent" = "Warning: this command can make lasting changes to your Mac or its disks: erasing or formatting, deleting your home folder, turning off a macOS protection, resetting permissions, firmware or keychain. It may not be possible to undo.";
+"allow.warning.tool-protection" = "Warning: this command can change Claude Code's settings or hooks, or Tocsin itself. Allowing it can switch Tocsin off with no visible sign: nothing would be watched or blocked any more.";
+"allow.warning.stops-tocsin" = "Warning: this command can stop Tocsin. Until Tocsin is opened again, no banner shows and nothing is blocked: commands only go through Claude Code's own permissions.";
+"allow.warning.permanent" = "Warning: this command can make lasting changes to the Mac or its disks: erasing or formatting, deleting the home folder, turning off a macOS protection, resetting permissions, firmware or keychain. It may not be possible to undo.";
 "allow.warning.persistence" = "Warning: this command can set up something that runs on its own, at login or on a schedule, outside Claude Code. Tocsin does not watch what it will run.";
 "banner.allow-anyway" = "Allow anyway";
 
@@ -173,19 +173,19 @@
 /* Rules editor (plan 7.3) */
 "main.rules" = "Rules";
 "rules.source.defaults" = "Tocsin's default rules. Changes are saved to rules.json, which the hook reads on its next call.";
-"rules.source.file" = "Your rules, from rules.json. The hook reads them on each call.";
+"rules.source.file" = "Custom rules, from rules.json. The hook reads them on each call.";
 "rules.reset" = "Reset to defaults…";
 "rules.reset.confirm" = "Reset the rules to Tocsin's defaults?";
-"rules.reset.message" = "rules.json is deleted: your rule changes, added rules and paths are lost. Always allowed entries are kept.";
+"rules.reset.message" = "rules.json is deleted: rule changes, added rules and paths are lost. Always allowed entries are kept.";
 "rules.reset.action" = "Reset to defaults";
-"rules.file-issue" = "rules.json cannot be used, so the hook applies the default rules: %@. Fix the file by hand, or reset to defaults.";
+"rules.file-issue" = "rules.json cannot be used, so the hook applies the default rules: %@. The file can be fixed by hand, or the rules reset to defaults.";
 "rules.save-failed" = "Could not save: %@";
 "rules.unsaved" = "Unsaved changes: the hook still uses the saved rules.";
 "rules.issues" = "These rules cannot be saved:";
 "rules.discard" = "Discard changes";
 "rules.save" = "Save";
 "rules.simple" = "Simple rules";
-"rules.simple.hint" = "Drag a rule to another column to change its level, or click it for details. Normal rules are exceptions: when one matches a command, the other simple rules no longer apply to it (pmset -g stays normal although pmset is red).";
+"rules.simple.hint" = "A rule dragged to another column changes level, and a click shows its details. Normal rules are exceptions: when one matches a command, the other simple rules no longer apply to it (pmset -g stays normal although pmset is red).";
 "rules.search" = "Filter rules";
 "rules.locked" = "Built into Tocsin, locked";
 "rules.locked.hint" = "Built into Tocsin: always red, never always allowed, and still blocking with protections off. Allowing a call asks for a confirmation first.";
@@ -228,7 +228,7 @@
 "rules.test.script.path" = "File";
 "rules.test.no-rule" = "No rule matches.";
 "rules.test.allowed" = "Always allowed, so orange";
-"rules.test.invalid" = "Fix the problems shown at the bottom before testing.";
+"rules.test.invalid" = "The problems shown at the bottom must be fixed before testing.";
 
 "app.settings" = "Settings…";
 "main.banners" = "Banners";
@@ -240,14 +240,14 @@
 "rules.scripts.depth.hint" = "Levels of imports, sourced files and scripts run by scripts followed past the first script. Each file is read once per command, so import loops end.";
 "rules.scripts.unlimited" = "Unlimited";
 "rules.scripts.time" = "Time budget";
-"rules.scripts.time.hint" = "Typical scripts take under 10 ms. Reading 1 MB of Python takes about 120 ms, so 100 ms reads about 800 KB.";
+"rules.scripts.time.hint" = "Typical scripts take under 10 ms. Ordinary Python reads at about 5 MB per second, so 200 ms reads about 1 MB.";
 "rules.scripts.time.warning" = "No time limit: a command may wait as long as reading takes.";
 "rules.scripts.total" = "Total size";
 "rules.scripts.total.hint" = "Bytes read across all the files of one command. 16 MB of Python takes about 3 s to read.";
 "rules.scripts.files" = "Files";
 "rules.scripts.files.hint" = "Files read for one command, imports and task files included.";
 "rules.scripts.file-size" = "Largest file";
-"rules.scripts.file-size.hint" = "A larger file is skipped: yellow, \"too large, not analyzed\". 1 MB is about 25,000 lines of Python.";
+"rules.scripts.file-size.hint" = "A larger file is skipped: yellow, \"too large, not analyzed\". 1 MB is about 28,000 lines of Python.";
 "rules.scripts.file-size.warning" = "No size limit: a huge file is loaded whole into memory.";
 "rules.scripts.defaults" = "Default budgets";
 "rules.scripts.ms" = "ms";
@@ -257,9 +257,9 @@
 "banners.yellow" = "Yellow banners";
 "banners.orange" = "Orange banners";
 "banners.seconds" = "s";
-"banners.durations.hint" = "0 keeps the banner until you close it. The time only runs while the banner is visible and not under the pointer.";
+"banners.durations.hint" = "0 keeps the banner until it is closed. The time only runs while the banner is visible and not under the pointer.";
 "banners.red-timeout" = "Red blocking timeout";
-"banners.red-timeout.hint" = "How long a red call waits for your answer before the terminal asks instead. 0 waits as long as Claude Code allows (24 hours).";
+"banners.red-timeout.hint" = "How long a red call waits for an answer before the terminal asks instead. 0 waits as long as Claude Code allows (24 hours).";
 "banners.sound" = "Play a sound for red banners";
 "banners.sound.play" = "Play";
 "banners.stack" = "Stack";
@@ -275,11 +275,11 @@
 "banners.position.bottom-right" = "Bottom right";
 "banners.position.custom" = "Placed by hand";
 "banners.place" = "Place…";
-"banners.place.about" = "Or put a sample banner exactly where you want them.";
-"banners.place.hint" = "Drag the sample banner where banners should appear, on any screen.";
+"banners.place.about" = "Or place a sample banner at the exact spot where banners should appear.";
+"banners.place.hint" = "The sample banner can be dragged anywhere, on any screen: banners will appear there.";
 "banners.place.cancel" = "Cancel";
 "banners.place.done" = "Done";
-"banners.place.drag" = "Drag me";
+"banners.place.drag" = "Drag to place";
 "banners.screen" = "Screen";
 "banners.screen.main" = "Main screen";
 "banners.screen.absent" = "%@ (not connected)";
@@ -305,21 +305,21 @@
 "logs.export.done" = "Saved %@.";
 "logs.export.failed" = "The export failed (ditto ended with %d).";
 "onboarding.welcome" = "Welcome to Tocsin";
-"onboarding.language" = "Choose the language of Tocsin. You can change it later on the General page.";
+"onboarding.language" = "The language of the interface. It can be changed later on the General page.";
 "onboarding.about.title" = "What Tocsin does";
-"onboarding.about.intro" = "Tocsin watches the commands Claude Code runs on your Mac, and warns you before the ones that could do lasting harm.";
-"onboarding.about.red" = "Can harm your Mac or your projects for good: deletions, git push, installs, reading secrets. Claude Code waits for your answer.";
-"onboarding.about.orange" = "A red command you chose to always allow. A short banner, nothing waits.";
+"onboarding.about.intro" = "Tocsin watches the commands Claude Code runs on this Mac, and warns before the ones that could do lasting harm.";
+"onboarding.about.red" = "Can harm the Mac or its projects for good: deletions, git push, installs, reading secrets. Claude Code waits for an answer.";
+"onboarding.about.orange" = "A red command marked as always allowed. A short banner, nothing waits.";
 "onboarding.about.yellow" = "Worth knowing: scripts Tocsin cannot read, background jobs, killing processes. A short banner.";
 "onboarding.about.normal" = "Everything else runs as usual and is only written to the journal.";
 "onboarding.about.private" = "Everything stays on this Mac: the journals are in Application Support, and Tocsin never uses the network.";
 "onboarding.hooks.title" = "Connect Claude Code";
-"onboarding.hooks.text" = "Tocsin adds its hooks to %@, so it sees every project in every terminal. The file is backed up first, and your other settings are not touched.";
-"onboarding.hooks.exit" = "If Claude Code ever blocks every command, run this in a terminal: %@";
+"onboarding.hooks.text" = "Tocsin adds its hooks to %@, so it sees every project in every terminal. The file is backed up first, and the other settings are not touched.";
+"onboarding.hooks.exit" = "If Claude Code ever blocks every command, this command in a terminal removes the hooks: %@";
 "onboarding.login.title" = "Open at login";
 "onboarding.login.text" = "Banners only show while Tocsin runs. Opened at login, it starts quietly, without its window, and is ready for the first command.";
 "onboarding.login.toggle" = "Open Tocsin at login";
-"onboarding.login.later" = "You can change this, the banners and the rules at any time in the main window.";
+"onboarding.login.later" = "This choice, the banners and the rules can be changed at any time in the main window.";
 "onboarding.back" = "Back";
 "onboarding.continue" = "Continue";
 "onboarding.finish" = "Start";
@@ -327,16 +327,16 @@
 "hooks.outdated" = "Tocsin's hooks are there, but not as this version installs them.";
 "hooks.missing" = "The hooks are not installed: Tocsin sees nothing until they are.";
 "hooks.unreadable" = "Claude Code's settings cannot be read: %@";
-"hooks.binary-missing" = "The hooks point to a hook binary that is missing: every Bash command is blocked. Repair it, or remove the hooks.";
+"hooks.binary-missing" = "The hooks point to a hook binary that is missing: every Bash command is blocked until the hooks are repaired or removed.";
 "hooks.install" = "Install the hooks";
 "hooks.repair" = "Repair";
-"hooks.no-binary" = "This copy of the app does not carry the hook. Run make install from the repository.";
+"hooks.no-binary" = "This copy of the app does not carry the hook. Running make install from the repository fixes this.";
 "hooks.done" = "Done.";
 "hooks.done.backup" = "Done. The previous file is saved as %@.";
 "hooks.failed" = "The hooks were not installed: %@";
 "settings.login" = "Open at login";
 "settings.login.unavailable" = "Only the installed app can open at login.";
-"settings.login.approval" = "macOS waits for your approval in System Settings > General > Login Items.";
+"settings.login.approval" = "macOS waits for an approval in System Settings > General > Login Items.";
 "settings.login.open" = "Open Login Items…";
 "settings.login.problem" = "Opening at login could not be changed: %@";
 "settings.hooks" = "Claude Code";
@@ -362,9 +362,9 @@
 "logs.compression" = "Compression";
 "logs.compress" = "Compress older journals";
 "logs.compress.hint" = "A past day's journals become gzip files, about ten times smaller. The history reads them as before.";
-"logs.compress.after" = "Compress days older than";
-"logs.compress.off" = "Compression is off: compressing after %@ does not surely come before deleting after %@.";
-"logs.compress.refused" = "Not changed: compression must come before deletion, and %@ is not surely shorter than %@ (a month counts as 28 to 31 days).";
+"logs.compress.after" = "Compress journals older than";
+"logs.compress.off" = "Compression is off: a delay of %@ is not always shorter than the retention of %@ (a month counts as 28 to 31 days).";
+"logs.compress.refused" = "Not changed: compression must come before deletion, and a delay of %@ is not always shorter than a retention of %@ (a month counts as 28 to 31 days).";
 "logs.unit.hour" = "hour";
 "logs.unit.hours" = "hours";
 "logs.unit.day" = "day";
@@ -373,3 +373,8 @@
 "logs.unit.weeks" = "weeks";
 "logs.unit.month" = "month";
 "logs.unit.months" = "months";
+"logs.usage.one" = "%d day of journals, %@.";
+"logs.retention.message.one" = "%d day of journals, %@, will be deleted now. This cannot be undone.";
+"history.invalid-lines.one" = "%d unreadable journal line skipped";
+"allowed.usage.one" = "Added %@, used %d time, on %@";
+"banners.max-visible.one" = "At most %d banner at once";

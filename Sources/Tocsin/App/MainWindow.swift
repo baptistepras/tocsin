@@ -147,10 +147,10 @@ private struct SidebarRow: View {
 
 #if DEBUG
 extension MainWindow {
-    /// `Tocsin --snapshot-main <file.png> [--dark] [--fr] [--allowed|--files|--rules|--banners|--logs|--general] [--height N]`,
-    /// in a debug build:
+    /// `Tocsin --snapshot-main <file.png> [--dark] [--en|--fr] [--allowed|--files|--rules|--banners|--logs|--general] [--hooks]
+    /// [--height N]`, in a debug build:
     /// draws the main window with sample calls (the history, else the page asked for) into an image, without opening
-    /// anything on screen. The rules page moves git push to yellow and tests it.
+    /// anything on screen. The rules page moves git push to yellow and tests it; `--hooks` checks the real hooks.
     static func snapshot(arguments: [String]) -> Bool {
         guard let index = arguments.firstIndex(of: "--snapshot-main"), index + 1 < arguments.count else { return false }
         NSApplication.shared.appearance = NSAppearance(named: arguments.contains("--dark") ? .darkAqua : .aqua)
@@ -158,6 +158,7 @@ extension MainWindow {
         defer { try? FileManager.default.removeItem(atPath: root) }
         let model: AppModel = AppModel(layout: StorageLayout(root: root))
         if arguments.contains("--fr") { model.update { $0.language = .french } }
+        if arguments.contains("--en") { model.update { $0.language = .english } }
         let samples: [(String, Level, String, TimeInterval)] = [
             ("git push origin main", .red, "/Users/user/Tocsin", -60),
             ("npm install left-pad", .orange, "/Users/user/site", -600),
@@ -196,7 +197,7 @@ extension MainWindow {
         let page: MainPage = pages.first { arguments.contains($0.0) }?.1 ?? .history
         model.mainPage = page
         // Against the real Claude Code settings, read only: a throwaway folder shows the hooks' warning
-        model.hooks.refresh()
+        if arguments.contains("--hooks") { model.hooks.refresh() }
         if page == .rules { model.rules.draft.move("git.push", to: .yellow) }
         if page == .logs { model.update { $0.logs.compress = true } }
         let height: CGFloat = arguments.firstIndex(of: "--height").flatMap { arguments.indices.contains($0 + 1) ? Double(arguments[$0 + 1]) : nil }

@@ -27,12 +27,22 @@ final class Localizer {
         rules = Localizer.load(language, file: "Rules")
     }
 
+    /// The locale of the chosen language, for dates and numbers.
+    var locale: Locale { Locale(identifier: language.rawValue) }
+
     func tr(_ key: String) -> String {
         table[key] ?? english[key] ?? key
     }
 
     func tr(_ key: String, _ arguments: any CVarArg...) -> String {
         String(format: tr(key), locale: Locale(identifier: language.rawValue), arguments: arguments)
+    }
+
+    /// Like `tr`, with the key's `.one` form when `count` is singular in this language (1, and 0 in French).
+    func tr(_ key: String, count: Int, _ arguments: any CVarArg...) -> String {
+        let singular: Bool = count == 1 || (count == 0 && language == .french)
+        let chosen: String = singular && (table[key + ".one"] ?? english[key + ".one"]) != nil ? key + ".one" : key
+        return String(format: tr(chosen), locale: Locale(identifier: language.rawValue), arguments: arguments)
     }
 
     func levelName(_ level: Level) -> String {

@@ -38,7 +38,7 @@ struct HistoryView: View {
             HStack {
                 Text(localizer.tr("history.count", shown.count))
                 if history.invalidLines > 0 {
-                    Label(localizer.tr("history.invalid-lines", history.invalidLines), systemImage: "exclamationmark.triangle")
+                    Label(localizer.tr("history.invalid-lines", count: history.invalidLines, history.invalidLines), systemImage: "exclamationmark.triangle")
                         .foregroundStyle(.orange)
                 }
                 Spacer()

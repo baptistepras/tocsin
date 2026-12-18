@@ -28,7 +28,7 @@
 /* Réglages */
 "settings.language" = "Langue";
 "settings.dock-icon" = "Afficher dans le Dock";
-"settings.dock-icon.hint" = "Pour retrouver cette fenêtre, rouvrez Tocsin depuis votre dossier Applications.";
+"settings.dock-icon.hint" = "Rouvrir Tocsin depuis le dossier Applications fait revenir cette fenêtre.";
 "settings.problem" = "settings.json n'a pas pu être utilisé : %@";
 
 /* Appels récents */
@@ -46,7 +46,7 @@
 "banner.details" = "Détails";
 "banner.less" = "Moins";
 "banner.close" = "Fermer";
-"banner.terminal" = "Répondez dans le terminal";
+"banner.terminal" = "Réponse attendue dans le terminal";
 "banner.gone" = "N'attend plus";
 "banner.pending" = "+%d en attente";
 "banner.always" = "Toujours autoriser…";
@@ -100,7 +100,7 @@
 /* Protections désactivées */
 "settings.protections-off" = "Désactiver les protections";
 "settings.protections-off.hint" = "Les appels rouges ne bloquent plus : ils ont une bannière comme un jaune et sont journalisés comme avant. La protection des outils bloque toujours.";
-"settings.protections-off.warning" = "Protections désactivées : les appels rouges passent sans vous demander.";
+"settings.protections-off.warning" = "Protections désactivées : les appels rouges passent sans confirmation.";
 "banner.not-blocked" = "Non bloqué";
 "decision.not-blocked" = "Non bloqué";
 "main.running" = "En cours (%d)";
@@ -109,13 +109,13 @@
 /* Bureau et barre de menus */
 "settings.desktop-icon" = "Afficher sur le bureau";
 "settings.menu-bar-icon" = "Afficher dans la barre de menus";
-"desktop.help" = "Cliquez pour ouvrir Tocsin. Glissez pour le déplacer.";
+"desktop.help" = "Cliquer pour ouvrir Tocsin, glisser pour le déplacer.";
 "menu-bar.open" = "Ouvrir Tocsin";
 
 /* Avertissement protection des outils */
-"allow.warning.tool-protection" = "Attention : cette commande peut modifier les réglages ou les hooks de Claude Code, ou Tocsin lui-même. L'autoriser peut désactiver Tocsin sans que vous le voyiez : plus rien ne serait surveillé ni bloqué.";
-"allow.warning.stops-tocsin" = "Attention : cette commande peut arrêter Tocsin. Tant que vous ne le rouvrez pas, aucune bannière ne s'affiche et rien n'est bloqué : les commandes ne passent plus que par les permissions de Claude Code.";
-"allow.warning.permanent" = "Attention : cette commande peut modifier durablement votre Mac ou ses disques : effacement ou formatage, suppression de votre dossier personnel, désactivation d'une protection de macOS, réinitialisation des autorisations, firmware ou trousseau. Ce ne sera peut-être pas réversible.";
+"allow.warning.tool-protection" = "Attention : cette commande peut modifier les réglages ou les hooks de Claude Code, ou Tocsin lui-même. L'autoriser peut désactiver Tocsin sans aucun signe visible : plus rien ne serait surveillé ni bloqué.";
+"allow.warning.stops-tocsin" = "Attention : cette commande peut arrêter Tocsin. Tant qu'il n'est pas rouvert, aucune bannière ne s'affiche et rien n'est bloqué : les commandes ne passent plus que par les permissions de Claude Code.";
+"allow.warning.permanent" = "Attention : cette commande peut modifier durablement le Mac ou ses disques : effacement ou formatage, suppression du dossier personnel, désactivation d'une protection de macOS, réinitialisation des autorisations, du firmware ou du trousseau. Ce ne sera peut-être pas réversible.";
 "allow.warning.persistence" = "Attention : cette commande peut installer quelque chose qui se lance tout seul, à l'ouverture de session ou à heure fixe, en dehors de Claude Code. Tocsin ne surveille pas ce que ça exécutera.";
 "banner.allow-anyway" = "Autoriser quand même";
 
@@ -173,19 +173,19 @@
 /* Éditeur de règles (plan 7.3) */
 "main.rules" = "Règles";
 "rules.source.defaults" = "Règles par défaut de Tocsin. Les modifications sont enregistrées dans rules.json, que le hook lit à son prochain appel.";
-"rules.source.file" = "Tes règles, lues dans rules.json. Le hook les lit à chaque appel.";
+"rules.source.file" = "Règles personnalisées, lues dans rules.json. Le hook les lit à chaque appel.";
 "rules.reset" = "Revenir aux règles par défaut…";
 "rules.reset.confirm" = "Revenir aux règles par défaut de Tocsin ?";
-"rules.reset.message" = "rules.json est supprimé : tes changements de règles, tes règles ajoutées et tes chemins sont perdus. Les entrées toujours autorisées sont gardées.";
+"rules.reset.message" = "rules.json est supprimé : les changements de règles, les règles ajoutées et les chemins sont perdus. Les entrées toujours autorisées sont gardées.";
 "rules.reset.action" = "Revenir aux règles par défaut";
-"rules.file-issue" = "rules.json est inutilisable, le hook applique donc les règles par défaut : %@. Corrige le fichier à la main, ou reviens aux règles par défaut.";
+"rules.file-issue" = "rules.json est inutilisable, le hook applique donc les règles par défaut : %@. Le fichier peut être corrigé à la main, ou les règles remises par défaut.";
 "rules.save-failed" = "Échec de l'enregistrement : %@";
 "rules.unsaved" = "Modifications non enregistrées : le hook utilise encore les règles enregistrées.";
 "rules.issues" = "Ces règles ne peuvent pas être enregistrées :";
 "rules.discard" = "Annuler les modifications";
 "rules.save" = "Enregistrer";
 "rules.simple" = "Règles simples";
-"rules.simple.hint" = "Glisse une règle dans une autre colonne pour changer son niveau, ou clique dessus pour ses détails. Les règles normales sont des exceptions : quand l'une d'elles correspond à une commande, les autres règles simples ne s'y appliquent plus (pmset -g reste normal alors que pmset est rouge).";
+"rules.simple.hint" = "Une règle glissée dans une autre colonne change de niveau, et un clic affiche ses détails. Les règles normales sont des exceptions : quand l'une d'elles correspond à une commande, les autres règles simples ne s'y appliquent plus (pmset -g reste normal alors que pmset est rouge).";
 "rules.search" = "Filtrer les règles";
 "rules.locked" = "Intégrées à Tocsin, verrouillées";
 "rules.locked.hint" = "Intégrée à Tocsin : toujours rouge, jamais toujours autorisée, et bloquante même protections désactivées. Autoriser un appel demande d'abord une confirmation.";
@@ -228,7 +228,7 @@
 "rules.test.script.path" = "Fichier";
 "rules.test.no-rule" = "Aucune règle ne correspond.";
 "rules.test.allowed" = "Toujours autorisée, donc orange";
-"rules.test.invalid" = "Corrige d'abord les problèmes signalés en bas.";
+"rules.test.invalid" = "Les problèmes signalés en bas doivent d'abord être corrigés.";
 
 "app.settings" = "Réglages…";
 "main.banners" = "Bannières";
@@ -240,14 +240,14 @@
 "rules.scripts.depth.hint" = "Niveaux d'imports, de fichiers chargés avec source et de scripts lancés par des scripts suivis après le premier script. Chaque fichier est lu une seule fois par commande, donc les boucles d'import s'arrêtent.";
 "rules.scripts.unlimited" = "Illimitée";
 "rules.scripts.time" = "Budget de temps";
-"rules.scripts.time.hint" = "Un script courant prend moins de 10 ms. Lire 1 Mo de Python prend environ 120 ms, donc 100 ms en lisent environ 800 Ko.";
+"rules.scripts.time.hint" = "Un script courant prend moins de 10 ms. Le Python ordinaire se lit à environ 5 Mo par seconde, donc 200 ms en lisent environ 1 Mo.";
 "rules.scripts.time.warning" = "Sans limite de temps, une commande peut attendre aussi longtemps que dure la lecture.";
 "rules.scripts.total" = "Taille totale";
 "rules.scripts.total.hint" = "Octets lus dans tous les fichiers d'une commande. Lire 16 Mo de Python prend environ 3 s.";
 "rules.scripts.files" = "Fichiers";
 "rules.scripts.files.hint" = "Fichiers lus pour une commande, imports et fichiers de tâches compris.";
 "rules.scripts.file-size" = "Plus gros fichier";
-"rules.scripts.file-size.hint" = "Un fichier plus gros est ignoré : jaune, « trop gros, non analysé ». 1 Mo fait environ 25 000 lignes de Python.";
+"rules.scripts.file-size.hint" = "Un fichier plus gros est ignoré : jaune, « trop gros, non analysé ». 1 Mo fait environ 28 000 lignes de Python.";
 "rules.scripts.file-size.warning" = "Sans limite de taille, un énorme fichier est chargé entier en mémoire.";
 "rules.scripts.defaults" = "Budgets par défaut";
 "rules.scripts.ms" = "ms";
@@ -257,9 +257,9 @@
 "banners.yellow" = "Bannières jaunes";
 "banners.orange" = "Bannières orange";
 "banners.seconds" = "s";
-"banners.durations.hint" = "0 garde la bannière jusqu'à ce que tu la fermes. Le temps ne s'écoule que quand la bannière est visible et pas sous le pointeur.";
+"banners.durations.hint" = "0 garde la bannière jusqu'à sa fermeture. Le temps ne s'écoule que quand la bannière est visible et pas sous le pointeur.";
 "banners.red-timeout" = "Délai de blocage rouge";
-"banners.red-timeout.hint" = "Combien de temps un appel rouge attend ta réponse avant que le terminal demande à la place. 0 attend aussi longtemps que Claude Code le permet (24 heures).";
+"banners.red-timeout.hint" = "Durée pendant laquelle un appel rouge attend une réponse, avant que le terminal ne la demande à la place. 0 attend aussi longtemps que Claude Code le permet (24 heures).";
 "banners.sound" = "Jouer un son pour les bannières rouges";
 "banners.sound.play" = "Écouter";
 "banners.stack" = "Pile";
@@ -275,11 +275,11 @@
 "banners.position.bottom-right" = "En bas à droite";
 "banners.position.custom" = "Placée à la main";
 "banners.place" = "Placer…";
-"banners.place.about" = "Ou pose une bannière d'exemple exactement où tu les veux.";
-"banners.place.hint" = "Glisse la bannière d'exemple là où les bannières doivent apparaître, sur n'importe quel écran.";
+"banners.place.about" = "Ou poser une bannière d'exemple à l'endroit exact où les bannières doivent apparaître.";
+"banners.place.hint" = "La bannière d'exemple se glisse n'importe où, sur n'importe quel écran : les bannières apparaîtront là.";
 "banners.place.cancel" = "Annuler";
 "banners.place.done" = "Terminé";
-"banners.place.drag" = "Glisse-moi";
+"banners.place.drag" = "Glisser pour placer";
 "banners.screen" = "Écran";
 "banners.screen.main" = "Écran principal";
 "banners.screen.absent" = "%@ (non branché)";
@@ -305,21 +305,21 @@
 "logs.export.done" = "%@ enregistré.";
 "logs.export.failed" = "L'export a échoué (ditto a fini avec le code %d).";
 "onboarding.welcome" = "Bienvenue dans Tocsin";
-"onboarding.language" = "Choisissez la langue de Tocsin. Vous pourrez la changer ensuite dans la page Général.";
+"onboarding.language" = "La langue de l'interface. Elle peut être changée ensuite dans la page Général.";
 "onboarding.about.title" = "Ce que fait Tocsin";
-"onboarding.about.intro" = "Tocsin surveille les commandes que Claude Code lance sur votre Mac, et vous prévient avant celles qui peuvent faire des dégâts durables.";
-"onboarding.about.red" = "Peut abîmer votre Mac ou vos projets pour de bon : suppressions, git push, installations, lecture de secrets. Claude Code attend votre réponse.";
-"onboarding.about.orange" = "Une commande rouge que vous avez choisi de toujours autoriser. Une courte bannière, rien n'attend.";
+"onboarding.about.intro" = "Tocsin surveille les commandes que Claude Code lance sur ce Mac, et prévient avant celles qui peuvent faire des dégâts durables.";
+"onboarding.about.red" = "Peut abîmer le Mac ou ses projets pour de bon : suppressions, git push, installations, lecture de secrets. Claude Code attend une réponse.";
+"onboarding.about.orange" = "Une commande rouge marquée comme toujours autorisée. Une courte bannière, rien n'attend.";
 "onboarding.about.yellow" = "Bon à savoir : scripts illisibles pour Tocsin, tâches en arrière-plan, arrêt de processus. Une courte bannière.";
 "onboarding.about.normal" = "Tout le reste se déroule comme d'habitude et n'est écrit que dans le journal.";
 "onboarding.about.private" = "Tout reste sur ce Mac : les journaux sont dans Application Support, et Tocsin n'utilise jamais le réseau.";
 "onboarding.hooks.title" = "Connecter Claude Code";
-"onboarding.hooks.text" = "Tocsin ajoute ses hooks à %@, pour voir chaque projet dans chaque terminal. Le fichier est d'abord sauvegardé, et vos autres réglages ne sont pas touchés.";
-"onboarding.hooks.exit" = "Si Claude Code bloque un jour toutes les commandes, lancez ceci dans un terminal : %@";
+"onboarding.hooks.text" = "Tocsin ajoute ses hooks à %@, pour voir chaque projet dans chaque terminal. Le fichier est d'abord sauvegardé, et les autres réglages ne sont pas touchés.";
+"onboarding.hooks.exit" = "Si Claude Code bloque un jour toutes les commandes, cette commande dans un terminal retire les hooks : %@";
 "onboarding.login.title" = "Ouvrir à la connexion";
 "onboarding.login.text" = "Les bannières ne s'affichent que si Tocsin tourne. Ouvert à la connexion, il démarre discrètement, sans sa fenêtre, prêt pour la première commande.";
 "onboarding.login.toggle" = "Ouvrir Tocsin à la connexion";
-"onboarding.login.later" = "Vous pourrez changer ce choix, les bannières et les règles à tout moment dans la fenêtre principale.";
+"onboarding.login.later" = "Ce choix, les bannières et les règles peuvent être modifiés à tout moment dans la fenêtre principale.";
 "onboarding.back" = "Retour";
 "onboarding.continue" = "Continuer";
 "onboarding.finish" = "Commencer";
@@ -327,16 +327,16 @@
 "hooks.outdated" = "Les hooks de Tocsin sont là, mais pas tels que cette version les installe.";
 "hooks.missing" = "Les hooks ne sont pas installés : Tocsin ne voit rien tant qu'ils ne le sont pas.";
 "hooks.unreadable" = "Les réglages de Claude Code sont illisibles : %@";
-"hooks.binary-missing" = "Les hooks pointent vers un binaire absent : toutes les commandes Bash sont bloquées. Réparez-le, ou retirez les hooks.";
+"hooks.binary-missing" = "Les hooks pointent vers un binaire absent : toutes les commandes Bash sont bloquées tant que les hooks ne sont pas réparés ou retirés.";
 "hooks.install" = "Installer les hooks";
 "hooks.repair" = "Réparer";
-"hooks.no-binary" = "Cette copie de l'app ne contient pas le hook. Lancez make install depuis le dépôt.";
+"hooks.no-binary" = "Cette copie de l'app ne contient pas le hook. Lancer make install depuis le dépôt règle ce point.";
 "hooks.done" = "C'est fait.";
 "hooks.done.backup" = "C'est fait. L'ancien fichier est sauvegardé sous %@.";
 "hooks.failed" = "Les hooks n'ont pas été installés : %@";
 "settings.login" = "Ouvrir à la connexion";
 "settings.login.unavailable" = "Seule l'app installée peut s'ouvrir à la connexion.";
-"settings.login.approval" = "macOS attend votre accord dans Réglages Système > Général > Ouverture.";
+"settings.login.approval" = "macOS attend une approbation dans Réglages Système > Général > Ouverture.";
 "settings.login.open" = "Ouvrir les réglages d'ouverture…";
 "settings.login.problem" = "L'ouverture à la connexion n'a pas pu être modifiée : %@";
 "settings.hooks" = "Claude Code";
@@ -347,7 +347,7 @@
 "uninstall.hooks" = "les hooks de Tocsin dans %@ (l'ancien fichier est sauvegardé)";
 "uninstall.login" = "l'ouverture à la connexion";
 "uninstall.files" = "les réglages, les règles, la liste toujours autorisée et le binaire du hook, dans Application Support";
-"uninstall.app" = "l'app et ses préférences ; elle quitte ensuite";
+"uninstall.app" = "l'app et ses préférences ; elle se ferme ensuite";
 "uninstall.logs" = "les journaux";
 "uninstall.logs.kept" = "les journaux sont gardés, dans Application Support/Tocsin/logs";
 "uninstall.keep-logs" = "Garder les journaux";
@@ -362,9 +362,9 @@
 "logs.compression" = "Compression";
 "logs.compress" = "Compresser les anciens journaux";
 "logs.compress.hint" = "Les journaux d'un jour passé deviennent des fichiers gzip, environ dix fois plus petits. L'historique les lit comme avant.";
-"logs.compress.after" = "Compresser les jours de plus de";
-"logs.compress.off" = "La compression est désactivée : compresser après %@ ne vient pas à coup sûr avant la suppression après %@.";
-"logs.compress.refused" = "Non modifié : la compression doit venir avant la suppression, et %@ n'est pas à coup sûr plus court que %@ (un mois compte de 28 à 31 jours).";
+"logs.compress.after" = "Compresser les journaux de plus de";
+"logs.compress.off" = "La compression est désactivée : un délai de %@ n'est pas toujours plus court que la conservation de %@ (un mois compte de 28 à 31 jours).";
+"logs.compress.refused" = "Non modifié : la compression doit précéder la suppression, et un délai de %@ n'est pas toujours plus court qu'une conservation de %@ (un mois compte de 28 à 31 jours).";
 "logs.unit.hour" = "heure";
 "logs.unit.hours" = "heures";
 "logs.unit.day" = "jour";
@@ -373,3 +373,8 @@
 "logs.unit.weeks" = "semaines";
 "logs.unit.month" = "mois";
 "logs.unit.months" = "mois";
+"logs.usage.one" = "%d jour de journaux, %@.";
+"logs.retention.message.one" = "%d jour de journaux, le %@, va être supprimé maintenant. C'est définitif.";
+"history.invalid-lines.one" = "%d ligne illisible ignorée dans les journaux";
+"allowed.usage.one" = "Ajouté le %@, utilisé %d fois, le %@";
+"banners.max-visible.one" = "Au plus %d bannière à la fois";

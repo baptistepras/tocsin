@@ -85,8 +85,8 @@ private struct AllowedRow: View {
     }
 
     private var usage: String {
-        let created: String = entry.createdAt.formatted(date: .abbreviated, time: .shortened)
+        let created: String = entry.createdAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: localizer.locale))
         guard let last = entry.lastUsedAt else { return localizer.tr("allowed.usage.never", created) }
-        return localizer.tr("allowed.usage", created, entry.useCount, last.formatted(date: .abbreviated, time: .shortened))
+        return localizer.tr("allowed.usage", count: entry.useCount, created, entry.useCount, last.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: localizer.locale)))
     }
 }

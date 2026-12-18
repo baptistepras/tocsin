@@ -25,7 +25,7 @@ struct LogsView: View {
                     .textSelection(.enabled)
                 if let usage {
                     Text(usage.days == 0 ? localizer.tr("logs.usage.empty")
-                         : localizer.tr("logs.usage", usage.days, ByteCountFormatter.string(fromByteCount: usage.bytes, countStyle: .file)))
+                         : localizer.tr("logs.usage", count: usage.days, usage.days, ByteCountFormatter.string(fromByteCount: usage.bytes, countStyle: .file)))
                         .foregroundStyle(.secondary)
                 }
                 Button(localizer.tr("logs.open")) { openFolder() }
@@ -90,7 +90,7 @@ struct LogsView: View {
             }
         } message: {
             if let pending {
-                Text(localizer.tr("logs.retention.message", pending.expired.count, pending.expired.first ?? "", pending.expired.last ?? ""))
+                Text(localizer.tr("logs.retention.message", count: pending.expired.count, pending.expired.count, pending.expired.first ?? "", pending.expired.last ?? ""))
             }
         }
     }

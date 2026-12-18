@@ -75,7 +75,7 @@ struct CallDetails: View {
                 if let cwd = entry.cwd { field(localizer.tr("details.folder"), cwd, monospaced: true) }
                 if let session = entry.sessionID { field(localizer.tr("details.session"), String(session.prefix(8)), monospaced: true) }
                 if let agent = entry.agentType ?? entry.agentID { field(localizer.tr("details.subagent"), agent) }
-                field(localizer.tr("details.time"), entry.timestamp.formatted(date: .abbreviated, time: .standard))
+                field(localizer.tr("details.time"), entry.timestamp.formatted(Date.FormatStyle(date: .abbreviated, time: .standard, locale: localizer.locale)))
                 if entry.runInBackground == true { field(localizer.tr("details.background"), localizer.tr("details.yes")) }
                 if entry.sudo == true { field(localizer.tr("details.sudo"), localizer.tr("details.yes")) }
                 if let mode = entry.permissionMode { field(localizer.tr("details.mode"), mode, monospaced: true) }

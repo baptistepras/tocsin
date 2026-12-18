@@ -39,19 +39,21 @@ struct AppResourcesTests {
         #expect(table.strings.values.allSatisfy { !$0.isEmpty })
     }
 
-    @Test("Every key the app looks up exists, and every key is used")
+    @Test("Every key the app looks up exists, and every key is used (a count also uses the key's .one form)")
     func keysUsed() throws {
         let english: StringsTable = try strings(.english)
         let sources: URL = repository.appendingPathComponent("Sources/Tocsin")
         let files: [URL] = (FileManager.default.enumerator(at: sources, includingPropertiesForKeys: nil)?.allObjects as? [URL] ?? [])
             .filter { $0.pathExtension == "swift" }
         #expect(!files.isEmpty)
-        let expression: NSRegularExpression = try NSRegularExpression(pattern: #"\.tr\("([^"]+)""#)
+        let expression: NSRegularExpression = try NSRegularExpression(pattern: #"\.tr\("([^"]+)"(, count:)?"#)
         var used: Set<String> = []
         for file in files {
             let text: String = try String(contentsOf: file, encoding: .utf8)
             for match in expression.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
-                used.insert((text as NSString).substring(with: match.range(at: 1)))
+                let key: String = (text as NSString).substring(with: match.range(at: 1))
+                used.insert(key)
+                if match.range(at: 2).location != NSNotFound { used.insert(key + ".one") }
             }
         }
         #expect(used.subtracting(english.strings.keys).isEmpty, "missing: \(used.subtracting(english.strings.keys).sorted())")

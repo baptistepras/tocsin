@@ -180,7 +180,7 @@ struct OnboardingView: View {
 
 #if DEBUG
 extension OnboardingView {
-    /// `Tocsin --snapshot-onboarding <file.png> [--dark] [--fr] [--step N]`, in a debug build: draws one step of the welcome
+    /// `Tocsin --snapshot-onboarding <file.png> [--dark] [--en|--fr] [--step N]`, in a debug build: draws one step of the welcome
     /// screen into an image, with a throwaway Tocsin folder, without opening anything on screen.
     static func snapshot(arguments: [String]) -> Bool {
         guard let index = arguments.firstIndex(of: "--snapshot-onboarding"), index + 1 < arguments.count else { return false }
@@ -189,6 +189,7 @@ extension OnboardingView {
         defer { try? FileManager.default.removeItem(atPath: root) }
         let model: AppModel = AppModel(layout: StorageLayout(root: root))
         if arguments.contains("--fr") { model.update { $0.language = .french } }
+        if arguments.contains("--en") { model.update { $0.language = .english } }
         let step: Int = arguments.firstIndex(of: "--step").flatMap { arguments.indices.contains($0 + 1) ? Int(arguments[$0 + 1]) : nil } ?? 0
         let host: NSHostingView = NSHostingView(rootView: OnboardingView(model: model, step: step) {})
         host.frame = NSRect(x: 0, y: 0, width: 620, height: 500)
