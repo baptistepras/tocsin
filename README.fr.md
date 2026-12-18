@@ -83,7 +83,7 @@ Relancez ensuite `make install` quand vous êtes prêt.
 ## Confidentialité
 
 - **Aucun accès réseau** à l'exécution, et aucune télémétrie. La classification repose sur des règles : pas d'IA, pas d'appel d'API.
-- Tout reste dans `~/Library/Application Support/Tocsin/` : règles, réglages et journaux (JSONL, rotation mensuelle, conservés 6 mois par défaut). Les fichiers sont décrits dans [docs/storage.md](docs/storage.md) (en anglais).
+- Tout reste dans `~/Library/Application Support/Tocsin/` : règles, réglages et journaux (JSONL, un dossier par jour, conservés 6 mois par défaut, et compressés en gzip après un délai de votre choix si vous le souhaitez). Les fichiers sont décrits dans [docs/storage.md](docs/storage.md) (en anglais).
 
 ## Limites
 

@@ -7,7 +7,7 @@ Everything Tocsin keeps lives in one folder, `~/Library/Application Support/Tocs
 | `settings.json` | The settings below. | the app |
 | `allowlist.json` | The "always allow" entries (SPEC 6). | the app |
 | `rules.json` | Your rules, when you changed them ([format](rules-format.md)). Without it, the defaults apply. | the app |
-| `logs/2026-12/…` | The journals, one folder per month ([format](log-format.md)). | the hook and the app |
+| `logs/2026-12/2026-12-18/…` | The journals, one folder per day inside its month, past days possibly gzipped ([format](log-format.md)). | the hook writes, the app reads, compresses and deletes |
 | `pending/` | Red calls handed back to Claude Code's prompt, until the terminal's answer is known ([hook](hook.md)). | the hook |
 | `tocsin.sock` | The socket between the hook and the app. | the app |
 | `app.lock` | Held by the running app, so a second copy shows the first one's window and quits. It holds the app's process id. | the app |
@@ -55,7 +55,11 @@ Any key can be left out: it then takes its default. A value of the wrong type, o
     "height": 96,
     "colors": { "red": "#E5484D", "orange": "#F76B15", "yellow": "#FFC53D" }
   },
-  "logs": { "retention_months": 6 }
+  "logs": {
+    "retention": { "value": 6, "unit": "months" },
+    "compress": false,
+    "compress_after": { "value": 7, "unit": "days" }
+  }
 }
 ```
 
@@ -76,4 +80,6 @@ Any key can be left out: it then takes its default. A value of the wrong type, o
 | `banners.screen` | The screen's name; null for the main screen. | string, null |
 | `banners.width`, `banners.height` | Banner size in points. | 240 to 1200, 60 to 600 |
 | `banners.colors` | One color per level. | `#RRGGBB` |
-| `logs.retention_months` | How long journals are kept. | 1 to 120 |
+| `logs.retention` | How long journals are kept: a day goes once it ended longer ago than this. An older file's `retention_months` is read when this key is missing. | `{ "value": 1 to 120, "unit": "hours", "days", "weeks", "months" }` |
+| `logs.compress` | Compress past days' journals with gzip. | boolean |
+| `logs.compress_after` | How long after a day ended its journals are compressed. Must be surely shorter than the retention (a month counts as 28 to 31 days), else compression stays off. | as `logs.retention` |

@@ -1,6 +1,6 @@
 # Journal format
 
-Tocsin's journals are JSON Lines files: one JSON object per line, appended and never rewritten. They live in `~/Library/Application Support/Tocsin/logs/`, with one folder per month in your time zone (`logs/2026-12/`).
+Tocsin's journals are JSON Lines files: one JSON object per line, appended and never rewritten. They live in `~/Library/Application Support/Tocsin/logs/`, with one folder per day inside one folder per month, in your time zone (`logs/2026-12/2026-12-18/`). A past day's files may be compressed with gzip (`all.jsonl.gz`); `gunzip -c` or `zcat` reads them.
 
 | File | What it holds |
 | --- | --- |
@@ -16,7 +16,15 @@ Several hooks can write at the same moment (parallel tool calls, several termina
 
 If a writer dies in the middle of a line, the next writer starts on a new line, so only that one line is damaged. Readers skip lines that are not valid entries. Files are created readable by you only (`0600`), and folders `0700`.
 
-Months older than the retention setting (6 months by default) are removed whole: with 6 months, on any day of December 2026, the folders from June 2026 on are kept.
+## Retention and compression
+
+The app keeps the journals within the Logs settings when it starts and when the Mac wakes, with no timer:
+
+- **Retention** (6 months by default; 1 to 120 hours, days, weeks or months): a day's folder is deleted once the day ended longer ago than the retention, so at least that much history stays. With 6 months, on December 18 at noon, June 17 goes and June 18 stays. A month folder left empty goes too.
+- **Compression** (off by default): when on, each journal of a past day that ended longer ago than the delay becomes `name.jsonl.gz`, and the plain file is removed once the compressed one is in place. Today is never compressed. A line written later to a compressed day (a clock change) joins the compressed copy at the next pass. Readers read the compressed copy, then the plain file.
+- **Compression comes strictly before deletion.** A delay that is not surely shorter than the retention is refused by the settings: the longest the delay can be (a month as 31 days) must be shorter than the shortest the retention can be (a month as 28 days). Keep 3 days with compress after 48 hours is accepted; keep 1 month with compress after 4 weeks is refused, since February has exactly 4 weeks. A file edited by hand with such a pair keeps compression off, and the Logs page says so.
+
+Journals written before daily folders (`logs/2026-12/all.jsonl`, up to version 0.1.0-dev of December 18, 2026) are split into days by the first pass, each line by its timestamp; readers read them until then.
 
 ## Entries
 
@@ -56,6 +64,10 @@ The `pre` event's `id` is derived from `session_id` and `tool_use_id` (a version
 | `sudo` | Bash: whether a command runs through `sudo` or `doas`. |
 | `rules` | What matched: `rule_id`, `level`, `culprit` (the words to highlight; for a script, with its file and line, such as `train.py:42 rm`), `note` (such as "dynamic command, not analyzable") and `locked: true` for tool protection. |
 | `allowed_by` | For an orange call: the "always allow" entries that cover it. |
+
+### Follow-ups are compact
+
+`decision` and `post` events are written with their own keys only: `id`, `timestamp`, `event`, `ref`, `tool_name` and `level` (which route the line to its journals), `tool_use_id` (to find it by hand), and the keys of the tables below, with `issues`. The rest (command, session, project…) is in the `pre` event, which readers join through `ref`. A post event whose pre event was not found keeps every key. The live messages to the app still carry every key. Journals written before December 18, 2026 hold full follow-ups.
 
 ### Decision events
 

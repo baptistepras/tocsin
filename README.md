@@ -83,7 +83,7 @@ Then run `make install` again when you are ready.
 ## Privacy
 
 - **No network access** at runtime, and no telemetry. Classification is rule-based: no AI and no API calls.
-- Everything stays in `~/Library/Application Support/Tocsin/`: rules, settings and journals (JSONL, rotated monthly, kept 6 months by default). The files are described in [docs/storage.md](docs/storage.md).
+- Everything stays in `~/Library/Application Support/Tocsin/`: rules, settings and journals (JSONL, one folder per day, kept 6 months by default, and optionally gzipped after a delay you choose). The files are described in [docs/storage.md](docs/storage.md).
 
 ## Limitations
 

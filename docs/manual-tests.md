@@ -123,8 +123,8 @@ Default settings: yellow and orange banners stay 5 s, red ones block for 120 s, 
 6. Place…: a sample banner with a dashed outline appears where banners go. Drag it to the middle of the screen (to another screen if one is connected), press Done: the preset reads "Placed by hand", and the next banner shows there. Place… then Cancel changes nothing.
 7. Move the width and height sliders: the preview follows at once, and so does the sample while placing. A real banner then has that size.
 8. Change the red color with the color picker: the preview, the next banners, the desktop badge and the history dots take it. Default colors brings the colors back.
-9. Logs: the folder path, the months and their size; Open in Finder shows the folder. Export all journals… saves a zip that opens to a `logs` folder of month folders.
-10. With a month folder older than the retention made by hand (`mkdir -p ~/Library/Application\ Support/Tocsin/logs/2020-01`), pick 1 month: a confirmation names the months it deletes, and Delete removes them. Pick 6 months again.
+9. Logs: the folder path, the days of journals and their size; Open in Finder shows the folder. Export all journals… saves a zip that opens to a `logs` folder of month folders holding day folders.
+10. With a day folder older than the retention made by hand (`mkdir -p ~/Library/Application\ Support/Tocsin/logs/2020-01/2020-01-15`), set Keep journals for 1 month: a confirmation names the days it deletes, and Delete removes them. Put 6 months back.
 11. Rules > Script inspection: set the time budget to 0 and the largest file to 0: each shows its warning. Set the file count to 1, and test `python3 main.py` on a script that imports two local files: yellow, "not fully analyzed". Default budgets, then Discard changes.
 12. Make a script loop: `a.py` with `import b` and `b.py` with `import a` and `import os; os.system("git push")`, depth Unlimited: Test `python3 a.py` answers at once, red, `b.py:… git push`. Discard changes.
 
@@ -150,3 +150,14 @@ Run the commands of 3 to 5 in a normal terminal: while the binary is missing or 
 5. Overwrite the binary with a script that fails: `printf '#!/bin/sh\nexit 1\n' > ~/Library/Application\ Support/Tocsin/bin/tocsin-hook`. A red strip, "fails its self-test", with its output. Repair puts the app's binary back.
 6. Quit Tocsin, remove the entries from a terminal, open Tocsin: the window opens with the orange strip. Log in again with the entries missing: Tocsin opens its window although it was opened at login.
 7. While nothing changes, Activity Monitor shows Tocsin at 0 % CPU: no polling.
+
+## Log retention and compression (plan step 8.3)
+
+1. After `make install`, open Tocsin: `ls ~/Library/Application\ Support/Tocsin/logs/2026-12` shows day folders (`2026-12-18`…) and no more `all.jsonl` there. The History page shows the same calls as before.
+2. Logs: Keep journals for 6 months, Compress older journals off; the usage counts days.
+3. Make old days by hand: `for d in 2026-12-01 2026-12-02; do mkdir -p ~/Library/Application\ Support/Tocsin/logs/2026-12/$d && echo '{}' > ~/Library/Application\ Support/Tocsin/logs/2026-12/$d/all.jsonl; done`. Switch on compression after 1 day: their `all.jsonl` become `all.jsonl.gz` (and so do the other past days), today's stays plain. The History page still shows those days' calls.
+4. Keep 3 days with compress after 48 hours: accepted. Keep 1 month, then compress after 4 weeks: refused, with the reason, and nothing changes. Put compression back to 1 day.
+5. Keep 2 days: a confirmation names the days it deletes; Delete removes them, Cancel keeps everything. Put back 6 months.
+6. Hand-edit `settings.json` to `"retention": {"value": 1, "unit": "months"}, "compress": true, "compress_after": {"value": 4, "unit": "weeks"}` and relaunch: the Logs page says compression is off, and nothing new is compressed.
+7. Ask Claude Code for `git push --dry-run` and allow it: in today's `red.jsonl`, the decision and post lines hold no command, only `ref`, `tool_use_id` and their own fields; the History shows the call whole.
+8. Put the Mac to sleep and wake it: a pass runs (with compression after 1 hour, yesterday's journals become `.gz` on wake). No timer: Tocsin stays at 0 % CPU at rest.
