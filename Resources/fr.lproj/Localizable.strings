@@ -329,7 +329,7 @@
 "hooks.outdated" = "Les hooks de Tocsin sont là, mais pas tels que cette version les installe.";
 "hooks.missing" = "Les hooks ne sont pas installés : Tocsin ne voit rien tant qu'ils ne le sont pas.";
 "hooks.unreadable" = "Les réglages de Claude Code sont illisibles : %@";
-"hooks.binary-missing" = "Les hooks pointent vers un binaire absent : toutes les commandes Bash sont bloquées. Réparez-le, ou lancez tocsin-unhook.";
+"hooks.binary-missing" = "Les hooks pointent vers un binaire absent : toutes les commandes Bash sont bloquées. Réparez-le, ou retirez les hooks.";
 "hooks.install" = "Installer les hooks";
 "hooks.repair" = "Réparer";
 "hooks.no-binary" = "Cette copie de l'app ne contient pas le hook. Lancez make install depuis le dépôt.";
@@ -356,3 +356,7 @@
 "uninstall.failed" = "La désinstallation s'est arrêtée : %@";
 "uninstall.cancel" = "Annuler";
 "uninstall.confirm" = "Désinstaller";
+"hooks.binary-failing" = "Le binaire du hook échoue à son autotest, donc toutes les commandes Bash risquent d'être bloquées : %@";
+"hooks.testing" = "Vérification du binaire du hook…";
+"hooks.remove" = "Retirer les hooks";
+"hooks.removed" = "Les hooks sont retirés. Claude Code fonctionne comme sans Tocsin.";

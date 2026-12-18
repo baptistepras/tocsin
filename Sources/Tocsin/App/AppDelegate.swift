@@ -65,7 +65,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         prune.tolerance = 3600
         RunLoop.main.add(prune, forMode: .common)
         pruneTimer = prune
-        model.hooks.refresh()
+        model.hooks.onHealthLost = { [weak self] in
+            // The welcome screen already covers the hooks
+            guard let self, self.model.settings.onboardingCompleted else { return }
+            self.showMainWindow()
+        }
+        model.hooks.startWatching()
         if !model.settings.onboardingCompleted {
             showOnboarding()
         } else {

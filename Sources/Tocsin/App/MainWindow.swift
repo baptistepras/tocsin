@@ -104,6 +104,12 @@ private struct MainView: View {
 
     @ViewBuilder
     private func problems(localizer: Localizer) -> some View {
+        // The General page shows the hooks' state in full
+        if model.hooks.needsAttention && model.mainPage != .general {
+            HookStatusView(model: model, compact: true)
+                .padding(10)
+                .background(Color(nsColor: model.hooks.binaryBlocks ? .systemRed : .systemOrange).opacity(0.1))
+        }
         if let problem = model.serverProblem {
             Label(localizer.tr("main.server-problem", problem), systemImage: "exclamationmark.triangle")
                 .foregroundStyle(.red)
@@ -189,6 +195,8 @@ extension MainWindow {
                                            ("--banners", .banners), ("--logs", .logs), ("--general", .general)]
         let page: MainPage = pages.first { arguments.contains($0.0) }?.1 ?? .history
         model.mainPage = page
+        // Against the real Claude Code settings, read only: a throwaway folder shows the hooks' warning
+        model.hooks.refresh()
         if page == .rules { model.rules.draft.move("git.push", to: .yellow) }
         let height: CGFloat = arguments.firstIndex(of: "--height").flatMap { arguments.indices.contains($0 + 1) ? Double(arguments[$0 + 1]) : nil }
             .map { CGFloat($0) } ?? 520

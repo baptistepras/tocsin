@@ -329,7 +329,7 @@
 "hooks.outdated" = "Tocsin's hooks are there, but not as this version installs them.";
 "hooks.missing" = "The hooks are not installed: Tocsin sees nothing until they are.";
 "hooks.unreadable" = "Claude Code's settings cannot be read: %@";
-"hooks.binary-missing" = "The hooks point to a hook binary that is missing: every Bash command is blocked. Repair it, or run tocsin-unhook.";
+"hooks.binary-missing" = "The hooks point to a hook binary that is missing: every Bash command is blocked. Repair it, or remove the hooks.";
 "hooks.install" = "Install the hooks";
 "hooks.repair" = "Repair";
 "hooks.no-binary" = "This copy of the app does not carry the hook. Run make install from the repository.";
@@ -356,3 +356,7 @@
 "uninstall.failed" = "Uninstall stopped: %@";
 "uninstall.cancel" = "Cancel";
 "uninstall.confirm" = "Uninstall";
+"hooks.binary-failing" = "The hook binary fails its self-test, so every Bash command may be blocked: %@";
+"hooks.testing" = "Checking the hook binary…";
+"hooks.remove" = "Remove the hooks";
+"hooks.removed" = "The hooks were removed. Claude Code works as it did without Tocsin.";
