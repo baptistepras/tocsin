@@ -52,12 +52,21 @@ extension ShellAnalyzer {
         for _ in 0..<ShellAnalyzer.maxParentSearch {
             for name in runner.syntax.files {
                 let path: String = PathTools.normalize(PathTools.absolute(name, from: folder))
-                if fileSystem.kind(of: path) == .file { return path }
+                if fileSystem.kind(of: path) == .file { return ShellAnalyzer.realName(of: path, in: fileSystem) }
             }
             guard runner.syntax.searchParents == true, folder != "/" else { return nil }
             folder = PathTools.parent(of: folder)
         }
         return nil
+    }
+
+    /// The path with the name the folder lists, so a case-insensitive disk that found `makefile` shows `Makefile`.
+    static func realName(of path: String, in fileSystem: any FileSystemProbe) -> String {
+        let folder: String = PathTools.parent(of: path)
+        let name: String = PathTools.lastComponent(path)
+        let entries: [String] = fileSystem.entries(of: folder)
+        guard !entries.contains(name), let real = entries.first(where: { $0.lowercased() == name.lowercased() }) else { return path }
+        return PathTools.normalize(PathTools.absolute(real, from: folder))
     }
 
     /// Classifies one recipe or script line, run by a shell in `directory`, with culprits `file:line …`.

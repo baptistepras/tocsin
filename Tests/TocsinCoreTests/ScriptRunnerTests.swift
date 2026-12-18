@@ -312,3 +312,34 @@ struct RunnerLevelTests {
         #expect(result.matches.contains { $0.ruleID == SmartRuleCatalog.scriptNotAnalyzed && $0.note == "not found, not analyzed" })
     }
 }
+
+/// A disk that finds names in any case, as macOS's default APFS volumes do.
+private struct CaseInsensitiveFileSystem: FileSystemProbe {
+    let base: VirtualFileSystem
+
+    private func real(_ path: String) -> String {
+        let folder: String = PathTools.parent(of: path)
+        let name: String = PathTools.lastComponent(path).lowercased()
+        guard let found = base.entries(of: folder).first(where: { $0.lowercased() == name }) else { return path }
+        return PathTools.absolute(found, from: folder)
+    }
+
+    func kind(of path: String) -> FileKind? { base.kind(of: real(path)) }
+    func symlinkTarget(of path: String) -> String? { base.symlinkTarget(of: real(path)) }
+    func entries(of directory: String) -> [String] { base.entries(of: real(directory)) }
+    func read(_ path: String, limit: Int) -> FileRead { base.read(real(path), limit: limit) }
+}
+
+@Suite("Task runners: file names")
+struct TaskFileNameTests {
+    @Test("On a case-insensitive disk, a culprit names Makefile as the folder lists it, not makefile")
+    func realName() throws {
+        let disk: CaseInsensitiveFileSystem = CaseInsensitiveFileSystem(base: VirtualFileSystem(
+            files: [project + "/.git/"], contents: [project + "/Makefile": "all:\n\tgit push\n"]))
+        #expect(disk.kind(of: project + "/makefile") == .file, "the test disk ignores case")
+        let classifier: Classifier = Classifier(rules: try RuleBook.loadDefaults(), fileSystem: disk, clock: FrozenClock())
+        let context: ClassificationContext = ClassificationContext(cwd: project, home: "/Users/user", temporaryDirectory: "/var/folders/ab/T/")
+        let result: Classification = classifier.classify(command: "make", context: context)
+        #expect(has(result, "git.push", "Makefile:2 git push"), "\(summary(result))")
+    }
+}
