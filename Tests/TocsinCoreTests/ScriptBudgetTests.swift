@@ -200,6 +200,19 @@ struct ScriptBudgetTests {
         #expect(whole.level == .red)
     }
 
+    @Test("The time budget stops the analysis of the calls a script holds, every 64 calls")
+    func timeAmongCalls() throws {
+        // Too few tokens for a check while reading: the clock is read between calls
+        let calls: String = "import os\n" + String(repeating: "os.system('echo x')\n", count: 300) + "os.system('git push')\n"
+        let (result, _) = try classify("python3 calls.py", scripts: ["calls.py": calls], limits: limits(milliseconds: 100),
+                                       clock: SteppingClock(stepMilliseconds: 30))
+        #expect(result.level == .yellow, "\(culprits(result))")
+        #expect(stopped(result)?.culprit == "calls.py")
+        let (whole, _) = try classify("python3 calls.py", scripts: ["calls.py": calls], limits: limits(milliseconds: 0),
+                                      clock: SteppingClock(stepMilliseconds: 30))
+        #expect(whole.level == .red)
+    }
+
     @Test("The time budget stops a long shell script between its commands")
     func timeInsideShellScript() throws {
         let long: String = String(repeating: "echo x\n", count: 300) + "git push\n"

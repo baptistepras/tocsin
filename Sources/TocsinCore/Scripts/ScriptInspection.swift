@@ -167,7 +167,12 @@ extension ShellAnalyzer {
         let extraction: Extraction = CallExtractor(tokens: tokens(source, language: language, display: display), language: language)
             .extract { budget.shouldStop() }
         if extraction.wasStopped { reportStopped(display) }
-        for command in extraction.commands {
+        for (index, command) in extraction.commands.enumerated() {
+            // Thousands of extracted calls take as long to analyze as the file took to read
+            if index > 0, index % ShellAnalyzer.commandsBetweenClockChecks == 0, budget.shouldStop() {
+                reportStopped(display)
+                break
+            }
             guard let text = command.text else {
                 environment.addSmart(SmartRuleCatalog.dynamicCommand, culprit: "\(display):\(command.line) \(command.call)",
                                      note: "dynamic command, not analyzable", into: &findings)
