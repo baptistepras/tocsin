@@ -223,20 +223,107 @@ public struct LevelColors: Codable, Sendable, Equatable {
     }
 }
 
-/// Journal retention (SPEC 10.4).
+/// How long journals are kept, and whether and when older ones are compressed (SPEC 10.4, plan step 8.3).
 public struct LogSettings: Codable, Sendable, Equatable {
-    public var retentionMonths: Int
-
-    public static let retentionRange: ClosedRange<Int> = 1...120
+    public var retention: LogDuration
+    public var compress: Bool
+    /// How old a day's journals must be to be compressed; used only while `compress` is on.
+    public var compressAfter: LogDuration
 
     enum CodingKeys: String, CodingKey {
+        case retention, compress
+        case compressAfter = "compress_after"
+        /// Before 8.3: the retention in months.
         case retentionMonths = "retention_months"
+    }
+
+    public init(retention: LogDuration, compress: Bool, compressAfter: LogDuration) {
+        self.retention = retention
+        self.compress = compress
+        self.compressAfter = compressAfter
+    }
+
+    /// Whether compression surely comes before deletion: the longest the delay can be (a month as 31 days) is
+    /// shorter than the shortest the retention can be (a month as 28 days).
+    public var compressesBeforeDeletion: Bool {
+        compressAfter.longestSeconds < retention.shortestSeconds
+    }
+
+    /// The compression delay in force: nil when compression is off, or when it would not come before deletion
+    /// (a file edited by hand), which turns it off.
+    public var effectiveCompressAfter: LogDuration? {
+        compress && compressesBeforeDeletion ? compressAfter : nil
     }
 
     public init(from decoder: any Decoder) throws {
         let base: LogSettings? = (decoder.userInfo[Settings.baseKey] as? Settings)?.logs
-        let read: LenientReader<CodingKeys> = LenientReader(try decoder.container(keyedBy: CodingKeys.self), lenient: base != nil)
-        retentionMonths = try read.value(.retentionMonths, else: base?.retentionMonths).clamped(to: LogSettings.retentionRange)
+        let container: KeyedDecodingContainer<CodingKeys> = try decoder.container(keyedBy: CodingKeys.self)
+        let read: LenientReader<CodingKeys> = LenientReader(container, lenient: base != nil)
+        let legacy: LogDuration? = ((try? container.decodeIfPresent(Int.self, forKey: .retentionMonths)) ?? nil)
+            .map { LogDuration(value: $0, unit: .months) }
+        // An older file's retention_months counts when the new key is missing
+        retention = try read.value(.retention, else: legacy ?? base?.retention)
+        compress = try read.value(.compress, else: base?.compress)
+        compressAfter = try read.value(.compressAfter, else: base?.compressAfter)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container: KeyedEncodingContainer<CodingKeys> = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(retention, forKey: .retention)
+        try container.encode(compress, forKey: .compress)
+        try container.encode(compressAfter, forKey: .compressAfter)
+    }
+}
+
+/// A duration as the log settings write it: a whole number from 1 to 120 and a unit.
+public struct LogDuration: Codable, Sendable, Hashable {
+    public enum Unit: String, Codable, Sendable, CaseIterable {
+        case hours, days, weeks, months
+    }
+
+    public var value: Int
+    public var unit: Unit
+
+    public static let valueRange: ClosedRange<Int> = 1...120
+
+    public init(value: Int, unit: Unit) {
+        self.value = value.clamped(to: LogDuration.valueRange)
+        self.unit = unit
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container: KeyedDecodingContainer<CodingKeys> = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(value: try container.decode(Int.self, forKey: .value), unit: try container.decode(Unit.self, forKey: .unit))
+    }
+
+    /// The shortest this can last, with a month as 28 days and a day as 24 hours.
+    public var shortestSeconds: Int {
+        value * seconds(monthDays: 28)
+    }
+
+    /// The longest this can last, with a month as 31 days.
+    public var longestSeconds: Int {
+        value * seconds(monthDays: 31)
+    }
+
+    /// The date this long before `date`, by the calendar: a month before March 31 is the last day of February.
+    public func before(_ date: Date, calendar: Calendar) -> Date {
+        let component: Calendar.Component = switch unit {
+        case .hours: .hour
+        case .days: .day
+        case .weeks: .weekOfYear
+        case .months: .month
+        }
+        return calendar.date(byAdding: component, value: -value, to: date) ?? date
+    }
+
+    private func seconds(monthDays: Int) -> Int {
+        switch unit {
+        case .hours: 3600
+        case .days: 86_400
+        case .weeks: 7 * 86_400
+        case .months: monthDays * 86_400
+        }
     }
 }
 

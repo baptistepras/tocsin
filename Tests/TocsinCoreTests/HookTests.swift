@@ -116,10 +116,10 @@ private struct Sandbox {
                           seconds: Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18)
     }
 
-    /// Every entry of a journal this month.
+    /// Every entry of a journal today.
     func entries(_ journal: JournalName) -> [JournalEntry] {
         let store: JournalStore = JournalStore(layout: layout)
-        return store.read(journal, month: store.month(of: Date())).entries
+        return store.read(journal, day: store.day(of: Date())).entries
     }
 
     func pendingFiles() -> [String] {

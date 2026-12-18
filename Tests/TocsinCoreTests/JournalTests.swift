@@ -112,9 +112,9 @@ struct JournalEntryTests {
         let folder: String = scratchFolder()
         defer { try? FileManager.default.removeItem(atPath: folder) }
         let store: JournalStore = JournalStore(layout: StorageLayout(root: folder), timeZone: paris)
-        try store.append(post)
-        try store.append(decision)
-        let back: JournalContents = store.read(.all, month: "2027-01")
+        try store.append(post, compact: false)
+        try store.append(decision, compact: false)
+        let back: JournalContents = store.read(.all, day: "2027-01-01")
         #expect(back.entries == [post, decision] && back.invalidLines == 0)
         let line: [String: Any] = try object(try store.encodedLine(decision))
         #expect(line["decision"] as? String == "not-executed" && line["decision_source"] as? String == "terminal")
@@ -135,8 +135,8 @@ struct JournalFileTests {
         #expect(JournalName.routes(for: entry(.read(path: "/p/.env"), level: .red)) == [.filesWeb, .red])
     }
 
-    @Test("Entries land in their month's folder, in the journal's time zone, readable by the user only")
-    func monthlyFolders() throws {
+    @Test("Entries land in their day's folder inside its month, in the journal's time zone, readable by the user only")
+    func dailyFolders() throws {
         let folder: String = scratchFolder()
         defer { try? FileManager.default.removeItem(atPath: folder) }
         let layout: StorageLayout = StorageLayout(root: folder)
@@ -144,13 +144,15 @@ struct JournalFileTests {
         try JournalStore(layout: layout, timeZone: paris).append(entry(.bash(command: "ls", runInBackground: false), level: .normal))
         let store: JournalStore = JournalStore(layout: layout, timeZone: utc)
         #expect(store.months() == ["2026-12", "2027-01"])
-        #expect(store.read(.all, month: "2026-12").entries.map(\.command) == ["git push"])
-        #expect(store.read(.red, month: "2026-12").entries.count == 1)
-        #expect(store.read(.all, month: "2027-01").entries.map(\.command) == ["ls"])
-        #expect(store.read(.red, month: "2027-01").entries.isEmpty)
+        #expect(store.days() == ["2026-12-31", "2027-01-01"] && store.days(in: "2027-01") == ["2027-01-01"])
+        #expect(store.read(.all, day: "2026-12-31").entries.map(\.command) == ["git push"])
+        #expect(store.read(.red, day: "2026-12-31").entries.count == 1)
+        #expect(store.read(.all, day: "2027-01-01").entries.map(\.command) == ["ls"])
+        #expect(store.read(.red, day: "2027-01-01").entries.isEmpty)
+        #expect(store.path(of: .all, day: "2026-12-31") == folder + "/logs/2026-12/2026-12-31/all.jsonl")
         var info: stat = stat()
-        #expect(stat(store.path(of: .all, month: "2026-12"), &info) == 0 && info.st_mode & 0o777 == 0o600)
-        #expect(stat(layout.logsFolder + "/2026-12", &info) == 0 && info.st_mode & 0o777 == 0o700)
+        #expect(stat(store.path(of: .all, day: "2026-12-31"), &info) == 0 && info.st_mode & 0o777 == 0o600)
+        #expect(stat(layout.logsFolder + "/2026-12/2026-12-31", &info) == 0 && info.st_mode & 0o777 == 0o700)
     }
 
     @Test("A line cut short by a dead writer damages only itself; bad lines are counted, not returned")
@@ -158,12 +160,12 @@ struct JournalFileTests {
         let folder: String = scratchFolder()
         defer { try? FileManager.default.removeItem(atPath: folder) }
         let store: JournalStore = JournalStore(layout: StorageLayout(root: folder), timeZone: utc)
-        let path: String = store.path(of: .all, month: "2026-12")
+        let path: String = store.path(of: .all, day: "2026-12-31")
         try AtomicFile.write(Data("not json\n\n{\"id\": \"cut".utf8), to: path)
         try store.append(entry(.bash(command: "ls", runInBackground: false), level: .normal))
-        let contents: JournalContents = store.read(.all, month: "2026-12")
+        let contents: JournalContents = store.read(.all, day: "2026-12-31")
         #expect(contents.entries.map(\.command) == ["ls"] && contents.invalidLines == 2)
-        #expect(store.read(.yellow, month: "2026-12").entries.isEmpty)
+        #expect(store.read(.yellow, day: "2026-12-31").entries.isEmpty)
     }
 
     @Test("A writer that cannot get the lock gives up after the timeout, and still writes the other journals")
@@ -171,7 +173,7 @@ struct JournalFileTests {
         let folder: String = scratchFolder()
         defer { try? FileManager.default.removeItem(atPath: folder) }
         let store: JournalStore = JournalStore(layout: StorageLayout(root: folder), timeZone: utc, lockTimeout: 0.05)
-        let held: String = store.path(of: .all, month: "2026-12")
+        let held: String = store.path(of: .all, day: "2026-12-31")
         try AtomicFile.write(Data(), to: held)
         let descriptor: Int32 = open(held, O_RDONLY)
         defer { close(descriptor) }
@@ -179,28 +181,10 @@ struct JournalFileTests {
         #expect(throws: StorageError(operation: "lock", path: held, code: ETIMEDOUT)) {
             try store.append(entry(.bash(command: "git push", runInBackground: false), level: .red))
         }
-        #expect(store.read(.red, month: "2026-12").entries.count == 1)
+        #expect(store.read(.red, day: "2026-12-31").entries.count == 1)
         flock(descriptor, LOCK_UN)
         try store.append(entry(.bash(command: "git push", runInBackground: false), level: .red))
-        #expect(store.read(.all, month: "2026-12").entries.count == 1)
-    }
-
-    @Test("Pruning removes whole months past the retention and nothing else")
-    func prune() throws {
-        let folder: String = scratchFolder()
-        defer { try? FileManager.default.removeItem(atPath: folder) }
-        let store: JournalStore = JournalStore(layout: StorageLayout(root: folder), timeZone: utc)
-        let names: [String] = (1...12).map { String(format: "2026-%02d", $0) } + ["2025-11", "2026-13", "notes"]
-        for name in names {
-            try AtomicFile.createFolder(store.layout.logsFolder + "/" + name)
-        }
-        let now: Date = try #require(ISO8601DateFormatter().date(from: "2026-12-15T12:00:00Z"))
-        #expect(store.expiredMonths(retentionMonths: 1, now: now).count == 11, "what a shorter retention would delete")
-        #expect(try store.prune(retentionMonths: 6, now: now) == ["2025-11", "2026-01", "2026-02", "2026-03", "2026-04", "2026-05"])
-        #expect(store.months() == (6...12).map { String(format: "2026-%02d", $0) })
-        let left: [String] = try FileManager.default.contentsOfDirectory(atPath: store.layout.logsFolder)
-        #expect(left.contains("notes") && left.contains("2026-13"))
-        #expect(try store.prune(retentionMonths: 6, now: now).isEmpty)
+        #expect(store.read(.all, day: "2026-12-31").entries.count == 1)
     }
 }
 
@@ -208,7 +192,7 @@ struct JournalFileTests {
 struct JournalConcurrencyTests {
     /// Checks that a journal holds exactly the expected lines, each whole.
     private func expectComplete(_ store: JournalStore, _ journal: JournalName, ids: Set<String>) {
-        let contents: JournalContents = store.read(journal, month: "2026-12")
+        let contents: JournalContents = store.read(journal, day: "2026-12-10")
         #expect(contents.invalidLines == 0, "\(journal) has torn lines")
         let found: [String] = contents.entries.compactMap(\.toolUseID)
         #expect(found.count == ids.count, "\(journal): \(found.count) lines for \(ids.count) entries")

@@ -102,7 +102,7 @@ enum Commands {
             return fail("self-test: a red command with no app was not answered with ask")
         }
         let journal: JournalStore = JournalStore(layout: scratch)
-        let logged: [JournalEntry] = journal.read(.all, month: journal.month(of: Date())).entries
+        let logged: [JournalEntry] = journal.read(.all, day: journal.day(of: Date())).entries
         if logged.map(\.level) != [.normal, .red, .red] { failures.append("unexpected journal: \(logged.map(\.level))") }
         if hook.handle(.success(Data("{\"hook_event_name\":\"Stop\",\"session_id\":\"self-test\"}".utf8))) != nil {
             failures.append("Stop was answered")

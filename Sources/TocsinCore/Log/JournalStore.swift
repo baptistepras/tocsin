@@ -30,11 +30,12 @@ public struct JournalContents: Sendable {
     public var invalidLines: Int
 }
 
-/// Appends entries to the monthly JSONL journals and reads them back. Several hooks write at once: each line is
-/// written whole under an exclusive `flock`, so lines never interleave.
+/// Appends entries to the daily JSONL journals and reads them back (SPEC 11): one folder per day inside its month,
+/// `logs/2026-12/2026-12-18/all.jsonl`. Several hooks write at once: each line is written whole under an exclusive
+/// `flock`, so lines never interleave. A past day's journals may be compressed (`all.jsonl.gz`); reading takes both.
 public struct JournalStore: Sendable {
     public let layout: StorageLayout
-    /// The time zone of timestamps and of the monthly folders.
+    /// The time zone of timestamps and of the day and month folders.
     public let timeZone: TimeZone
     /// How long an append waits for another writer's lock before giving up.
     public let lockTimeout: TimeInterval
@@ -45,24 +46,46 @@ public struct JournalStore: Sendable {
         self.lockTimeout = lockTimeout
     }
 
+    var calendar: Calendar {
+        var calendar: Calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        return calendar
+    }
+
     /// The month folder name of a date, such as `2026-12`.
     public func month(of date: Date) -> String {
         PathTools.lastComponent(layout.monthlyLogFolder(for: date, timeZone: timeZone))
     }
 
-    public func path(of journal: JournalName, month: String) -> String {
+    /// The day folder name of a date, such as `2026-12-18`.
+    public func day(of date: Date) -> String {
+        let parts: DateComponents = calendar.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", parts.year ?? 1970, parts.month ?? 1, parts.day ?? 1)
+    }
+
+    public func path(of journal: JournalName, day: String) -> String {
+        dayFolder(day) + "/" + journal.fileName
+    }
+
+    func dayFolder(_ day: String) -> String {
+        layout.logsFolder + "/" + day.prefix(7) + "/" + day
+    }
+
+    /// A month-long journal, as written before the daily ones; the maintenance splits it into days.
+    func legacyPath(of journal: JournalName, month: String) -> String {
         layout.logsFolder + "/" + month + "/" + journal.fileName
     }
 
-    /// Appends the entry to each journal it belongs to, in its month's folder. Every journal is tried; the first
+    /// Appends the entry to each journal it belongs to, in its day's folder. Follow-ups are written compacted,
+    /// unless `compact` is false (a post event whose pre event was not found). Every journal is tried; the first
     /// failure is thrown afterwards.
-    public func append(_ entry: JournalEntry) throws {
-        let line: Data = try encodedLine(entry)
-        let month: String = month(of: entry.timestamp)
+    public func append(_ entry: JournalEntry, compact: Bool = true) throws {
+        let line: Data = try encodedLine(compact ? entry.compacted() : entry)
+        let day: String = day(of: entry.timestamp)
         var failure: (any Error)?
         for journal in JournalName.routes(for: entry) {
             do {
-                try JournalFile.append(line, to: path(of: journal, month: month), lockTimeout: lockTimeout)
+                try JournalFile.append(line, to: path(of: journal, day: day), lockTimeout: lockTimeout)
             } catch {
                 failure = failure ?? error
             }
@@ -78,68 +101,105 @@ public struct JournalStore: Sendable {
         return line
     }
 
-    /// Reads a journal; a missing file is empty, and lines that do not decode are counted, not returned.
-    public func read(_ journal: JournalName, month: String) -> JournalContents {
-        guard let data = FileManager.default.contents(atPath: path(of: journal, month: month)) else {
-            return JournalContents(entries: [], invalidLines: 0)
-        }
-        let decoder: JSONDecoder = JSONLines.decoder(timeZone: timeZone)
+    /// Reads a day's journal, compressed and plain; a missing file is empty, and lines that do not decode (or a
+    /// damaged compressed file) are counted, not returned.
+    public func read(_ journal: JournalName, day: String) -> JournalContents {
+        readFile(path(of: journal, day: day))
+    }
+
+    /// The lines of a journal file and of its compressed copy, oldest first.
+    func readFile(_ path: String) -> JournalContents {
         var contents: JournalContents = JournalContents(entries: [], invalidLines: 0)
-        for line in data.split(separator: UInt8(ascii: "\n")) where !line.allSatisfy({ $0 == UInt8(ascii: " ") || $0 == UInt8(ascii: "\r") }) {
-            if let entry = try? decoder.decode(JournalEntry.self, from: line) {
-                contents.entries.append(entry)
-            } else {
+        let decoder: JSONDecoder = JSONLines.decoder(timeZone: timeZone)
+        for data in fileData(path) {
+            guard let data else {
                 contents.invalidLines += 1
+                continue
+            }
+            for line in data.split(separator: UInt8(ascii: "\n")) where !line.allSatisfy({ $0 == UInt8(ascii: " ") || $0 == UInt8(ascii: "\r") }) {
+                if let entry = try? decoder.decode(JournalEntry.self, from: line) {
+                    contents.entries.append(entry)
+                } else {
+                    contents.invalidLines += 1
+                }
             }
         }
         return contents
     }
 
-    /// The entry with this `id`, searched backwards from the end of a journal in `date`'s month, then in the month
-    /// before. Only the last `maxBytes` of each file are read, so this is for recent entries, such as the pre event
-    /// of a call that just finished.
+    /// The bytes of `path.gz` then `path`, those that exist; nil for a compressed file that does not decompress.
+    func fileData(_ path: String) -> [Data?] {
+        var parts: [Data?] = []
+        if let packed = FileManager.default.contents(atPath: path + ".gz") { parts.append(try? Gzip.decompress(packed)) }
+        if let plain = FileManager.default.contents(atPath: path) { parts.append(plain) }
+        return parts
+    }
+
+    /// The entry with this `id`, searched backwards from the end of a journal of `date`'s day, then of the day before
+    /// (and in month-long journals not split yet). Only the last `maxBytes` of each file are read, so this is for
+    /// recent entries, such as the pre event of a call that just finished.
     public func findEntry(id: String, in journal: JournalName, near date: Date = Date(), maxBytes: Int = 4 << 20) -> JournalEntry? {
         let needle: Data = Data(("\"id\":\"" + id + "\"").utf8)
         let decoder: JSONDecoder = JSONLines.decoder(timeZone: timeZone)
-        var months: [String] = [month(of: date)]
-        if let index = JournalStore.monthIndex(months[0]) {
-            months.append(String(format: "%04d-%02d", (index - 1) / 12, (index - 1) % 12 + 1))
+        let yesterday: Date = calendar.date(byAdding: .day, value: -1, to: date) ?? date
+        var paths: [String] = [path(of: journal, day: day(of: date)), path(of: journal, day: day(of: yesterday))]
+        paths += Set([month(of: date), month(of: yesterday)]).sorted(by: >).map { legacyPath(of: journal, month: $0) }
+        func match(_ line: Data) -> JournalEntry? {
+            guard line.range(of: needle) != nil, let entry = try? decoder.decode(JournalEntry.self, from: line), entry.id == id else { return nil }
+            return entry
         }
-        for month in months {
-            guard var lines = BackwardLines(path: path(of: journal, month: month), maxBytes: maxBytes,
-                                            maxLineBytes: IPCMessage.maxLineBytes, chunkBytes: 64 << 10) else { continue }
-            while let line = lines.next() {
-                guard line.range(of: needle) != nil, let entry = try? decoder.decode(JournalEntry.self, from: line),
-                      entry.id == id else { continue }
-                return entry
+        for path in paths {
+            if var lines = BackwardLines(path: path, maxBytes: maxBytes, maxLineBytes: IPCMessage.maxLineBytes, chunkBytes: 64 << 10) {
+                while let line = lines.next() {
+                    if let entry = match(line) { return entry }
+                }
+            }
+            // A day compressed early: read whole, newest line first
+            if let packed = FileManager.default.contents(atPath: path + ".gz"), let data = try? Gzip.decompress(packed, limit: 256 << 20) {
+                for line in data.split(separator: UInt8(ascii: "\n")).reversed() {
+                    if let entry = match(Data(line)) { return entry }
+                }
             }
         }
         return nil
     }
 
-    /// The month folders present, oldest first.
+    /// The month folders that hold journals, oldest first.
     public func months() -> [String] {
         let names: [String] = (try? FileManager.default.contentsOfDirectory(atPath: layout.logsFolder)) ?? []
-        return names.filter { JournalStore.monthIndex($0) != nil }.sorted()
+        return names.filter { JournalStore.monthIndex($0) != nil && (!days(in: $0).isEmpty || hasLegacyJournals(month: $0)) }.sorted()
     }
 
-    /// The month folders that ended more than `retentionMonths` months before `now`'s month, oldest first.
-    public func expiredMonths(retentionMonths: Int, now: Date = Date()) -> [String] {
-        guard let current = JournalStore.monthIndex(month(of: now)) else { return [] }
-        let oldest: Int = current - max(retentionMonths, 0)
-        return months().filter { (JournalStore.monthIndex($0) ?? oldest) < oldest }
+    /// The day folders of a month, oldest first.
+    public func days(in month: String) -> [String] {
+        let names: [String] = (try? FileManager.default.contentsOfDirectory(atPath: layout.logsFolder + "/" + month)) ?? []
+        return names.filter { $0.hasPrefix(month + "-") && dayStart($0) != nil }.sorted()
     }
 
-    /// Removes the expired month folders, so at least `retentionMonths` full months stay. Returns the removed folder
-    /// names; other files in `logs/` are left alone.
-    @discardableResult
-    public func prune(retentionMonths: Int, now: Date = Date()) throws -> [String] {
-        var removed: [String] = []
-        for name in expiredMonths(retentionMonths: retentionMonths, now: now) {
-            try FileManager.default.removeItem(atPath: layout.logsFolder + "/" + name)
-            removed.append(name)
-        }
-        return removed
+    /// Every day folder, oldest first.
+    public func days() -> [String] {
+        let names: [String] = (try? FileManager.default.contentsOfDirectory(atPath: layout.logsFolder)) ?? []
+        return names.filter { JournalStore.monthIndex($0) != nil }.sorted().flatMap { days(in: $0) }
+    }
+
+    func hasLegacyJournals(month: String) -> Bool {
+        JournalName.allCases.contains { FileManager.default.fileExists(atPath: legacyPath(of: $0, month: month)) }
+    }
+
+    /// The first instant of a day folder's day, or nil for any other name.
+    func dayStart(_ name: String) -> Date? {
+        let bytes: [UInt8] = Array(name.utf8)
+        guard bytes.count == 10, bytes[7] == UInt8(ascii: "-"), JournalStore.monthIndex(String(name.prefix(7))) != nil,
+              let day = Int(name.suffix(2)), (1...31).contains(day), bytes[8...9].allSatisfy({ (48...57).contains($0) }),
+              let year = Int(name.prefix(4)), let month = Int(name.dropFirst(5).prefix(2)) else { return nil }
+        let parts: DateComponents = DateComponents(year: year, month: month, day: day)
+        guard let date = calendar.date(from: parts), self.day(of: date) == name else { return nil }
+        return date
+    }
+
+    /// The first instant after a day folder's day.
+    func dayEnd(_ name: String) -> Date? {
+        dayStart(name).flatMap { calendar.date(byAdding: .day, value: 1, to: $0) }
     }
 
     /// `2026-12` as a count of months, or nil for any other name.

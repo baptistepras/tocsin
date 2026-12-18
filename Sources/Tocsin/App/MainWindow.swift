@@ -198,6 +198,7 @@ extension MainWindow {
         // Against the real Claude Code settings, read only: a throwaway folder shows the hooks' warning
         model.hooks.refresh()
         if page == .rules { model.rules.draft.move("git.push", to: .yellow) }
+        if page == .logs { model.update { $0.logs.compress = true } }
         let height: CGFloat = arguments.firstIndex(of: "--height").flatMap { arguments.indices.contains($0 + 1) ? Double(arguments[$0 + 1]) : nil }
             .map { CGFloat($0) } ?? 520
         let host: NSHostingView = NSHostingView(rootView: MainView(model: model, sampleCommand: page == .rules ? "git push --force" : nil)

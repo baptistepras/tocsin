@@ -28,6 +28,10 @@ final class AppModel {
     let hooks: HookSetup
     /// Why opening at login could not be changed; nil when all is well.
     var loginItemProblem: String?
+    /// Why the last journal maintenance failed, for the Logs page; nil when it went well.
+    var logsProblem: String?
+    private(set) var isMaintainingLogs: Bool = false
+    @ObservationIgnored private var maintainLogsAgain: Bool = false
     /// The main window's page.
     var mainPage: MainPage = .general
     /// Whether the main window shows on screen: the Running page scans only then.
@@ -64,11 +68,19 @@ final class AppModel {
         Settings.Language.resolved(chosen: settings.language)
     }
 
-    /// Deletes the journal months past the retention, off the main thread.
-    func pruneLogs() async {
-        let store: JournalStore = JournalStore(layout: layout)
-        let months: Int = settings.logs.retentionMonths
-        _ = await Task.detached(priority: .utility) { try? store.prune(retentionMonths: months) }.value
+    /// Splits, compresses and deletes journals as the log settings say, off the main thread. A request made while
+    /// a pass runs starts one more pass after it, with the settings of that time.
+    func maintainLogs() async {
+        guard !isMaintainingLogs else { return maintainLogsAgain = true }
+        isMaintainingLogs = true
+        repeat {
+            maintainLogsAgain = false
+            let store: JournalStore = JournalStore(layout: layout)
+            let logs: LogSettings = settings.logs
+            let report: JournalMaintenanceReport = await Task.detached(priority: .utility) { store.maintain(logs) }.value
+            logsProblem = report.failures.isEmpty ? nil : report.failures.joined(separator: "; ")
+        } while maintainLogsAgain
+        isMaintainingLogs = false
     }
 
     /// Registers or unregisters the login item, and keeps the setting as macOS reports it.

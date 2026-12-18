@@ -11,8 +11,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var onboarding: OnboardingWindow?
     private var server: EventServer?
     private var banners: BannerCenter?
-    /// Deletes the journal months past the retention, once a day.
-    private var pruneTimer: Timer?
     private var desktopIcon: DesktopIcon?
     private var menuBarIcon: MenuBarIcon?
     private var terminationSignal: DispatchSourceSignal?
@@ -55,16 +53,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         source.setEventHandler { MainActor.assumeIsolated { NSApplication.shared.terminate(nil) } }
         source.resume()
         terminationSignal = source
-        Task { await model.pruneLogs() }
-        let prune: Timer = Timer(timeInterval: 86_400, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated {
-                guard let model = self?.model else { return }
-                Task { await model.pruneLogs() }
-            }
-        }
-        prune.tolerance = 3600
-        RunLoop.main.add(prune, forMode: .common)
-        pruneTimer = prune
+        // Journals are kept in shape at launch and on wake, with no timer
+        Task { await model.maintainLogs() }
+        NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(didWake(_:)),
+                                                          name: NSWorkspace.didWakeNotification, object: nil)
         model.hooks.onHealthLost = { [weak self] in
             // The welcome screen already covers the hooks
             guard let self, self.model.settings.onboardingCompleted else { return }
@@ -126,6 +118,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func showSettings() {
         model.mainPage = .general
         showMainWindow()
+    }
+
+    @objc private func didWake(_ notification: Notification) {
+        Task { await model.maintainLogs() }
     }
 
     @objc private func showRequested(_ notification: Notification) {

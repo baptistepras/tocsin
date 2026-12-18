@@ -90,9 +90,12 @@ public struct CallLog: Sendable {
 }
 
 extension JournalStore {
-    /// Every call of a month, from `all.jsonl` and `files-web.jsonl`, which between them hold each entry once.
+    /// Every call of a month, from `all.jsonl` and `files-web.jsonl` of each day (and of a month-long journal not
+    /// split yet), which between them hold each entry once.
     public func calls(month: String) -> (calls: [CallRecord], invalidLines: Int) {
-        let journals: [JournalContents] = [read(.all, month: month), read(.filesWeb, month: month)]
+        var paths: [String] = days(in: month).flatMap { [path(of: .all, day: $0), path(of: .filesWeb, day: $0)] }
+        paths += [legacyPath(of: .all, month: month), legacyPath(of: .filesWeb, month: month)]
+        let journals: [JournalContents] = paths.map(readFile)
         return (CallLog.calls(from: journals.flatMap(\.entries)), journals.reduce(0) { $0 + $1.invalidLines })
     }
 }

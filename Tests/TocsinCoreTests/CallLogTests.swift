@@ -61,7 +61,7 @@ struct CallLogTests {
         #expect(log.add(entries[8].followUp(.post)) == .updated(entries[8].id))
     }
 
-    @Test("A month's calls come from all.jsonl and files-web.jsonl, joined and in time order")
+    @Test("A month's calls come from each day's all.jsonl and files-web.jsonl, joined and in time order")
     func history() throws {
         let root: String = PathTools.normalize(NSTemporaryDirectory()) + "/tocsin-calls-" + UUID().uuidString.prefix(8)
         defer { try? FileManager.default.removeItem(atPath: root) }
@@ -72,8 +72,7 @@ struct CallLogTests {
         var decision: JournalEntry = first.followUp(.decision, at: start.addingTimeInterval(2))
         decision.decision = .deny
         for entry in [first, edit, decision] { try journal.append(entry) }
-        try FileManager.default.createDirectory(atPath: root + "/logs/" + journal.month(of: start), withIntermediateDirectories: true)
-        let path: String = journal.path(of: .all, month: journal.month(of: start))
+        let path: String = journal.path(of: .all, day: journal.day(of: start))
         let handle: FileHandle = try #require(FileHandle(forWritingAtPath: path))
         try handle.seekToEnd()
         try handle.write(contentsOf: Data("not json\n".utf8))

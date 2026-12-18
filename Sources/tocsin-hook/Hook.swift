@@ -179,12 +179,14 @@ struct Hook {
                                 context: input.context)
             post.issues = ["pre event not found; level computed again"]
         }
+        // Without a pre event to join, the post keeps the command and the rest
+        let compact: Bool = pre != nil
         post.exitCode = input.exitCode
         post.durationMs = input.durationMs
         post.interrupted = input.interrupted
         post.backgroundTaskID = input.toolResponse["backgroundTaskId"] as? String
         post.backgroundOutputPath = input.toolResponse["backgroundOutputPath"] as? String
-        record(post)
+        record(post, compact: compact)
     }
 
     /// Settles the session's calls handed back to the terminal whose PostToolUse never came: the transcript says
@@ -232,19 +234,19 @@ struct Hook {
         record(entry)
     }
 
-    /// Appends to the journals; a failure is noted in the entry's issues, for the app.
-    private func append(_ entry: inout JournalEntry) {
+    /// Appends to the journals, follow-ups compacted; a failure is noted in the entry's issues, for the app.
+    private func append(_ entry: inout JournalEntry, compact: Bool = true) {
         do {
-            try journal.append(entry)
+            try journal.append(entry, compact: compact)
         } catch {
             entry.issues = (entry.issues ?? []) + ["journal: \(error)"]
         }
     }
 
-    /// Logs the entry and sends it to the app without waiting.
-    private func record(_ entry: JournalEntry) {
+    /// Logs the entry and sends it to the app, whole, without waiting.
+    private func record(_ entry: JournalEntry, compact: Bool = true) {
         var entry: JournalEntry = entry
-        append(&entry)
+        append(&entry, compact: compact)
         client.send(.event(entry))
     }
 }

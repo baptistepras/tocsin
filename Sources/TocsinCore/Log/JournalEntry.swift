@@ -159,6 +159,35 @@ public struct JournalEntry: Codable, Sendable, Equatable {
         return entry
     }
 
+    /// The follow-up as journaled: its own fields, `ref`, the tool and level that route it, and `tool_use_id` to
+    /// find it by hand, without the pre event's copies (session, command, project…), which readers join back
+    /// through `ref`. A long command was otherwise written up to six times.
+    public func compacted() -> JournalEntry {
+        guard event != .pre, ref != nil else { return self }
+        var entry: JournalEntry = JournalEntry(id: id, timestamp: timestamp, event: event, ref: ref, toolName: toolName, level: level)
+        entry.toolUseID = toolUseID
+        entry.allowedBy = allowedBy
+        entry.decision = decision
+        entry.decisionSource = decisionSource
+        entry.waitMs = waitMs
+        entry.exitCode = exitCode
+        entry.durationMs = durationMs
+        entry.interrupted = interrupted
+        entry.backgroundTaskID = backgroundTaskID
+        entry.backgroundOutputPath = backgroundOutputPath
+        entry.issues = issues
+        return entry
+    }
+
+    private init(id: String, timestamp: Date, event: Event, ref: String?, toolName: String, level: Level) {
+        self.id = id
+        self.timestamp = timestamp
+        self.event = event
+        self.ref = ref
+        self.toolName = toolName
+        self.level = level
+    }
+
     /// The pre event id of a call: a UUID derived from its session and `tool_use_id`, so every hook process finds
     /// the same one. Nil without a `tool_use_id`.
     public static func preID(_ context: EventContext) -> String? {

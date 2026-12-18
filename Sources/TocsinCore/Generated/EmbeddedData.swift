@@ -905,7 +905,15 @@ enum EmbeddedData {
     }
   },
   "logs": {
-    "retention_months": 6
+    "retention": {
+      "value": 6,
+      "unit": "months"
+    },
+    "compress": false,
+    "compress_after": {
+      "value": 7,
+      "unit": "days"
+    }
   }
 }
 """#

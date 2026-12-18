@@ -159,7 +159,8 @@ struct SettingsTests {
         #expect(defaults.banners.yellowSeconds == 5 && defaults.banners.orangeSeconds == 5)
         #expect(defaults.banners.redTimeoutSeconds == 120 && defaults.redBlockingSeconds == 120)
         #expect(defaults.banners.maxVisible == 3)
-        #expect(defaults.logs.retentionMonths == 6)
+        #expect(defaults.logs.retention == LogDuration(value: 6, unit: .months))
+        #expect(!defaults.logs.compress && defaults.logs.compressAfter == LogDuration(value: 7, unit: .days))
         #expect([defaults.banners.colors.red, defaults.banners.colors.orange, defaults.banners.colors.yellow].allSatisfy(LevelColors.isColor))
     }
 
