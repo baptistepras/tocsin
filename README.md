@@ -47,7 +47,7 @@ make install
 
 `make install` builds the app and the hook, copies `Tocsin.app` to `~/Applications`, and adds Tocsin's hooks to `~/.claude/settings.json`. It makes a timestamped backup of that file first, and prints exactly what changed. Your other settings are not touched.
 
-The app shows a banner for each yellow, orange and red call, and a main window with the history, what still runs, the rules and the settings. To see whether the hooks are in place and the binary works, run `"$HOME/Library/Application Support/Tocsin/bin/tocsin-hook" check-hooks`.
+On first launch, Tocsin asks for its language, explains the levels, checks the hooks (it can install or repair them itself, with the same backup) and asks whether to open at login. Opened at login, it starts without its window. The app shows a banner for each yellow, orange and red call, and a main window with the history, what still runs, the rules and the settings. To see whether the hooks are in place and the binary works, run `"$HOME/Library/Application Support/Tocsin/bin/tocsin-hook" check-hooks`.
 
 The app is signed ad hoc for your own Mac. It is not notarized, which does not matter when you build it yourself.
 
@@ -58,7 +58,7 @@ make uninstall              # removes everything Tocsin installed
 make uninstall KEEP_LOGS=1  # same, but keeps your journals
 ```
 
-This removes, in order: Tocsin's hook entries in `~/.claude/settings.json` (and nothing else from that file), the launch-at-login item, `Tocsin.app`, the hook binary, and `~/Library/Application Support/Tocsin/`. You can also uninstall from the app's settings.
+This removes, in order: Tocsin's hook entries in `~/.claude/settings.json` (and nothing else from that file), the launch-at-login item, `Tocsin.app` and its preferences, the hook binary, and `~/Library/Application Support/Tocsin/`. You can also uninstall from the app: General > Uninstall Tocsin…, with a choice to keep the journals.
 
 ## Emergency exit
 

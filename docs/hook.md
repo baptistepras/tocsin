@@ -58,7 +58,9 @@ Non-red events must take under 30 ms (SPEC 13). `make bench` runs the release bi
 
 ## Installing and removing the hooks
 
-`make install` copies the release binary and `tocsin-unhook` to `~/Library/Application Support/Tocsin/bin/` (under a temporary name, then renamed), runs `tocsin-hook self-test` from there, and only then runs `tocsin-hook install-hooks`. `make uninstall` runs `uninstall-hooks` (or `tocsin-unhook` if the binary does not run), checks that the settings no longer mention `tocsin-hook`, and only then deletes the files.
+`make install` copies the release binary and `tocsin-unhook` to `~/Library/Application Support/Tocsin/bin/` (under a temporary name, then renamed), runs `tocsin-hook self-test` from there, and only then runs `tocsin-hook install-hooks`. `make uninstall` runs `uninstall-hooks` (or `tocsin-unhook` if the binary does not run), checks that the settings no longer mention `tocsin-hook`, and only then deletes the files, after `Tocsin --uninstall-cleanup` has removed the launch-at-login item.
+
+The app carries the same binary in `Tocsin.app/Contents/Helpers/` and `tocsin-unhook` in `Contents/Resources/`. Its Install and Repair buttons (welcome screen and General page) copy them into `bin/` the same way, run the self-test, and only then add the entries. Its Uninstall button follows `make uninstall`'s order.
 
 - `install-hooks` adds Tocsin's entries to `~/.claude/settings.json` (`$CLAUDE_CONFIG_DIR/settings.json` when that variable is set), after the groups already there. It replaces older Tocsin entries, and changes nothing when the current ones are in place. It refuses to register a binary that is missing.
 - `uninstall-hooks` removes every handler whose `command` contains `tocsin-hook`, and the groups and events left empty by that. `tocsin-unhook` does the same without the binary, and writes the same file.

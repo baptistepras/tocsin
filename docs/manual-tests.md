@@ -128,3 +128,14 @@ Default settings: yellow and orange banners stay 5 s, red ones block for 120 s, 
 11. Rules > Script inspection: set the time budget to 0 and the largest file to 0: each shows its warning. Set the file count to 1, and test `python3 main.py` on a script that imports two local files: yellow, "not fully analyzed". Default budgets, then Discard changes.
 12. Make a script loop: `a.py` with `import b` and `b.py` with `import a` and `import os; os.system("git push")`, depth Unlimited: Test `python3 a.py` answers at once, red, `b.py:… git push`. Discard changes.
 
+## Onboarding, launch at login and uninstall (plan step 8.1)
+
+1. Quit Tocsin, delete `~/Library/Application Support/Tocsin/settings.json`, and open Tocsin: the welcome screen shows, not the main window. Pick English, then Français: the texts change at once.
+2. Continue: the four levels with their colors. Continue: the hooks show as installed after `make install`. Continue: "Open Tocsin at login" is on. Start: the main window opens on General, and macOS says a login item was added.
+3. System Settings > General > Login Items lists Tocsin. Log out and back in (or restart): Tocsin runs, its icons show, its window does not.
+4. General > Open at login off: Tocsin leaves Login Items. On again: it comes back. Remove it in System Settings, then reopen the General page after a relaunch: the switch is off.
+5. Close the welcome screen before Start (delete `settings.json` again first): the main window opens, and the welcome screen shows again at the next launch.
+6. Hooks from the app: run `"$HOME/Library/Application Support/Tocsin/bin/tocsin-hook" uninstall-hooks`, then open General: "not installed" with Install the hooks. Install: "Done", with the backup's name, and `check-hooks` says installed. Ask Claude Code for `git push --dry-run`: a red banner.
+7. Uninstall from the app: General > Uninstall Tocsin…, Keep the journals on, Uninstall. The app quits. Then: no Tocsin entry in `~/.claude/settings.json` (`grep tocsin-hook ~/.claude/settings.json` prints nothing), nothing in Login Items, no `~/Applications/Tocsin.app`, `~/Library/Application Support/Tocsin` holds only `logs/`, and `~/Library/Preferences/io.github.baptistepras.tocsin.plist` is gone.
+8. `make install` again, open Tocsin (the welcome screen shows, since the settings went), finish it with Open at login on. Then `make uninstall`: the same checks as in 7, and the Application Support folder is gone too. `make install` again to keep using Tocsin.
+

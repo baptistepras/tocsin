@@ -47,7 +47,7 @@ make install
 
 `make install` compile l'app et le hook, copie `Tocsin.app` dans `~/Applications` et ajoute les hooks de Tocsin à `~/.claude/settings.json`. Une sauvegarde horodatée de ce fichier est faite avant, et la commande affiche exactement ce qui a changé. Vos autres réglages ne sont pas modifiés.
 
-L'app affiche une bannière pour chaque appel jaune, orange ou rouge, et une fenêtre principale avec l'historique, ce qui tourne encore, les règles et les réglages. Pour vérifier que les hooks sont en place et que le binaire fonctionne, lancez `"$HOME/Library/Application Support/Tocsin/bin/tocsin-hook" check-hooks`.
+Au premier lancement, Tocsin demande sa langue, explique les niveaux, vérifie les hooks (il peut les installer ou les réparer lui-même, avec la même sauvegarde) et propose de s'ouvrir à la connexion. Ouvert à la connexion, il démarre sans sa fenêtre. L'app affiche une bannière pour chaque appel jaune, orange ou rouge, et une fenêtre principale avec l'historique, ce qui tourne encore, les règles et les réglages. Pour vérifier que les hooks sont en place et que le binaire fonctionne, lancez `"$HOME/Library/Application Support/Tocsin/bin/tocsin-hook" check-hooks`.
 
 L'app est signée ad hoc pour votre propre Mac. Elle n'est pas notariée, ce qui ne pose pas de problème quand vous la compilez vous-même.
 
@@ -58,7 +58,7 @@ make uninstall              # supprime tout ce que Tocsin a installé
 make uninstall KEEP_LOGS=1  # idem, mais conserve vos journaux
 ```
 
-Cette commande retire, dans l'ordre : les entrées de hooks de Tocsin dans `~/.claude/settings.json` (et rien d'autre dans ce fichier), le lancement à la connexion, `Tocsin.app`, le binaire du hook et `~/Library/Application Support/Tocsin/`. Vous pouvez aussi désinstaller depuis les réglages de l'app.
+Cette commande retire, dans l'ordre : les entrées de hooks de Tocsin dans `~/.claude/settings.json` (et rien d'autre dans ce fichier), l'ouverture à la connexion, `Tocsin.app` et ses préférences, le binaire du hook et `~/Library/Application Support/Tocsin/`. Vous pouvez aussi désinstaller depuis l'app : Général > Désinstaller Tocsin…, avec le choix de garder les journaux.
 
 ## Sortie de secours
 
