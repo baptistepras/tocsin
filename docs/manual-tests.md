@@ -139,3 +139,14 @@ Default settings: yellow and orange banners stay 5 s, red ones block for 120 s, 
 7. Uninstall from the app: General > Uninstall Tocsin…, Keep the journals on, Uninstall. The app quits. Then: no Tocsin entry in `~/.claude/settings.json` (`grep tocsin-hook ~/.claude/settings.json` prints nothing), nothing in Login Items, no `~/Applications/Tocsin.app`, `~/Library/Application Support/Tocsin` holds only `logs/`, and `~/Library/Preferences/io.github.baptistepras.tocsin.plist` is gone.
 8. `make install` again, open Tocsin (the welcome screen shows, since the settings went), finish it with Open at login on. Then `make uninstall`: the same checks as in 7, and the Application Support folder is gone too. `make install` again to keep using Tocsin.
 
+## Hook health and Repair (plan step 8.2)
+
+Run the commands of 3 to 5 in a normal terminal: while the binary is missing or failing, Claude Code blocks every command.
+
+1. With Tocsin running and healthy, close its window. Remove the entries: `"$HOME/Library/Application Support/Tocsin/bin/tocsin-hook" uninstall-hooks`. About 2 s later the main window opens with an orange strip, "not installed", and Install the hooks. Install: the strip goes, General says installed.
+2. Change one entry by hand in `~/.claude/settings.json` (for example the `timeout` of the `Stop` hook, from 30 to 31) and save: the strip says the hooks are not as this version installs them, with Repair. Repair puts 30 back, and the previous file is backed up.
+3. Rename the binary: `mv ~/Library/Application\ Support/Tocsin/bin/tocsin-hook{,.off}`. The window opens with a red strip: the binary is missing, with Repair and Remove the hooks. Repair: the binary is back (`ls` the bin folder), the strip goes, and a `git push --dry-run` from Claude Code gives a red banner. Remove the `.off` copy.
+4. Rename it again, then Remove the hooks: the strip turns orange, "not installed", and Claude Code runs commands again without Tocsin. Install the hooks to finish.
+5. Overwrite the binary with a script that fails: `printf '#!/bin/sh\nexit 1\n' > ~/Library/Application\ Support/Tocsin/bin/tocsin-hook`. A red strip, "fails its self-test", with its output. Repair puts the app's binary back.
+6. Quit Tocsin, remove the entries from a terminal, open Tocsin: the window opens with the orange strip. Log in again with the entries missing: Tocsin opens its window although it was opened at login.
+7. While nothing changes, Activity Monitor shows Tocsin at 0 % CPU: no polling.
